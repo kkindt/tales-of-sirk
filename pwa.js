@@ -1,7 +1,7 @@
 /* Installable-app glue: registers the service worker, offers updates, marks the dev site. */
 (function () {
   var host = location.hostname;
-  window.SIRK_CHANNEL = /^dev\./.test(host) || host === 'localhost' || host === '127.0.0.1' ? 'dev' : 'live';
+  window.SIRK_CHANNEL = /^dev[.-]/.test(host) || host === 'localhost' || host === '127.0.0.1' ? 'dev' : 'live';
   function onReady(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
   if (window.SIRK_CHANNEL === 'dev') onReady(function () {
     var t = document.createElement('div'); t.className = 'devtag'; t.textContent = 'DEV'; document.body.appendChild(t);
