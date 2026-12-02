@@ -1,0 +1,11 @@
+// Cloudflare Worker for Tales of Sirk: plain static files, no server code.
+// Live: branch main → https://tales-of-sirk.kristopher-kindt.workers.dev
+// Dev: branch dev → a Worker Preview (npx wrangler preview); its settings are the top-level ones, so "previews" stays empty.
+{
+  "name": "tales-of-sirk",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "."
+  },
+  "previews": {}
+}
