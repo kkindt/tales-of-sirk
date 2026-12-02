@@ -5,10 +5,10 @@ A dice boss battler for phones. Everyone plays from one phone. Plain HTML and Ja
 ## Branches and sites
 | Branch | Site | What it is |
 | --- | --- | --- |
-| `main` | https://tales-of-sirk.pages.dev | Live game for players |
-| `dev`  | https://dev.tales-of-sirk.pages.dev | Test version: every change lands here first |
+| `main` | https://tales-of-sirk.kristopher-kindt.workers.dev | Live game for players |
+| `dev`  | https://dev-tales-of-sirk.kristopher-kindt.workers.dev | Test version: every change lands here first |
 
-Hosted on Cloudflare Pages, connected to this repo: production branch `main`, build command empty, build output directory `/`. Every push deploys on its own. A bad release is rolled back from the Cloudflare dashboard (Deployments, then Rollback).
+Hosted as a Cloudflare Worker (static files only, `wrangler.jsonc`) connected to this repo with Workers Builds: pushes to `main` deploy the live site (`npx wrangler deploy`), pushes to `dev` update its Worker Preview (`npx wrangler preview`, named after the branch). `.assetsignore` keeps repo-only files off the site. A bad release is rolled back from the Cloudflare dashboard (the Worker, Deployments).
 
 The two sites keep separate saves (different addresses). Move a save across with the title screen: Campaign, then Backups (copy, then paste).
 
@@ -19,7 +19,7 @@ The two sites keep separate saves (different addresses). Move a save across with
 
 ## Files
 - `index.html` (styles), `ui.js` (screens), `app.js` (rules engine and bot), `data.js` (all classes, actions and bosses), `bench.js` (balance test, used by the bot).
-- `version.js`, `sw.js` (offline play and updates), `pwa.js` (registers the service worker, update banner, DEV tag), `manifest.webmanifest` and `icons/` (installing to the home screen), `_headers` (Cloudflare caching).
+- `version.js`, `sw.js` (offline play and updates), `pwa.js` (registers the service worker, update banner, DEV tag), `manifest.webmanifest` and `icons/` (installing to the home screen), `_headers` (Cloudflare caching), `wrangler.jsonc` and `.assetsignore` (Cloudflare Worker setup).
 
 ## Run it on a computer
 `python3 -m http.server 8000` in this folder, then open http://localhost:8000 (localhost counts as the dev site).
