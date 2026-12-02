@@ -4,6 +4,17 @@
 (function () {
 'use strict';
 var APP = window.SIRKAPP, X = APP.X, H = APP.H, S = X.S, A = X.A, esc = X.esc;
+/* ---------- rule being tested (dev copy, 2026-12-02): dice drawn each round ---------- */
+var HANDS = [['', 'Card\'s Energy + Intellect', 'The rulebook rule.'], ['max', 'At least 3 + Intellect', 'The card\'s Energy, but never fewer than 3 dice.'], ['3', 'Flat 3 + Intellect', 'Always 3 dice, whatever the card\'s Energy.']];
+try { var hv0 = localStorage.getItem('sirk-dev-hand'); if (hv0) S.hand = hv0 === 'max' ? 'max' : +hv0; } catch (e) { /* no storage */ }
+function handKey() { return S.hand == null ? '' : String(S.hand); }
+function handName() { var k = handKey(); return HANDS.filter(function (h) { return h[0] === k; })[0][1]; }
+H.uihand = function (v) { S.hand = !v ? null : v === 'max' ? 'max' : +v; try { if (v) localStorage.setItem('sirk-dev-hand', v); else localStorage.removeItem('sirk-dev-hand'); } catch (e) { /* no storage */ } };
+function handPanel() {
+  var k = handKey();
+  return '<div class="panel handp"><h3>Test rule: dice each round</h3><p class="small muted">Applies to every fight on this phone, from the next round drawn. You still take only as many actions as the card\'s Energy.</p>' +
+    HANDS.map(function (h) { return '<button class="hopt' + (h[0] === k ? ' on' : '') + '" data-do="uihand" data-a="' + h[0] + '"><b>' + h[1] + '</b><span class="small">' + h[2] + '</span></button>'; }).join('') + '</div>';
+}
 var MODES = { test: { key: 'sirk-app-test-v1', n: 'Testing' }, camp: { key: 'sirk-app-campaign-v1', n: 'Campaign' } };
 var U = { screen: 'title', mode: null, sheet: null, boss: null };
 var REG = {
@@ -426,6 +437,14 @@ function statChips(pc) {
   var t = X.stats(pc);
   return '<div class="schips"><span title="Health">❤ ' + t.hp + '</span><span title="Power">⚔ ' + t.power + '</span><span title="Armor">⛨ ' + t.armor + '</span><span title="Speed">➤ ' + t.speed + '</span><span title="Intellect">✦ ' + t.int + '</span></div>';
 }
+var LEGEND = [['❤', 'Health', 'You are defeated at 0. Starts at 20 (30 against Tier 4 bosses, 40 against Tier 5).'], ['⚔', 'Power', '+1 damage to every action that deals damage.'], ['⛨', 'Armor', 'Takes 1 off every boss hit.'], ['➤', 'Speed', '+1 to every action that moves you.'], ['✦', 'Intellect', 'Draw 1 more die each round. You still get only as many actions as the card\'s Energy.']];
+function legendHtml() {      // what the stat and dice chips mean; tap to open
+  var row = LEGEND.map(function (l) { return '<span><b>' + l[0] + '</b> ' + l[1] + '</span>'; }).join('');
+  if (!U.legend) return '<button class="legend" data-do="uilegend">' + row + '<span class="lmore">?</span></button>';
+  return '<button class="legend open" data-do="uilegend"><span class="lhead">What the chips mean <span class="lmore">✕</span></span>' + LEGEND.map(function (l) { return '<span class="lrow"><b>' + l[0] + ' ' + l[1] + '</b> ' + l[2] + '</span>'; }).join('') +
+    '<span class="lrow"><b>Dice</b> Your dice pool. Any die can pay a cost. <i class="pchip R">red</i> gives (+R) damage bonuses, <i class="pchip Y">yellow</i> (+Y) movement, <i class="pchip B">blue</i> (+B) defense and healing. <i class="pchip W">wild</i> counts as every color.</span></button>';
+}
+H.uilegend = function () { U.legend = !U.legend; };
 function diceChips(pc) {
   var n = {}; pc.pool.forEach(function (x) { n[x] = (n[x] || 0) + 1; });
   var nm = { R: 'red', Y: 'yellow', B: 'blue', W: 'wild' };
@@ -451,6 +470,7 @@ function partyHtml() {
       '<span class="hbar"><i style="width:100%"></i></span>' + statChips(pc) +
       '<span class="small">' + n + ' of 5 actions · ' + (cn ? A[cn].n.replace(/ Potion$/, '') + ' ×' + X.stackOf(pc, cn) : 'no Consumable') + '</span></button>';
   }).join('') + (c.party.length < 4 ? '<button class="hframe add" data-do="addchar"><span class="plus">+</span><span class="hname">Add a hero</span></button>' : '') + '</div>';
+  s += legendHtml() + (window.SIRK_CHANNEL === 'dev' || !window.SIRK_VERSION ? handPanel() : '');      // test rules: dev site (and the old Claude artifact copies) only
   s += '<div class="row" style="padding:0 12px"><button class="mini" data-do="uisheet" data-a="stash">Shared stash (' + X.stash().length + ')</button>' + (U.mode === 'camp' ? '<button class="mini ghost2" data-do="uitutreset">Replay the tutorial</button>' : '') + '</div>';
   if (U.mode === 'camp') s += '<p class="small muted" style="padding:0 12px">New game and backups are on the title screen.</p>';
   else s += '<details class="panel"><summary>Save, load and reset</summary><p class="small muted">This mode saves on this phone. Copy the text to keep a backup.</p><textarea id="savebox" aria-label="Save text">' + esc(JSON.stringify(c)) + '</textarea><div class="row"><button data-do="copy">Copy</button><button data-do="import">Load the text above</button><button class="ghost" data-do="reset">Start over</button></div></details>';
@@ -472,7 +492,7 @@ function slotFrame(a, k, extra, aid) {
 function heroHtml(pc, i) {
   var c = C(), test = U.mode === 'test', cn = pc.load.filter(X.isCons)[0], reg = X.regular(pc.load);
   var s = '<div class="bar"><div class="row spread"><button class="mini back" data-do="uihero">◀ ' + (test ? 'Party' : 'Camp') + '</button><div style="text-align:right"><h1>' + esc(pc.name) + '</h1><div class="small">' + esc(pc.cls) + ' · ' + esc(pc.bg) + '</div></div></div></div>';
-  s += '<div class="herostage">' + classArt(pc.cls, { bg: true, w: 150 }) + '<div class="hinfo">' + statChips(pc) + diceChips(pc) + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div></div></div>';
+  s += '<div class="herostage">' + classArt(pc.cls, { bg: true, w: 150 }) + '<div class="hinfo">' + statChips(pc) + diceChips(pc) + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div></div></div>' + legendHtml();
   s += '<details class="panel"><summary>Edit hero: name, class, background</summary>' + heroFields(pc, i, c) + '<p class="small muted">Background passive: ' + esc(S.backgrounds[pc.bg].passive) + '<br>Active: ' + esc(S.backgrounds[pc.bg].active) + '</p></details>';
   if (test) s += '<details class="panel"><summary>Test tools</summary><div class="row small"><span class="muted">Adjust</span>' + ['hp', 'power', 'armor', 'speed', 'int'].map(function (k) { return '<button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':-1">' + k + ' −</button><button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':1">' + k + ' +</button>'; }).join('') + '</div>' + X.testToolsHtml(pc, i) + '</details>';
   s += '<div class="slots"><div class="slotgrid">';
@@ -642,6 +662,38 @@ function tilesSvg(F) {
     s += '<line x1="' + from[0] + '" y1="' + from[1] + '" x2="' + to[0] + '" y2="' + to[1] + '" stroke="#fff3c4" stroke-width="2.2" stroke-dasharray="4 3" pointer-events="none"/>';
     s += '<polygon class="pickhex" points="' + hexPts(to, 0) + '" fill="#fff3c4" opacity=".7" stroke="#ffffff" stroke-width="3" pointer-events="none"/>'; }
   return s;
+}
+function rangeOf(a) {      // [min, max] hexes for an action's Range, or null
+  if (!a) return null;
+  if (a.rg) return a.rg;
+  if (a.fx && a.fx.hrg) return [0, a.fx.hrg];
+  if (a.fx && a.fx.aoe) return [1, a.fx.aoe];
+  return null;
+}
+function rangeInfo(F) {      // while an action's bubble is open: the hexes it reaches from the chosen hero
+  var a = U.tip && A[U.tip], rg = rangeOf(a), c = F.chars[F.sel.ci];
+  if (!rg || !c || !c.pos || c.hp <= 0 || !F.boss.pos) return null;
+  var d = X.dist(c.pos, F.boss.pos);
+  return { rg: rg, c: c, d: d, ok: d >= rg[0] && d <= rg[1] };
+}
+function rangeSvg(F) {
+  var ri = rangeInfo(F); if (!ri) return '';
+  var s = '';
+  X.HEXES.forEach(function (h) { var d = X.dist(ri.c.pos, h); if (d >= Math.max(1, ri.rg[0]) && d <= ri.rg[1]) s += '<polygon points="' + hexPts(proj(h), 0) + '" fill="#3fb6ff" opacity=".32" stroke="#bfe8ff" stroke-width="1.4" pointer-events="none"/>'; });
+  s += '<polygon points="' + hexPts(proj(ri.c.pos), 0) + '" fill="none" stroke="#ffffff" stroke-width="2.4" pointer-events="none"/>';
+  var bp = proj(F.boss.pos);
+  s += '<polygon points="' + hexPts(bp, 0) + '" fill="none" stroke="' + (ri.ok ? '#3ddc6a' : '#ff4a3a') + '" stroke-width="3.2" stroke-dasharray="' + (ri.ok ? '0' : '5 3') + '" pointer-events="none"/>';
+  return s;
+}
+function rangeTopSvg(F) {      // drawn over the tokens: says at the boss whether it can be hit
+  var ri = rangeInfo(F); if (!ri) return '';
+  var b = proj(F.boss.pos), t = ri.ok ? 'IN RANGE' : 'OUT OF RANGE', w = t.length * 5.4 + 10;
+  return '<g transform="translate(' + b[0] + ',' + (b[1] + 14) + ')" pointer-events="none"><rect x="' + (-w / 2) + '" y="-7" width="' + w + '" height="13" rx="6" fill="' + (ri.ok ? '#1d8a3e' : '#b3261e') + '" stroke="#fff" stroke-width="1.2"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">' + t + '</text></g>';
+}
+function rangeLine(F) {
+  var ri = rangeInfo(F); if (!ri) return '';
+  var need = ri.rg[1] === 1 ? 'to be next to it' : ri.rg[0] <= 1 ? 'to be ' + ri.rg[1] + ' or closer' : ri.rg[0] === ri.rg[1] ? 'to be exactly ' + ri.rg[0] + ' away' : 'to be ' + ri.rg[0] + '-' + ri.rg[1] + ' away';
+  return '<div class="small rline"><i class="rsw"></i>Blue hexes are in Range of ' + esc(ri.c.name) + '. ' + esc(F.boss.def.n) + ' is ' + ri.d + ' away: ' + (ri.ok ? '<b style="color:#1d8a3e">in Range</b>' : '<b style="color:#c0392b">out of Range</b> (needs ' + need + ')') + '.</div>';
 }
 function pickSvg(F) {      // drawn over the tokens, so the chosen hex shows even behind a hero
   var pk = pickHex(F); if (!pk) return '';
@@ -918,7 +970,7 @@ function tipHtml(F) {      // hold an action (hover on a computer) for its detai
   if (a.store) ex.push('<button class="mini" data-do="store" data-a="' + aid + '">Store the chosen die</button>');
   if (a.fx.sp === 'haki') ex.push(pill('', c.haki ? 'stance ' + c.haki.c + c.haki.v : 'no stance die'));
   if (F.phase === 'act' && X.canUse(F.sel.ci, aid) && !X.isCd(a)) ex.push('<span class="small" style="color:#ff9f8f">' + esc(X.canUse(F.sel.ci, aid)) + '</span>');
-  return '<div class="tipb" data-do="uitipx"><b>' + esc(a.n) + '</b> <span class="tag cost">' + X.costTxt(a) + '</span> <span class="tag">' + frameColor(a)[1] + (e !== 1 ? ' · ' + e + ' Energy' : '') + (a.rg ? ' · Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') : '') + '</span><p>' + gloss(a.t) + '</p>' + (ex.length ? '<div class="row">' + ex.join('') + '</div>' : '') + '<div class="small muted">Tap to close.</div></div>';
+  return '<div class="tipb" data-do="uitipx"><b>' + esc(a.n) + '</b> <span class="tag cost">' + X.costTxt(a) + '</span> <span class="tag">' + frameColor(a)[1] + (e !== 1 ? ' · ' + e + ' Energy' : '') + (a.rg ? ' · Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') : '') + '</span><p>' + gloss(a.t) + '</p>' + rangeLine(F) + (ex.length ? '<div class="row">' + ex.join('') + '</div>' : '') + '<div class="small muted">Tap to close.</div></div>';
 }
 H.uitipx = function () { U.tip = null; };
 function plainTip() {      // outside a fight (the hero status screen): the action's full details
@@ -926,7 +978,7 @@ function plainTip() {      // outside a fight (the hero status screen): the acti
   var e = a.e == null ? 1 : a.e, tc = typeOf(a);
   return '<div class="tipb" data-do="uitipx"><b>' + esc(a.n) + '</b> <span class="tag cost">' + X.costTxt(a) + '</span> <span class="tag">' + tc[1] + ' · ' + X.tierTxt(a) + (e !== 1 ? ' · ' + e + ' Energy' : '') + X.rangeTxt(a) + '</span><p>' + gloss(a.t) + '</p><div class="small muted">Tap to close. Tap the frame to swap it.</div></div>';
 }
-function showTip() { var t = document.getElementById('ftip'); if (!t) return; var F = st().F; t.innerHTML = F && st().V === 'fight' ? tipHtml(F) : plainTip(); }
+function showTip() { var t = document.getElementById('ftip'); if (!t) return; var F = st().F, fight = F && st().V === 'fight'; t.innerHTML = fight ? tipHtml(F) : plainTip(); var g = fight && document.getElementById('grange'); if (g) { g.innerHTML = rangeSvg(F); document.getElementById('grtop').innerHTML = rangeTopSvg(F); } }
 var LP = { t: null, fired: false, hov: null };      // long-press on touch, hover with a mouse
 document.addEventListener('pointerdown', function (e) {
   var el = e.target.closest && e.target.closest('[data-tip]'); LP.fired = false; clearTimeout(LP.t); if (!el || e.pointerType === 'mouse') return;
@@ -946,6 +998,7 @@ function moreSheet(F) {
   var s = '<div class="veil"><div class="sheet"><div class="row spread"><h2>More</h2><button class="mini" data-do="uisheet">Close</button></div>';
   if (U.mode === 'test') s += '<h3>Fix anything by hand</h3><div class="row">' + X.tool('chp', -1, 'Health −1') + X.tool('chp', 1, 'Health +1') + X.tool('car', -1, 'Armor −1') + X.tool('car', 1, 'Armor +1') + X.tool('cen', -1, 'Energy −1') + X.tool('cen', 1, 'Energy +1') + '</div><div class="row">' + X.tool('adddie', 'R', 'Red die') + X.tool('adddie', 'Y', 'Yellow die') + X.tool('adddie', 'B', 'Blue die') + X.tool('dv', -1, 'Die −1') + X.tool('dv', 1, 'Die +1') + X.tool('dre', 0, 'Reroll') + X.tool('ddis', 0, 'Discard') + '</div><div class="row">' + X.tool('free', 'c', 'Place ' + c.name) + X.tool('free', 'b', 'Place the boss') + (bd.facing ? X.tool('bturn', -1, 'Turn left') + X.tool('bturn', 1, 'Turn right') : '') + X.tool('bhp', -5, 'Boss −5') + X.tool('bhp', 5, 'Boss +5') + '</div>';
   if (U.mode === 'test') s += '<div class="row"><button class="mini" data-do="passive"' + (c.passiveUsed || F.phase !== 'act' ? ' disabled' : '') + '>Background passive by hand: roll 1 die</button></div>';
+  if (S.hand != null) s += '<p class="small">Dice each round: <b>' + esc(handName()) + '</b>. Change it in ' + (U.mode === 'camp' ? 'the Camp' : 'Party & kits') + '.</p>';
   s += '<div class="row" style="margin-top:10px"><button class="ghost" data-do="quit">Leave the fight</button></div>';
   return s + '</div></div>';
 }
@@ -1026,12 +1079,13 @@ function fightRender(F) {
   preview(F);
   X.trimPlace(); document.body.classList.add('fightmode'); U.mapAt = false;
   if (!document.getElementById('fstage')) {
-    app.innerHTML = '<div id="ftop"></div><div id="fcardrow"><div id="fcard"></div><div id="fdock"></div></div><div class="stage" id="fstage"><svg viewBox="-180 -112 360 228" role="img" aria-label="Hex arena"><g id="tiles"></g><g id="gmarks"></g><g id="toks"></g><g id="gpick"></g><g id="fxl"></g></svg><div id="ftick"></div></div>' +
+    app.innerHTML = '<div id="ftop"></div><div id="fcardrow"><div id="fcard"></div><div id="fdock"></div></div><div class="stage" id="fstage"><svg viewBox="-180 -112 360 228" role="img" aria-label="Hex arena"><g id="tiles"></g><g id="grange"></g><g id="gmarks"></g><g id="toks"></g><g id="grtop"></g><g id="gpick"></g><g id="fxl"></g></svg><div id="ftick"></div></div>' +
       '<div id="fprompt"></div><div id="flow"><div id="fleft"><div id="fchars"></div><div id="fhelp"></div></div><div id="fright"><div id="fdice"></div><div id="fbgw"></div><div id="fextra"></div><div id="factions"></div><div id="fbase"></div></div></div><div id="ftip"></div><div id="fover"></div>';
   }
   document.getElementById('ftop').innerHTML = topHtml(F);
   document.getElementById('tiles').innerHTML = tilesSvg(F);
   var gb = ground(F).bg, stg = document.getElementById('fstage'); if (stg) stg.style.background = 'radial-gradient(ellipse at 50% 40%, ' + gb[0] + ' 0%, ' + gb[1] + ' 80%)';
+  document.getElementById('grange').innerHTML = rangeSvg(F); document.getElementById('grtop').innerHTML = rangeTopSvg(F);
   document.getElementById('gmarks').innerHTML = marksSvg(F);
   syncTokens(F);
   var gp = document.getElementById('gpick'); if (gp) gp.innerHTML = pickSvg(F);
@@ -1227,7 +1281,7 @@ var TUT = [
   { id: 'acts', when: function (x) { return x.scr === 'fight' && x.first && x.calm; }, sel: '#factions .act', text: "These frames are your hero's actions. Hold one to read what it does. Weapons hit the boss when it is in Range. Range 1 means next to it.\n\nStrike and Swift Step in the bottom row take any die, but they are weak. The Consumable sits beside them." },
   { id: 'mv1', act: true, when: function (x) { var g = guide(x); return g && !x.F.sel.dice.length && !x.F.mode; }, sel: function (x) { return '#fdice [data-a="' + guide(x).odd.id + '"]'; }, text: function (x) { var g = guide(x); return 'Heroes start on the edge, so most first turns begin with a move.\n\n' + g.n + ' takes an odd die' + (g.ydie ? '. A yellow one moves you 1 further' : '') + '. Tap this die.'; } },
   { id: 'mv2', act: true, when: function (x) { var g = guide(x); return g && x.F.sel.dice.length === 1 && g.odd && !x.F.mode && x.F.chars[x.F.sel.ci].hand.some(function (d) { return d.id === x.F.sel.dice[0] && d.v % 2; }); }, sel: function (x) { return '#factions [data-do=use][data-a="' + guide(x).id + '"]'; }, text: function (x) { return 'Now tap ' + guide(x).n + '.'; } },
-  { id: 'mv3', act: true, when: function (x) { return x.scr === 'fight' && x.first && x.F.round === 1 && x.F.mode && x.F.mode.k === 'move'; }, sel: '#fstage', text: "Tap a glowing hex toward the boss. Tap it again, or tap Move here, to confirm.\n\nDone stops the move early." },
+  { id: 'mv3', act: true, when: function (x) { return x.scr === 'fight' && x.first && x.F.round === 1 && x.F.mode && x.F.mode.k === 'move'; }, sel: '#fstage', with: '#fprompt', text: "Tap a glowing hex toward the boss. Tap it again, or tap Move here, to confirm.\n\nYou don't have to use the whole move: tap Done to stop early." },
   { id: 'mv4', when: function (x) { var c = x.F && x.F.chars[x.F.sel.ci]; return x.scr === 'fight' && x.first && x.calm && x.F.round === 1 && c.moved && c.energy > 0; }, sel: '#factions', text: "Nice! Now spend the Energy you have left on an attack.\n\nTap a die that fits your weapon's cost, then tap the weapon. If the boss is still out of Range, move again.\n\nThen switch to your other heroes with the tabs on the left." },
   { id: 'countdown', when: function (x) { return x.scr === 'fight' && x.calm && (x.first ? cdHero(x.F) : true); }, sel: function (x) { return x.first ? '#factions .act.cdact' : '#fbg'; }, text: function (x) { return x.first ? 'A cost with ! is a Countdown, like [7!].\n\nTap a die, then tap the Countdown to park it there for free. Its total adds up over as many rounds as you like. When it reaches the number, tap it again to use it (1 Energy).\n\nIt is a good use for dice nothing else wants.' : 'A cost with ! is a Countdown, like [7!].\n\nPark dice on it for free to add up their numbers. When the total reaches the number, use it.\n\nEvery hero\'s background works this way: the bar above your actions. Park adds the chosen die, and Go uses it for free. Its passive gives you an extra die when its condition is met.'; } },
   { id: 'bgcd', when: function (x) { return x.scr === 'fight' && !x.first && x.calm && x.c.tut.countdown === 'first'; }, sel: '#fbg', text: "New this fight: your hero's background.\n\nIt is the bar above your actions: a Countdown like the one you used. Park adds the chosen die, and Go uses it for free. Its passive rolls you an extra die when its condition is met." },
@@ -1260,12 +1314,14 @@ function coach() {
   var box = document.createElement('div'); box.id = 'coach';
   box.innerHTML = '<div class="coachhole"></div><div class="coachtip"><b class="who">' + esc(step.title || 'Sirk Guide') + '</b>' + paras(txt) + '<div class="row spread">' +
     (step.act ? '<span class="small muted">Tap the highlighted spot.</span>' : '<button class="primary mini" data-do="uitut" data-a="' + step.id + '">' + esc(step.btn || 'Got it') + '</button>') + '<button class="mini ghost" data-do="uitutoff">Skip the tutorial</button></div></div>';
-  document.body.appendChild(box); U.coachSel = sel; placeCoach(); setTimeout(placeCoach, 230);      // again after a sheet slides up
+  document.body.appendChild(box); U.coachSel = sel; U.coachWith = step.with || null; placeCoach(); setTimeout(placeCoach, 230);      // again after a sheet slides up
 }
 function placeCoach() {
   var box = document.getElementById('coach'); if (!box || !U.coachSel) return;
   var el = document.querySelector(U.coachSel), hole = box.firstChild, tip = box.lastChild; if (!el) return;
-  var r = el.getBoundingClientRect(), vh = window.innerHeight, top = Math.max(4, r.top - 4), bot = Math.min(vh - 4, r.bottom + 4);
+  var r = el.getBoundingClientRect(), w2 = U.coachWith && document.querySelector(U.coachWith), r2 = w2 && w2.getBoundingClientRect();
+  if (r2 && r2.height > 0) r = { left: Math.min(r.left, r2.left), right: Math.max(r.right, r2.right), top: Math.min(r.top, r2.top), bottom: Math.max(r.bottom, r2.bottom), width: Math.max(r.right, r2.right) - Math.min(r.left, r2.left) };      // light up a second element too (the move prompt with Done)
+  var vh = window.innerHeight, top = Math.max(4, r.top - 4), bot = Math.min(vh - 4, r.bottom + 4);
   hole.style.left = (r.left - 4) + 'px'; hole.style.width = (r.width + 8) + 'px'; hole.style.top = top + 'px'; hole.style.height = Math.max(10, bot - top) + 'px';
   var th = tip.offsetHeight || 140, below = vh - bot, above = top;
   if (below >= th + 14) tip.style.top = (bot + 10) + 'px';      // room under the highlight

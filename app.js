@@ -130,6 +130,9 @@ function costTxt(a) {
   else if (c[0] === 'eq') s = '[' + c[1] + ']'; else if (c[0] === 'lte') s = '[' + c[1] + '-]'; else if (c[0] === 'gte') s = '[' + c[1] + '+]'; else s = '[' + c[1] + '!]';
   return s;
 }
+function handBase(e) {      // dice drawn each round before Intellect: the card's Energy (rulebook 4), or S.hand: a flat number, or 'max' = at least 3 (proposed 2026-12-01, off by default)
+  var h = S.hand; return h == null ? e : h === 'max' ? Math.max(3, e) : +h;
+}
 function rangeTxt(a) {
   if (a.rg) return ' · Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '');
   if (a.fx && a.fx.hrg) return ' · Range 1-' + a.fx.hrg;
@@ -311,7 +314,7 @@ function reveal() {
     c.energy = Math.max(0, F.card.e - c.lost) + (c.gainE || 0); c.lost = 0; c.gainE = 0;
     c.noYellow = c.noYellowNext; c.noYellowNext = false;
     c.eye = c.eyeMax || 0; c.nudgeLeft = c.t6 ? c.t6.nudge : 0; c.setLeft = c.t6 && c.t6.setAny ? 1 : 0;
-    var n = F.card.e + c.int;
+    var n = handBase(F.card.e) + c.int;
     if (c.scorch) { n = Math.max(1, n - 1); c.scorch = false; log('', c.name + ' is Scorched: 1 fewer die.'); }
     draw(c, n);
   });

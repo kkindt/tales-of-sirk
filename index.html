@@ -328,6 +328,15 @@ span.term { text-decoration: underline dotted; text-underline-offset: 2px; curso
 .coachtip button { pointer-events: auto; }
 .coachtip b.who { font-family: var(--head); color: #5a3d8c; }
 .coachtip .row { margin-top: 8px; } .coachtip p { margin: 4px 0 6px; line-height: 1.35; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0 10px 10px; padding: 6px 10px; width: calc(100% - 20px); background: rgba(42,26,16,.85); color: #f3e6c4; border: 1px solid #7a5a1c; border-radius: 10px; font-size: 12.5px; font-weight: 400; min-height: 0; text-align: left; }
+.legend b { color: #f2cf6a; } .legend .lmore { background: #f2cf6a; color: #2a1a10; border-radius: 50%; width: 17px; height: 17px; font: 700 11px/17px var(--head); text-align: center; }
+.legend.open { flex-direction: column; align-items: stretch; gap: 5px; } .legend .lhead { display: flex; justify-content: space-between; font: 700 14px var(--head); color: #f2cf6a; }
+.legend .lrow { line-height: 1.35; } .legend .pchip { font-style: normal; padding: 0 5px; }
+.herostage + .legend { margin-top: 8px; }
+.rline { margin: 4px 0; } .rsw { display: inline-block; margin-right: 5px; vertical-align: -1px; width: 11px; height: 11px; border-radius: 3px; background: #3fb6ff; border: 1px solid #1d6fa0; }
+.handp { margin: 0 10px 10px; } .handp h3 { margin: 0 0 4px; }
+.hopt { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 6px 0 0; padding: 8px 10px; text-align: left; font-weight: 400; border: 2px solid #b9a77a; background: #fbf3dc; color: var(--ink); border-radius: 10px; min-height: 44px; }
+.hopt.on { border-color: #c79a2a; background: #f2cf6a; box-shadow: inset 0 0 0 1px #7a5a1c; } .hopt b { font-size: 15px; }
 #upd { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 200; display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: #f2cf6a; color: #2a1a10; border: 2px solid #5a3d1e; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.5); font-size: 14px; font-weight: 700; }
 #upd span { flex: 1; } #upd button { min-height: 36px; margin: 0; padding: 4px 12px; } #upd .later { background: transparent; border: 0; box-shadow: none; padding: 4px 6px; }
 .devtag { position: fixed; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 199; background: #c0392b; color: #fff; font: 700 11px/1 sans-serif; padding: 4px 6px; border-radius: 6px; opacity: .85; pointer-events: none; }
