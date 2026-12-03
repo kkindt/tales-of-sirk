@@ -20,6 +20,10 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (u.origin !== location.origin) return;
-  if (r.mode === 'navigate') { e.respondWith(caches.match('./', { cacheName: CACHE }).then(function (hit) { return hit || fetch(r); })); return; }
+  var root = new URL('./', self.registration.scope).pathname;
+  if (r.mode === 'navigate') {      // the game's own page comes from the cache; other pages (the Playtest Table at table/) from the network
+    if (u.pathname === root || u.pathname === root + 'index.html') e.respondWith(caches.match('./', { cacheName: CACHE }).then(function (hit) { return hit || fetch(r); }));
+    return;
+  }
   e.respondWith(caches.match(r, { cacheName: CACHE, ignoreSearch: true }).then(function (hit) { return hit || fetch(r); }));
 });

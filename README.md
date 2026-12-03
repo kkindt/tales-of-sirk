@@ -12,6 +12,12 @@ Hosted as a Cloudflare Worker (static files only, `wrangler.jsonc`) connected to
 
 The two sites keep separate saves (different addresses). Move a save across with the title screen: Campaign, then Backups (copy, then paste).
 
+## Playtest Table
+`table/` is the Sirk Playtest Table: a desktop page over the same engine (`../app.js`, `../data.js`, `../bench.js`), with every boss, Tier kits, the auto-play bot and fix-by-hand tools. It is served at `/table/` on both sites (saves are separate from the phone game's).
+
+## Balance tools
+`tools/` holds the command-line balance tests (not served on the site). From `tools/`: `node cli.js help`, `node cli.js check`, `node cli.js bot <boss> --n 100`, `node cli.js roster <boss>`. They load the game files one folder up. Older one-off scripts from the Claude Project (`claude/sim/*.js`) run unchanged when copied into `tools/`: the stand-ins `tools/app.js`, `data.js` and `bench.js` load the real files.
+
 ## Releasing
 1. Change the game on `dev` and bump `version.js` (for example `2026.12.02-1` → `2026.12.02-2`). The service worker caches the game under that version, so the bump is what makes installed copies offer "A new version of Tales of Sirk is ready. Reload".
 2. Test on the dev site.
