@@ -4,17 +4,6 @@
 (function () {
 'use strict';
 var APP = window.SIRKAPP, X = APP.X, H = APP.H, S = X.S, A = X.A, esc = X.esc;
-/* ---------- rule being tested (dev copy, 2026-12-02): dice drawn each round ---------- */
-var HANDS = [['', 'Card\'s Energy + Intellect', 'The rulebook rule.'], ['max', 'At least 3 + Intellect', 'The card\'s Energy, but never fewer than 3 dice.'], ['3', 'Flat 3 + Intellect', 'Always 3 dice, whatever the card\'s Energy.']];
-try { var hv0 = localStorage.getItem('sirk-dev-hand'); if (hv0) S.hand = hv0 === 'max' ? 'max' : +hv0; } catch (e) { /* no storage */ }
-function handKey() { return S.hand == null ? '' : String(S.hand); }
-function handName() { var k = handKey(); return HANDS.filter(function (h) { return h[0] === k; })[0][1]; }
-H.uihand = function (v) { S.hand = !v ? null : v === 'max' ? 'max' : +v; try { if (v) localStorage.setItem('sirk-dev-hand', v); else localStorage.removeItem('sirk-dev-hand'); } catch (e) { /* no storage */ } };
-function handPanel() {
-  var k = handKey();
-  return '<div class="panel handp"><h3>Test rule: dice each round</h3><p class="small muted">Applies to every fight on this phone, from the next round drawn. You still take only as many actions as the card\'s Energy.</p>' +
-    HANDS.map(function (h) { return '<button class="hopt' + (h[0] === k ? ' on' : '') + '" data-do="uihand" data-a="' + h[0] + '"><b>' + h[1] + '</b><span class="small">' + h[2] + '</span></button>'; }).join('') + '</div>';
-}
 var MODES = { test: { key: 'sirk-app-test-v1', n: 'Testing' }, camp: { key: 'sirk-app-campaign-v1', n: 'Campaign' } };
 var U = { screen: 'title', mode: null, sheet: null, boss: null };
 var REG = {
@@ -470,7 +459,7 @@ function partyHtml() {
       '<span class="hbar"><i style="width:100%"></i></span>' + statChips(pc) +
       '<span class="small">' + n + ' of 5 actions · ' + (cn ? A[cn].n.replace(/ Potion$/, '') + ' ×' + X.stackOf(pc, cn) : 'no Consumable') + '</span></button>';
   }).join('') + (c.party.length < 4 ? '<button class="hframe add" data-do="addchar"><span class="plus">+</span><span class="hname">Add a hero</span></button>' : '') + '</div>';
-  s += legendHtml() + (window.SIRK_CHANNEL === 'dev' || !window.SIRK_VERSION ? handPanel() : '');      // test rules: dev site (and the old Claude artifact copies) only
+  s += legendHtml();
   s += '<div class="row" style="padding:0 12px"><button class="mini" data-do="uisheet" data-a="stash">Shared stash (' + X.stash().length + ')</button>' + (U.mode === 'camp' ? '<button class="mini ghost2" data-do="uitutreset">Replay the tutorial</button>' : '') + '</div>';
   if (U.mode === 'camp') s += '<p class="small muted" style="padding:0 12px">New game and backups are on the title screen.</p>';
   else s += '<details class="panel"><summary>Save, load and reset</summary><p class="small muted">This mode saves on this phone. Copy the text to keep a backup.</p><textarea id="savebox" aria-label="Save text">' + esc(JSON.stringify(c)) + '</textarea><div class="row"><button data-do="copy">Copy</button><button data-do="import">Load the text above</button><button class="ghost" data-do="reset">Start over</button></div></details>';
@@ -998,7 +987,6 @@ function moreSheet(F) {
   var s = '<div class="veil"><div class="sheet"><div class="row spread"><h2>More</h2><button class="mini" data-do="uisheet">Close</button></div>';
   if (U.mode === 'test') s += '<h3>Fix anything by hand</h3><div class="row">' + X.tool('chp', -1, 'Health −1') + X.tool('chp', 1, 'Health +1') + X.tool('car', -1, 'Armor −1') + X.tool('car', 1, 'Armor +1') + X.tool('cen', -1, 'Energy −1') + X.tool('cen', 1, 'Energy +1') + '</div><div class="row">' + X.tool('adddie', 'R', 'Red die') + X.tool('adddie', 'Y', 'Yellow die') + X.tool('adddie', 'B', 'Blue die') + X.tool('dv', -1, 'Die −1') + X.tool('dv', 1, 'Die +1') + X.tool('dre', 0, 'Reroll') + X.tool('ddis', 0, 'Discard') + '</div><div class="row">' + X.tool('free', 'c', 'Place ' + c.name) + X.tool('free', 'b', 'Place the boss') + (bd.facing ? X.tool('bturn', -1, 'Turn left') + X.tool('bturn', 1, 'Turn right') : '') + X.tool('bhp', -5, 'Boss −5') + X.tool('bhp', 5, 'Boss +5') + '</div>';
   if (U.mode === 'test') s += '<div class="row"><button class="mini" data-do="passive"' + (c.passiveUsed || F.phase !== 'act' ? ' disabled' : '') + '>Background passive by hand: roll 1 die</button></div>';
-  if (S.hand != null) s += '<p class="small">Dice each round: <b>' + esc(handName()) + '</b>. Change it in ' + (U.mode === 'camp' ? 'the Camp' : 'Party & kits') + '.</p>';
   s += '<div class="row" style="margin-top:10px"><button class="ghost" data-do="quit">Leave the fight</button></div>';
   return s + '</div></div>';
 }
