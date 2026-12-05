@@ -1,0 +1,267 @@
+/* Tales of Sirk v5.0 balance bench (2026-12-05). Separate from bench.js (v4.7), which stays as it is.
+   Run: node v5bench.js <command>   (commands at the bottom)
+
+   WHAT CHANGES FROM v4.7
+   - Hand: 4 dice + Intellect every round (not Energy + Intellect). The boss card's Energy still caps actions.
+   - Combo costs: one action (1 Energy) paid with several dice: [Doubles], [Doubles 2-], [Triples], [Pair 7], [Pair 11],
+     [Set 13], [Straight 2], [Straight 3+], [Sum 15+], [Diff 3+], [Diff 5], [Even pair].
+     A colour bonus applies when any of the cost dice is that colour.
+   - Class passives (vision doc, proposed numbers below).
+
+   DAMAGE TEST (offense)  One character, 5 rounds, the Red Knight's Energies (2,2,2,2,2,1,1,3; the 3 reshuffles; average 1.9),
+     pool 5 red / 5 yellow / 5 blue. Each round the best turn is found by trying every way to spend the dice.
+     Score = damage + 1.17 per hex moved (up to 2 a round), as in v4.7. In v5 movement always counts: bosses move from Tier 0.
+     The kit = its 4 starting actions + Strike + Swift Step + the class passive.
+   DEFENSE TEST  Average Armor or healing one action gives per round when used with the best die of a 4-die hand
+     (0 when the hand can't pay it), up to the round's hit (4.1 at Tier 1, as v4.7).
+   WORTH USING  An action's leave-one-out gain: the kit's score minus the kit without it.
+
+   ASSUMPTIONS (change here, say so in the session log)                                                                    */
+'use strict';
+var DECK = [2, 2, 2, 2, 2, 1, 1, 3], MOVE_VALUE = 1.17, MOVE_CAP = 2, HAND = +(process.env.HAND || 4), HIT1 = 4.1;
+var DIST = 3;            // Archer: hexes to the boss when shooting (3; 4 after Disengage this round, up to the attack's Range)
+var REAR_SHARE = 0.3;    // Rogue: share of attacks made from the boss's rear
+var TOOK_HIT = 0.6;      // Barbarian: chance he took damage last round (two players; the boss hits one)
+var ALLY_ADJ = 0.5;      // Warrior: chance an ally is adjacent when he gains Armor
+var CHARS_NEAR = 2;      // Bracing Roar: characters within 2 (the boss + one ally)
+var BOSS_MOVED = process.env.BM ? +process.env.BM : 0.5;   // chance a round starts with the boss out of reach: a melee attack (Range 1) needs 1 hex of movement first
+var DIE_VALUE = process.env.DV ? +process.env.DV : null;    // value of one extra die to an average kit for a round (measured: dieValue)
+
+function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function Pool(rand) { this.rand = rand; this.pool = 'RRRRRYYYYYBBBBB'.split(''); this.discard = []; }
+Pool.prototype.draw = function (n) {
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    if (!this.pool.length) { this.pool = this.discard; this.discard = []; }
+    if (!this.pool.length) break;
+    out.push({ v: 1 + Math.floor(this.rand() * 6), c: this.pool.splice(Math.floor(this.rand() * this.pool.length), 1)[0] });
+  }
+  return out;
+};
+Pool.prototype.back = function (dice) { var self = this; dice.forEach(function (d) { self.pool.push(d.c); }); };
+
+/* ---------- costs: every way to pay from the unused dice. Returns arrays of hand indexes. ---------- */
+function subsets(idx, k) { var out = []; (function go(s, from) { if (s.length === k) { out.push(s.slice()); return; } for (var i = from; i < idx.length; i++) { s.push(idx[i]); go(s, i + 1); s.pop(); } })([], 0); return out; }
+function allSubsets(idx) { var out = []; for (var m = 1; m < (1 << idx.length); m++) { var s = []; for (var i = 0; i < idx.length; i++) if (m >> i & 1) s.push(idx[i]); out.push(s); } return out; }
+function single(test) { return function (hand, free) { return free.filter(function (i) { return test(hand[i].v); }).map(function (i) { return [i]; }); }; }
+function straightOk(vals, len, orMore) { if (orMore ? vals.length < len : vals.length !== len) return false; var s = vals.slice().sort(function (a, b) { return a - b; }); for (var i = 1; i < s.length; i++) if (s[i] !== s[i - 1] + 1) return false; return true; }
+var COST = {
+  any: single(function () { return true; }), odd: single(function (v) { return v % 2; }), even: single(function (v) { return !(v % 2); }),
+  lte2: single(function (v) { return v <= 2; }), lte3: single(function (v) { return v <= 3; }), lte4: single(function (v) { return v <= 4; }), lte5: single(function (v) { return v <= 5; }),
+  gte3: single(function (v) { return v >= 3; }), gte4: single(function (v) { return v >= 4; }), gte5: single(function (v) { return v >= 5; }),
+  eq1: single(function (v) { return v === 1; }), eq4: single(function (v) { return v === 4; }), eq5: single(function (v) { return v === 5; }), eq6: single(function (v) { return v === 6; }),
+  doubles: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v === h[s[1]].v; }); },
+  doubles2: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v === h[s[1]].v && h[s[0]].v <= 2; }); },
+  triples: function (h, f) { return subsets(f, 3).filter(function (s) { return h[s[0]].v === h[s[1]].v && h[s[1]].v === h[s[2]].v; }); },
+  pair7: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v + h[s[1]].v === 7; }); },
+  pair11: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v + h[s[1]].v >= 11; }); },
+  set13: function (h, f) { return subsets(f, 3).filter(function (s) { return h[s[0]].v + h[s[1]].v + h[s[2]].v >= 13; }); },
+  straight2: function (h, f) { return subsets(f, 2).filter(function (s) { return Math.abs(h[s[0]].v - h[s[1]].v) === 1; }); },
+  straight3: function (h, f) { return allSubsets(f).filter(function (s) { return straightOk(s.map(function (i) { return h[i].v; }), 3, true); }); },
+  straight4: function (h, f) { return allSubsets(f).filter(function (s) { return straightOk(s.map(function (i) { return h[i].v; }), 4, true); }); },
+  sum15: function (h, f) { return allSubsets(f).filter(function (s) { return s.reduce(function (t, i) { return t + h[i].v; }, 0) >= 15; }); },
+  diff3: function (h, f) { return subsets(f, 2).filter(function (s) { return Math.abs(h[s[0]].v - h[s[1]].v) >= 3; }); },
+  diff5: function (h, f) { return subsets(f, 2).filter(function (s) { return Math.abs(h[s[0]].v - h[s[1]].v) === 5; }); },
+  evenpair: function (h, f) { return subsets(f, 2).filter(function (s) { return !(h[s[0]].v % 2) && !(h[s[1]].v % 2); }); }
+};
+
+/* ---------- actions (v5 data, Tier 1 starting kits; numbers are the ones under test) ----------
+   d flat damage · dv + the cost die's value · perDie per cost die · perDiff per point between the two dice · r red bonus
+   mv move · y yellow move bonus · mvFirst the move happens before the hit · nx next attack +N (r: nxR) · nxRanged next ranged attack +N
+   ranged (Range 2+) · chain · e Energy (default 1) · draw dice drawn · flat (no bonuses: Strike, Swift Step)
+   ar Armor · b blue bonus · arPer Armor per character within 2 · hl heal yourself · hlAlly heal an ally          */
+var A = {
+  strike: { n: 'Strike', c: 'any', d: 1, flat: true },
+  swift_step: { n: 'Swift Step', c: 'any', mv: 1, flat: true },
+  dashing_shoes: { n: 'Dashing Shoes', c: 'odd', mv: 2, y: 1 },
+  iron_dagger: { n: 'Iron Dagger', c: 'lte3', dv: 1, r: 1 },
+  iron_shiv: { n: 'Iron Shiv', c: 'lte2', d: 1, nx: 3, nxR: 1 },
+  iron_sword: { n: 'Iron Sword', c: 'lte5', dv: 1, r: 1 },
+  iron_shield: { n: 'Iron Shield', c: 'gte4', ar: 2, b: 1 },
+  oak_bow: { n: 'Oak Bow', c: 'eq6', d: 4, r: 1, ranged: 4 },
+  quick_shot: { n: 'Quick Shot', c: 'odd', d: 2, mv: 1, y: 1, ranged: 4 },
+  oak_staff: { n: 'Oak Staff', c: 'any', d: 2, r: 1, chain: true, ranged: 4 },
+  arcane_blast: { n: 'Arcane Blast', c: 'eq4', d: 4, r: 1, ranged: 4 },
+  old_tome: { n: 'Old Tome', c: 'even', d: 2, r: 1, ranged: 3 },
+  healing_light: { n: 'Healing Light', c: 'even', hl: 2, b: 1 },
+  iron_maul: { n: 'Iron Maul', c: 'odd', dv: 1, r: 1 },
+  bash: { n: 'Bash', c: 'even', d: 6, r: 2, e: 2 },            // v5: [Even] (was [Odd]), decided 2026-12-05; 6 (was 3) so a 2-Energy turn is worth it
+  /* combo pieces (Tier 1 versions; N tuned here) */
+  twin_fangs: { n: 'Twin Fangs', c: 'doubles', mv: 2, mvFirst: true, d: 1, r: 1 },
+  bracing_roar: { n: 'Bracing Roar', c: 'pair7', arPer: 2, b: 1 },
+  disengage: { n: 'Disengage', c: 'even', mv: 3, nxRanged: 2, away: true },
+  prism_shard: { n: 'Prism Shard', c: 'straight2', d: 3, r: 1, draw: 1, ranged: 4 },
+  twin_prayer: { n: 'Twin Prayer', c: 'evenpair', hl: 2, hlAlly: 1, b: 1 },
+  wild_swing: { n: 'Wild Swing', c: 'diff3', perDiff: 1, r: 1 }
+};
+/* class passives (proposed numbers) */
+var PASSIVE = {
+  Rogue: { afterMove: 1, rear: 1 },        // after you move, your first attack this round +1; +1 more from the rear (REAR_SHARE)
+  Warrior: { allyArmor: true },            // Armor you gain also covers one adjacent ally (defense only)
+  Archer: { perHex: 1, hexFrom: 3 },       // ranged attacks +1 per hex past 3
+  Mage: { keep: 2 },                       // keep up to 2 unspent dice for next round
+  Cleric: { give: 1 },                     // once per round, give an ally one of your dice
+  Barbarian: { hurtHit: 1 }                // if you took damage last round, your first attack this round +1
+};
+var KIT = {
+  Rogue: ['iron_dagger', 'iron_shiv', 'dashing_shoes', 'twin_fangs'],
+  Warrior: ['iron_sword', 'iron_shield', 'dashing_shoes', 'bracing_roar'],
+  Archer: ['oak_bow', 'quick_shot', 'dashing_shoes', 'disengage'],
+  Mage: ['oak_staff', 'arcane_blast', 'dashing_shoes', 'prism_shard'],
+  Cleric: ['old_tome', 'healing_light', 'dashing_shoes', 'twin_prayer'],
+  Barbarian: ['iron_maul', 'bash', 'dashing_shoes', 'wild_swing']
+};
+
+/* Overrides for sweeps: OV='{"A":{"twin_fangs":{"d":1}},"P":{"Rogue":{"afterMove":1}},"K":{"Archer":[...]}}' */
+if (process.env.OV) { var OV = JSON.parse(process.env.OV); for (var oa in OV.A || {}) { A[oa] = A[oa] || {}; for (var ok in OV.A[oa]) A[oa][ok] = OV.A[oa][ok]; } for (var op in OV.P || {}) PASSIVE[op] = OV.P[op]; for (var ok2 in OV.K || {}) KIT[ok2] = OV.K[ok2]; }
+/* General Gear at Tiers 3 and 5 (v5: only Tiers 1, 3, 5; a Smith upgrade fills 2 and 4). Solved 2026-12-05 so each class's kit
+   (these lines, Fleet Boots, its Tier 1 combo piece and passive) scores CURVE x its Tier 1 kit. Shield and Healing Light: the
+   share of a hit that grows with the curve, plus the class-identity premium (about half a Tier). */
+var CURVE = { 1: 1.0, 2: 1.2, 3: 1.35, 4: 1.45, 5: 1.5 };
+A.fleet_boots = { n: 'Fleet Boots', c: 'any', mv: 3, y: 1 };
+var GEAR = {
+  3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 3, r: 2 }, iron_shiv: { n: 'Mithril Shiv', c: 'lte2', d: 1, nx: 4, nxR: 1 },
+       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 2 }, iron_shield: { n: 'Mithril Shield', c: 'gte3', ar: 3, b: 1 },
+       oak_bow: { n: 'Yew Bow', c: 'gte5', d: 5, r: 2, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 3, mv: 2, y: 1, ranged: 4 },
+       oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 2, chain: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 3, ranged: 4 },
+       old_tome: { n: 'Gilded Tome', c: 'even', d: 3, r: 2, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 2 },
+       iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 2, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
+  5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 4, r: 2 }, iron_shiv: { n: 'Starmetal Shiv', c: 'lte2', d: 1, nx: 5, nxR: 1 },
+       iron_sword: { n: 'Starmetal Sword', c: 'any', dv: 1, d: 1, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte3', ar: 3, b: 2 },
+       oak_bow: { n: 'Elderwood Bow', c: 'gte5', d: 6, r: 3, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 3, mv: 2, y: 1, ranged: 4 },
+       oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 2, chain: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 2, ranged: 4 },
+       old_tome: { n: 'Ancient Tome', c: 'even', d: 3, r: 3, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 4, b: 1 },
+       iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 3, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 8, r: 2, e: 2 }, dashing_shoes: A.fleet_boots }
+};
+function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 || !GEAR[tier][id]) return id; var nid = id + '_t' + tier; A[nid] = GEAR[tier][id]; return nid; }); }
+/* ---------- best turn ---------- */
+function plan(ids, hand, spare, energy, cls, opts, need, hurt) {
+  need = need || 0;
+  var P = (opts && opts.passive === false) ? {} : (PASSIVE[cls] || {}), best = null, acts = ids.map(function (id) { return [id, A[id]]; });
+  function rec(h, used, en, st) {
+    var score = st.dmg + MOVE_VALUE * Math.min(st.mv, MOVE_CAP);
+    if (!best || score > best.score) best = { score: score, dmg: st.dmg, mv: st.mv, used: used, h: h, uses: st.uses, drawn: st.drawn };
+    var free = []; for (var i = 0; i < h.length; i++) if (!(used >> i & 1)) free.push(i);
+    if (!free.length) return;
+    acts.forEach(function (pair) {
+      var id = pair[0], a = pair[1], e = a.e || 1; if (e > en) return;
+      COST[a.c](h, free).forEach(function (s) {
+        var dice = s.map(function (i) { return h[i]; }), R = dice.some(function (x) { return x.c === 'R'; }), Y = dice.some(function (x) { return x.c === 'Y'; });
+        if (a.chain && st.chain != null && dice[0].v !== st.chain) return;
+        var hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
+        var step = (a.mv || 0) + (Y && !a.flat ? (a.y || 0) : 0);
+        if (step && a.mvFirst) { mv += step; moved = true; }
+        var isAtk = a.d != null || a.dv || a.perDie || a.perDiff;
+        if (isAtk && !a.ranged && !a.flatOk && mv < need) return;      // melee: the boss moved, step in first
+        if (isAtk) {
+          var per = (a.d || 0) + (a.dv ? dice[0].v : 0) + (a.perDie ? a.perDie * dice.length : 0) + (a.perDiff ? a.perDiff * Math.abs(dice[0].v - dice[1].v) : 0) + (R && !a.flat ? (a.r || 0) : 0);
+          if (!a.flat) {
+            per += nx; nx = 0;
+            if (a.ranged) { per += nxr; nxr = 0; if (P.perHex && !(P.hexOnce && st.hexUsed)) { per += P.perHex * Math.max(0, Math.min(a.ranged, DIST + (away ? 1 : 0)) - (P.hexFrom || 2)); hexUsed = true; } }
+            if (P.hurtHit && st.hurt && !apUsed) { per += P.hurtHit; apUsed = true; }
+            if (P.afterMove && moved && !apUsed) { per += P.afterMove + (P.rear || 0) * REAR_SHARE; apUsed = true; }
+          }
+          dmg += per;
+        }
+        if (a.nx) nx += a.nx + (R ? (a.nxR || 0) : 0);
+        if (a.nxRanged) nxr += a.nxRanged;
+        if (a.away) away = true;
+        if (step && !a.mvFirst) { mv += step; moved = true; }
+        var used2 = used; s.forEach(function (i) { used2 |= 1 << i; });
+        var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
+        var uses = st.uses.slice(); uses.push(id);
+        rec(h2, used2, en - e, { hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, uses: uses, drawn: drawn });
+      });
+    });
+  }
+  rec(hand, 0, energy, { hurt: !!hurt, dmg: 0, mv: 0, nx: 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
+  return best;
+}
+
+/* ---------- 5 rounds ---------- */
+function fiveRounds(ids, cls, rand, opts) {
+  var pool = new Pool(rand), deck = [], total = 0, kept = [], hurt = false, uses = {}, P = (opts.passive === false) ? {} : (PASSIVE[cls] || {});
+  for (var r = 0; r < 5; r++) {
+    if (!deck.length) { deck = DECK.slice(); for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), t = deck[i]; deck[i] = deck[j]; deck[j] = t; } }
+    var energy = deck.pop(), hurt = r > 0 && rand() < TOOK_HIT, extra = (opts.intel || 0) + (P.hurtDraw && hurt ? P.hurtDraw : 0);
+    var hand = kept.concat(pool.draw(HAND + extra)); kept = [];
+    var need = rand() < BOSS_MOVED ? 1 : 0, spare = pool.draw(2), best = plan(ids, hand, spare, energy, cls, opts, need, hurt);
+    pool.back(spare.slice(best.drawn));
+    total += best.score;
+    best.uses.forEach(function (id) { uses[id] = (uses[id] || 0) + 1; });
+    var left = []; for (var k = 0; k < best.h.length; k++) if (!(best.used >> k & 1)) left.push(best.h[k]); else pool.discard.push(best.h[k].c);
+    if (P.keep && left.length) { left.sort(function (a, b) { return (b.v === 4) - (a.v === 4) || b.v - a.v; }); kept = left.splice(0, P.keep); }      // Mage: keep a 4 (Arcane Blast) or the highest
+    if (P.give && left.length) { total += DIE_VALUE == null ? 0 : DIE_VALUE; left.sort(function (a, b) { return b.v - a.v; }); pool.discard.push(left.shift().c); }      // Cleric: the ally gets a die
+    left.forEach(function (d) { pool.discard.push(d.c); });
+    if (energy === 3) deck = [];
+  }
+  return { total: total, uses: uses };
+}
+function run(ids, cls, opts) {
+  opts = opts || {}; var n = opts.n || 4000, rand = rng(opts.seed == null ? 7 : opts.seed), sum = 0, uses = {};
+  for (var i = 0; i < n; i++) { var o = fiveRounds(['strike', 'swift_step'].concat(ids), cls, rand, opts); sum += o.total; for (var k in o.uses) uses[k] = (uses[k] || 0) + o.uses[k]; }
+  for (var u in uses) uses[u] = uses[u] / n / 5;      // uses per round
+  return { score: sum / n, uses: uses };
+}
+
+/* ---------- defense: average Armor / healing per round with the best die (or dice) of a 4-die hand, up to the hit ---------- */
+function guardRun(id, opts) {
+  opts = opts || {}; var a = A[id], n = opts.n || 40000, rand = rng(11), pool = new Pool(rand), tot = 0, hit = opts.hit || HIT1;
+  for (var k = 0; k < n; k++) {
+    if (k % 5 === 0) pool = new Pool(rand);
+    var hand = pool.draw(HAND), free = hand.map(function (x, i) { return i; }), bestV = 0;
+    COST[a.c](hand, free).forEach(function (s) {
+      var Bl = s.some(function (i) { return hand[i].c === 'B'; }), v = 0;
+      if (a.ar) v = Math.min(hit, a.ar + (Bl ? a.b || 0 : 0));
+      if (a.arPer) v = Math.min(hit, a.arPer * CHARS_NEAR + (Bl ? a.b || 0 : 0));
+      if (a.hl) v = Math.min(hit, a.hl + (Bl ? a.b || 0 : 0)) + (a.hlAlly ? Math.min(hit, a.hlAlly + (Bl ? a.b || 0 : 0)) : 0);
+      bestV = Math.max(bestV, v);
+    });
+    tot += bestV; pool.discard = pool.discard.concat(hand.map(function (x) { return x.c; }));
+  }
+  return tot / n;
+}
+
+/* ---------- commands ---------- */
+function measureDieValue() {      // what one more die is worth to an average starting kit, per round
+  var classes = Object.keys(KIT), d = 0;
+  classes.forEach(function (c) { d += (run(KIT[c], c, { intel: 1, passive: false, n: 1500 }).score - run(KIT[c], c, { passive: false, n: 1500 }).score) / 5; });
+  return d / classes.length;
+}
+function kitReport(n) {
+  if (DIE_VALUE == null) DIE_VALUE = measureDieValue();
+  var out = {};
+  Object.keys(KIT).filter(function (c) { return !process.env.CLS || process.env.CLS.split(',').indexOf(c) >= 0; }).forEach(function (c) {
+    var full = run(KIT[c], c, { n: n }), noP = run(KIT[c], c, { n: n, passive: false }), loo = {};
+    KIT[c].forEach(function (id) { loo[id] = full.score - run(KIT[c].filter(function (x) { return x !== id; }), c, { n: n }).score; });
+    out[c] = { full: full.score, noPassive: noP.score, passive: full.score - noP.score, loo: loo, uses: full.uses };
+  });
+  return out;
+}
+if (require.main === module) {
+  var cmd = process.argv[2] || 'kits', N = +(process.env.N || 2000);
+  if (cmd === 'kits') {
+    var rep = kitReport(N);
+    console.log('hand ' + HAND + ' dice, die value ' + DIE_VALUE.toFixed(2) + ' a round\n');
+    Object.keys(rep).forEach(function (c) {
+      var r = rep[c]; console.log(c.padEnd(10) + ' kit ' + r.full.toFixed(1) + '  (passive +' + r.passive.toFixed(1) + ')');
+      KIT[c].forEach(function (id) { console.log('    ' + A[id].n.padEnd(15) + ' worth ' + r.loo[id].toFixed(1).padStart(5) + '   used ' + ((r.uses[id] || 0)).toFixed(2) + '/round'); });
+    });
+  } else if (cmd === 'def') {
+    ['iron_shield', 'bracing_roar', 'healing_light', 'twin_prayer'].forEach(function (id) { console.log(A[id].n.padEnd(15) + guardRun(id).toFixed(2) + ' a round'); });
+  } else if (cmd === 'curve') {      // check the damage curve: each class's kit at Tiers 3 and 5 against CURVE x its Tier 1 kit
+    if (DIE_VALUE == null) DIE_VALUE = 0.55;
+    Object.keys(KIT).forEach(function (c) {
+      var k1 = run(kitIds(c, 1), c, { n: N }).score, line = c.padEnd(10) + ' T1 ' + k1.toFixed(1);
+      [3, 5].forEach(function (t) { var k = run(kitIds(c, t), c, { n: N }).score; line += '   T' + t + ' ' + k.toFixed(1) + ' (x' + (k / k1).toFixed(2) + ', target x' + CURVE[t] + ')'; });
+      console.log(line);
+    });
+    [[1, 1], [3, 1.35], [5, 1.5]].forEach(function (tm) {
+      var hit = HIT1 * tm[1], sh = tm[0] === 1 ? 'iron_shield' : 'iron_shield_t' + tm[0], hl = tm[0] === 1 ? 'healing_light' : 'healing_light_t' + tm[0];
+      if (tm[0] > 1) { A[sh] = GEAR[tm[0]].iron_shield; A[hl] = GEAR[tm[0]].healing_light; }
+      console.log('Defense T' + tm[0] + ' (hit ' + hit.toFixed(2) + ', target ' + (0.588 * hit).toFixed(2) + '): ' + A[sh].n + ' ' + guardRun(sh, { hit: hit }).toFixed(2) + ', ' + A[hl].n + ' ' + guardRun(hl, { hit: hit }).toFixed(2));
+    });
+  } else if (cmd === 'diev') { console.log(measureDieValue().toFixed(2)); }
+}
+module.exports = { GEAR: GEAR, CURVE: CURVE, kitIds: kitIds, A: A, KIT: KIT, PASSIVE: PASSIVE, run: run, plan: plan, guardRun: guardRun, kitReport: kitReport, COST: COST, measureDieValue: measureDieValue,
+  set: function (k, v) { if (k === 'DIE_VALUE') DIE_VALUE = v; } };
