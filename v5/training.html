@@ -127,7 +127,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     <div class="cards" id="cards"></div>
     <div class="panel result" id="result" hidden></div>
     <div class="panel lg"><b>Round log</b><ol class="log" id="log"></ol></div>
-    <p class="sub nt">Tap dice to select them, then tap an action card to pay with exactly those dice. Simplified yard: the boss doesn't hit back, distance is 3 hexes (4 after Disengage), and the boss has moved on about half the rounds (then a melee attack needs 1 hex of movement first). Bot scores are the v5 bench's averages (branch v5, tools/v5bench.js, 2026-12-05).</p>
+    <p class="sub nt">Tap dice to select them, then tap an action card to pay with exactly those dice. Simplified yard: the boss doesn't hit back, distance is 3 hexes (4 after Disengage), and the boss has moved on about half the rounds (then a melee attack needs 1 hex of movement first). Bot scores are the v5 bench's averages (branch v5, tools/v5bench.js). Updated 2026-12-05 after the first playtest: Quick Shot has no move, Oak Staff chains upward, Wild Swing deals 2 more, Blood Rage +3.</p>
   </section>
 </main>
 <style>
@@ -147,8 +147,8 @@ const A={
  iron_sword:{n:'Iron Sword',c:'lte5',dv:1,r:1,t:'Deal [?](+R) damage.'},
  iron_shield:{n:'Iron Shield',c:'gte4',ar:2,b:1,t:'Gain 2(+B) Armor.'},
  oak_bow:{n:'Oak Bow',c:'eq6',d:4,r:1,ranged:4,t:'Range 2-4. Deal 4(+R).'},
- quick_shot:{n:'Quick Shot',c:'odd',d:2,mv:1,y:1,ranged:4,t:'Range 2-4. Deal 2, then move 1(+Y).'},
- oak_staff:{n:'Oak Staff',c:'any',d:2,r:1,chain:1,ranged:4,t:'Range 2-4. Deal 2(+R). Chain.'},
+ quick_shot:{n:'Quick Shot',c:'odd',d:2,ranged:4,t:'Range 2-4. Deal 2.'},
+ oak_staff:{n:'Oak Staff',c:'any',d:2,r:2,chain:1,chainUp:1,ranged:4,t:'Range 2-4. Deal 2(+2R). Chain: repeat it with a die one higher than the last.'},
  arcane_blast:{n:'Arcane Blast',c:'eq4',d:4,r:1,ranged:4,t:'Range 2-4. Deal 4(+R).'},
  old_tome:{n:'Old Tome',c:'even',d:2,r:1,ranged:3,t:'Range 1-3. Deal 2(+R).'},
  healing_light:{n:'Healing Light',c:'even',hl:2,b:1,t:'Heal yourself 2(+B).'},
@@ -159,16 +159,16 @@ const A={
  disengage:{n:'Disengage',c:'even',mv:3,nxRanged:2,away:1,combo:1,t:'Move up to 3 away from the boss. Next ranged attack this round +2.'},
  prism_shard:{n:'Prism Shard',c:'straight2',d:3,r:1,draw:1,ranged:4,combo:1,t:'Range 2-4. Deal 3(+R). Draw a die.'},
  twin_prayer:{n:'Twin Prayer',c:'evenpair',hl:2,hlAlly:1,b:1,combo:1,t:'Heal yourself 2(+B) and an ally 1(+B).'},
- wild_swing:{n:'Wild Swing',c:'diff3',perDiff:1,r:1,combo:1,t:'Deal 1(+R) per point between the two dice.'}
+ wild_swing:{n:'Wild Swing',c:'diff3',d:2,perDiff:1,r:1,combo:1,t:'Deal 2, plus 1 per point between the two dice (+R).'}
 };
 const COSTLBL={any:'[Any]',odd:'[Odd]',even:'[Even]',lte2:'[2-]',lte3:'[3-]',lte5:'[5-]',gte4:'[4+]',eq4:'[4]',eq6:'[6]',doubles:'[Doubles]',pair7:'[Pair 7]',straight2:'[Straight 2]',evenpair:'[Even pair]',diff3:'[Diff 3+]'};
 const C={
  Rogue:{kit:['iron_dagger','iron_shiv','dashing_shoes','twin_fangs'],bot:42.7,pass:'After you move, your first attack this round deals +1, and +1 more from the boss\'s rear.',act:'Shadow Dance',actT:'Reroll any number of dice in your hand. Your next action this round costs 0 Energy.'},
  Warrior:{kit:['iron_sword','iron_shield','dashing_shoes','bracing_roar'],bot:35.1,pass:'Armor you gain also covers one adjacent ally.',act:'Challenge',actT:'Choose who this round\'s single-target boss ability hits, and gain 3(+B) Armor. (Not scored here: logged as Armor.)'},
- Archer:{kit:['oak_bow','quick_shot','dashing_shoes','disengage'],bot:44.8,pass:'Ranged attacks deal +1 per hex past 3 (only after Disengage here: 4 hexes).',act:'Hunter\'s Dash',actT:'Move up to 3. Your next attack this round deals +2.'},
- Mage:{kit:['oak_staff','arcane_blast','dashing_shoes','prism_shard'],bot:41.7,pass:'Keep up to 2 unspent dice for next round (they aren\'t parked).',act:'Overcharge',actT:'Gain 1 Energy this round.'},
+ Archer:{kit:['oak_bow','quick_shot','dashing_shoes','disengage'],bot:44.0,pass:'Ranged attacks deal +1 per hex past 3 (only after Disengage here: 4 hexes).',act:'Hunter\'s Dash',actT:'Move up to 3. Your next attack this round deals +2.'},
+ Mage:{kit:['oak_staff','arcane_blast','dashing_shoes','prism_shard'],bot:43.5,pass:'Keep up to 2 unspent dice for next round (they aren\'t parked).',act:'Overcharge',actT:'Gain 1 Energy this round.'},
  Cleric:{kit:['old_tome','healing_light','dashing_shoes','twin_prayer'],bot:25.8,pass:'Once per round, give an ally one of your dice.',act:'Sanctify',actT:'Heal yourself and each ally within 2 for 4. (Logged as healing.)'},
- Barbarian:{kit:['iron_maul','bash','dashing_shoes','wild_swing'],bot:45.1,pass:'If you took damage last round, your first attack this round deals +1 (the yard rolls it: 60%).',act:'Blood Rage',actT:'Take 2 damage. Your next attack this round deals +4.'}
+ Barbarian:{kit:['iron_maul','bash','dashing_shoes','wild_swing'],bot:47.4,pass:'If you took damage last round, your first attack this round deals +1 (the yard rolls it: 60%).',act:'Blood Rage',actT:'Take 2 damage. Your next attack this round deals +3.'}
 };
 const $=id=>document.getElementById(id);
 let S;
@@ -208,7 +208,7 @@ function useAction(id){
  const a=A[id],ds=vals(),r=S.r;
  if(!ds.length){return say('Select the dice to pay with first.')}
  if(!payOK(a.c,ds))return say(a.n+' costs '+COSTLBL[a.c]+': those dice don\'t pay it.');
- if(a.chain&&r.chain!=null&&ds[0].v!==r.chain)return say('Chain: the repeat needs another '+r.chain+'.');
+ if(a.chain&&r.chain!=null&&ds[0].v!==(a.chainUp?r.chain+1:r.chain))return say('Chain: the repeat needs a '+(a.chainUp?r.chain+1:r.chain)+'.');
  const e=r.free?0:(a.e||1);if(e>S.energy)return say('Not enough Energy.');
  const R=ds.some(d=>d.c==='R'),Y=ds.some(d=>d.c==='Y'),Bl=ds.some(d=>d.c==='B');
  const atk=a.d!=null||a.dv||a.perDiff, step=(a.mv||0)+(Y&&!a.flat?(a.y||0):0);
@@ -255,7 +255,7 @@ function fire(){
  if(cls==='Rogue'){r.free=1;S.reroll=true;say('Tap dice to reroll, then press Reroll.')}
  if(cls==='Mage'){S.energy++}
  if(cls==='Archer'){r.mv+=3;r.moved=true;r.nx+=2}
- if(cls==='Barbarian'){S.total.self+=2;r.nx+=4}
+ if(cls==='Barbarian'){S.total.self+=2;r.nx+=3}
  if(cls==='Warrior'){S.total.ar+=3}
  if(cls==='Cleric'){S.total.hl+=8}
  note(C[cls].act+' fires.');render();

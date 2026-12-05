@@ -79,8 +79,8 @@ var A = {
   iron_sword: { n: 'Iron Sword', c: 'lte5', dv: 1, r: 1 },
   iron_shield: { n: 'Iron Shield', c: 'gte4', ar: 2, b: 1 },
   oak_bow: { n: 'Oak Bow', c: 'eq6', d: 4, r: 1, ranged: 4 },
-  quick_shot: { n: 'Quick Shot', c: 'odd', d: 2, mv: 1, y: 1, ranged: 4 },
-  oak_staff: { n: 'Oak Staff', c: 'any', d: 2, r: 1, chain: true, ranged: 4 },
+  quick_shot: { n: 'Quick Shot', c: 'odd', d: 2, ranged: 4 },      // v5: no move (playtest 2026-12-05: movement is Disengage / Shoes / Hunter's Dash)
+  oak_staff: { n: 'Oak Staff', c: 'any', d: 2, r: 2, chain: true, chainUp: true, ranged: 4 },      // v5: Chain repeats need a die one higher (climbs a straight)
   arcane_blast: { n: 'Arcane Blast', c: 'eq4', d: 4, r: 1, ranged: 4 },
   old_tome: { n: 'Old Tome', c: 'even', d: 2, r: 1, ranged: 3 },
   healing_light: { n: 'Healing Light', c: 'even', hl: 2, b: 1 },
@@ -92,7 +92,7 @@ var A = {
   disengage: { n: 'Disengage', c: 'even', mv: 3, nxRanged: 2, away: true },
   prism_shard: { n: 'Prism Shard', c: 'straight2', d: 3, r: 1, draw: 1, ranged: 4 },
   twin_prayer: { n: 'Twin Prayer', c: 'evenpair', hl: 2, hlAlly: 1, b: 1 },
-  wild_swing: { n: 'Wild Swing', c: 'diff3', perDiff: 1, r: 1 }
+  wild_swing: { n: 'Wild Swing', c: 'diff3', d: 2, perDiff: 1, r: 1 }      // v5: 2 + 1 per point (playtest: was barely worth two dice)
 };
 /* class passives (proposed numbers) */
 var PASSIVE = {
@@ -112,7 +112,7 @@ var ACTIVE = {
   Archer: { mv: 3, nx: 2 },                // move up to 3; your next attack this round +2
   Mage: { en: 1 },                         // gain 1 Energy this round (adding a die was worth about 1 a fire: dice aren't the limit)
   Cleric: { value: 4 },                    // heal yourself and each ally within 2 for 4 (team value: 2 targets x 4 x 0.5 used)
-  Barbarian: { self: 2, nx: 4 }            // take 2 damage; your next attack this round +4
+  Barbarian: { self: 2, nx: 3 }            // take 2 damage; your next attack this round +3 (was +4, to offset Wild Swing)
 };
 var KIT = {
   Rogue: ['iron_dagger', 'iron_shiv', 'dashing_shoes', 'twin_fangs'],
@@ -132,17 +132,17 @@ var CURVE = { 1: 1.0, 2: 1.2, 3: 1.35, 4: 1.45, 5: 1.5 };
 A.fleet_boots = { n: 'Fleet Boots', c: 'any', mv: 3, y: 1 };
 var GEAR = {
   3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 3, r: 2 }, iron_shiv: { n: 'Mithril Shiv', c: 'lte2', d: 1, nx: 4, nxR: 1 },
-       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 2 }, iron_shield: { n: 'Mithril Shield', c: 'gte3', ar: 3, b: 1 },
-       oak_bow: { n: 'Yew Bow', c: 'gte5', d: 5, r: 2, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 3, mv: 2, y: 1, ranged: 4 },
-       oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 2, chain: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 3, ranged: 4 },
+       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 2, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte3', ar: 3, b: 1 },
+       oak_bow: { n: 'Yew Bow', c: 'gte5', d: 5, r: 2, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 3, ranged: 4 },
+       oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 3, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 3, ranged: 4 },
        old_tome: { n: 'Gilded Tome', c: 'even', d: 3, r: 2, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 2 },
-       iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 2, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
+       iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 3, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
   5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 4, r: 2 }, iron_shiv: { n: 'Starmetal Shiv', c: 'lte2', d: 1, nx: 5, nxR: 1 },
        iron_sword: { n: 'Starmetal Sword', c: 'any', dv: 1, d: 1, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte3', ar: 3, b: 2 },
-       oak_bow: { n: 'Elderwood Bow', c: 'gte5', d: 6, r: 3, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 3, mv: 2, y: 1, ranged: 4 },
-       oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 2, chain: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 2, ranged: 4 },
+       oak_bow: { n: 'Elderwood Bow', c: 'gte5', d: 6, r: 3, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 3, ranged: 4 },
+       oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 3, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 2, ranged: 4 },
        old_tome: { n: 'Ancient Tome', c: 'even', d: 3, r: 3, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 4, b: 1 },
-       iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 3, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 8, r: 2, e: 2 }, dashing_shoes: A.fleet_boots }
+       iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 4, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 10, r: 2, e: 2 }, dashing_shoes: A.fleet_boots }
 };
 function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 || !GEAR[tier][id]) return id; var nid = id + '_t' + tier; A[nid] = GEAR[tier][id]; return nid; }); }
 /* ---------- best turn ---------- */
@@ -158,7 +158,7 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
       var id = pair[0], a = pair[1], e = st.free ? 0 : (a.e || 1); if (e > en) return;
       COST[a.c](h, free).forEach(function (s) {
         var dice = s.map(function (i) { return h[i]; }), R = dice.some(function (x) { return x.c === 'R'; }), Y = dice.some(function (x) { return x.c === 'Y'; });
-        if (a.chain && st.chain != null && dice[0].v !== st.chain) return;
+        if (a.chain && st.chain != null && dice[0].v !== (a.chainUp ? st.chain + 1 : st.chain)) return;
         var hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
         var step = (a.mv || 0) + (Y && !a.flat ? (a.y || 0) : 0);
         if (step && a.mvFirst) { mv += step; moved = true; }
@@ -273,11 +273,11 @@ if (require.main === module) {
     });
   } else if (cmd === 'def') {
     ['iron_shield', 'bracing_roar', 'healing_light', 'twin_prayer'].forEach(function (id) { console.log(A[id].n.padEnd(15) + guardRun(id).toFixed(2) + ' a round'); });
-  } else if (cmd === 'curve') {      // check the damage curve: each class's kit at Tiers 3 and 5 against CURVE x its Tier 1 kit
+  } else if (cmd === 'curve') {      // check the damage curve: each class's kit (gear + passive, active off: actives are a fixed class feature) at Tiers 3 and 5 against CURVE x its Tier 1 kit
     if (DIE_VALUE == null) DIE_VALUE = 0.55;
     Object.keys(KIT).forEach(function (c) {
-      var k1 = run(kitIds(c, 1), c, { n: N }).score, line = c.padEnd(10) + ' T1 ' + k1.toFixed(1);
-      [3, 5].forEach(function (t) { var k = run(kitIds(c, t), c, { n: N }).score; line += '   T' + t + ' ' + k.toFixed(1) + ' (x' + (k / k1).toFixed(2) + ', target x' + CURVE[t] + ')'; });
+      var CO = { n: N, active: false }, k1 = run(kitIds(c, 1), c, CO).score, line = c.padEnd(10) + ' T1 ' + k1.toFixed(1);
+      [3, 5].forEach(function (t) { var k = run(kitIds(c, t), c, CO).score; line += '   T' + t + ' ' + k.toFixed(1) + ' (x' + (k / k1).toFixed(2) + ', target x' + CURVE[t] + ')'; });
       console.log(line);
     });
     [[1, 1], [3, 1.35], [5, 1.5]].forEach(function (tm) {
