@@ -103,6 +103,17 @@ var PASSIVE = {
   Cleric: { give: 1 },                     // once per round, give an ally one of your dice
   Barbarian: { hurtHit: 1 }                // if you took damage last round, your first attack this round +1
 };
+/* class actives: free Countdowns (no Energy to resolve). Leftover dice are parked at the end of a turn (Mage keeps hers first);
+   at the start of a turn more dice can be parked to fire it. Proposed numbers. SELF_HP: a point of your own Health is worth this much. */
+var CD = +(process.env.CD || 12), SELF_HP = 0.5;
+var ACTIVE = {
+  Rogue: { reroll: true, free: 1 },        // reroll any number of dice in your hand; your next action this round costs 0 Energy
+  Warrior: { value: 3 },                   // choose who this round's single-target boss ability hits and gain 3(+B) Armor (team value)
+  Archer: { mv: 3, nx: 2 },                // move up to 3; your next attack this round +2
+  Mage: { en: 1 },                         // gain 1 Energy this round (adding a die was worth about 1 a fire: dice aren't the limit)
+  Cleric: { value: 4 },                    // heal yourself and each ally within 2 for 4 (team value: 2 targets x 4 x 0.5 used)
+  Barbarian: { self: 2, nx: 4 }            // take 2 damage; your next attack this round +4
+};
 var KIT = {
   Rogue: ['iron_dagger', 'iron_shiv', 'dashing_shoes', 'twin_fangs'],
   Warrior: ['iron_sword', 'iron_shield', 'dashing_shoes', 'bracing_roar'],
@@ -113,7 +124,7 @@ var KIT = {
 };
 
 /* Overrides for sweeps: OV='{"A":{"twin_fangs":{"d":1}},"P":{"Rogue":{"afterMove":1}},"K":{"Archer":[...]}}' */
-if (process.env.OV) { var OV = JSON.parse(process.env.OV); for (var oa in OV.A || {}) { A[oa] = A[oa] || {}; for (var ok in OV.A[oa]) A[oa][ok] = OV.A[oa][ok]; } for (var op in OV.P || {}) PASSIVE[op] = OV.P[op]; for (var ok2 in OV.K || {}) KIT[ok2] = OV.K[ok2]; }
+if (process.env.OV) { var OV = JSON.parse(process.env.OV); for (var oa in OV.A || {}) { A[oa] = A[oa] || {}; for (var ok in OV.A[oa]) A[oa][ok] = OV.A[oa][ok]; } for (var op in OV.P || {}) PASSIVE[op] = OV.P[op]; for (var oc in OV.C || {}) ACTIVE[oc] = OV.C[oc]; for (var ok2 in OV.K || {}) KIT[ok2] = OV.K[ok2]; }
 /* General Gear at Tiers 3 and 5 (v5: only Tiers 1, 3, 5; a Smith upgrade fills 2 and 4). Solved 2026-12-05 so each class's kit
    (these lines, Fleet Boots, its Tier 1 combo piece and passive) scores CURVE x its Tier 1 kit. Shield and Healing Light: the
    share of a hit that grows with the curve, plus the class-identity premium (about half a Tier). */
@@ -135,8 +146,8 @@ var GEAR = {
 };
 function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 || !GEAR[tier][id]) return id; var nid = id + '_t' + tier; A[nid] = GEAR[tier][id]; return nid; }); }
 /* ---------- best turn ---------- */
-function plan(ids, hand, spare, energy, cls, opts, need, hurt) {
-  need = need || 0;
+function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
+  need = need || 0; start = start || {};
   var P = (opts && opts.passive === false) ? {} : (PASSIVE[cls] || {}), best = null, acts = ids.map(function (id) { return [id, A[id]]; });
   function rec(h, used, en, st) {
     var score = st.dmg + MOVE_VALUE * Math.min(st.mv, MOVE_CAP);
@@ -144,7 +155,7 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt) {
     var free = []; for (var i = 0; i < h.length; i++) if (!(used >> i & 1)) free.push(i);
     if (!free.length) return;
     acts.forEach(function (pair) {
-      var id = pair[0], a = pair[1], e = a.e || 1; if (e > en) return;
+      var id = pair[0], a = pair[1], e = st.free ? 0 : (a.e || 1); if (e > en) return;
       COST[a.c](h, free).forEach(function (s) {
         var dice = s.map(function (i) { return h[i]; }), R = dice.some(function (x) { return x.c === 'R'; }), Y = dice.some(function (x) { return x.c === 'Y'; });
         if (a.chain && st.chain != null && dice[0].v !== st.chain) return;
@@ -170,38 +181,51 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt) {
         var used2 = used; s.forEach(function (i) { used2 |= 1 << i; });
         var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
         var uses = st.uses.slice(); uses.push(id);
-        rec(h2, used2, en - e, { hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, uses: uses, drawn: drawn });
+        rec(h2, used2, en - e, { free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, uses: uses, drawn: drawn });
       });
     });
   }
-  rec(hand, 0, energy, { hurt: !!hurt, dmg: 0, mv: 0, nx: 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
+  rec(hand, 0, energy + (start.en || 0), { free: start.free || 0, hurt: !!hurt, dmg: start.dmg || 0, mv: start.mv || 0, nx: start.nx || 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
   return best;
 }
 
 /* ---------- 5 rounds ---------- */
 function fiveRounds(ids, cls, rand, opts) {
-  var pool = new Pool(rand), deck = [], total = 0, kept = [], hurt = false, uses = {}, P = (opts.passive === false) ? {} : (PASSIVE[cls] || {});
+  var cd = 0, fires = 0, pool = new Pool(rand), deck = [], total = 0, kept = [], hurt = false, uses = {}, P = (opts.passive === false) ? {} : (PASSIVE[cls] || {});
   for (var r = 0; r < 5; r++) {
     if (!deck.length) { deck = DECK.slice(); for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), t = deck[i]; deck[i] = deck[j]; deck[j] = t; } }
     var energy = deck.pop(), hurt = r > 0 && rand() < TOOK_HIT, extra = (opts.intel || 0) + (P.hurtDraw && hurt ? P.hurtDraw : 0);
     var hand = kept.concat(pool.draw(HAND + extra)); kept = [];
-    var need = rand() < BOSS_MOVED ? 1 : 0, spare = pool.draw(2), best = plan(ids, hand, spare, energy, cls, opts, need, hurt);
+    var need = rand() < BOSS_MOVED ? 1 : 0, spare = pool.draw(2), AC = opts.active === false ? null : ACTIVE[cls];
+    var best = plan(ids, hand, spare, energy, cls, opts, need, hurt), bestPark = [];
+    if (AC) {      // try topping up the Countdown at the start of the turn to fire the active now
+      var idx = hand.map(function (x, i) { return i; }), tries = cd >= CD ? [[]] : allSubsets(idx).filter(function (sb) { var t = cd; sb.forEach(function (i) { t += hand[i].v; }); return t >= CD && sb.every(function (i) { var t2 = t - hand[i].v; return t2 < CD; }); });
+      tries.forEach(function (sb) {
+        var rest = hand.filter(function (x, i) { return sb.indexOf(i) < 0; }), st = { dmg: (AC.value || 0) - (AC.self || 0) * SELF_HP, mv: AC.mv || 0, nx: AC.nx || 0, en: AC.en || 0, free: AC.free || 0 };
+        var hands = [rest];
+        if (AC.reroll) hands = [rest.map(function (x) { return x.v <= 3 ? x : { v: 1 + Math.floor(rand() * 6), c: x.c }; })];      // reroll the high dice (a simple rule, no hindsight)
+        if (AC.addDie) hands = [1, 2, 3, 4, 5, 6].map(function (v) { return rest.concat([{ v: v, c: 'W' }]); });
+        hands.forEach(function (h2) { var b = plan(ids, h2, spare, energy, cls, opts, need, hurt, st); if (b.score > best.score) { best = b; bestPark = sb; best.fired = true; } });
+      });
+      if (best.fired) { cd = 0; fires++; }
+    }
     pool.back(spare.slice(best.drawn));
     total += best.score;
     best.uses.forEach(function (id) { uses[id] = (uses[id] || 0) + 1; });
     var left = []; for (var k = 0; k < best.h.length; k++) if (!(best.used >> k & 1)) left.push(best.h[k]); else pool.discard.push(best.h[k].c);
     if (P.keep && left.length) { left.sort(function (a, b) { return (b.v === 4) - (a.v === 4) || b.v - a.v; }); kept = left.splice(0, P.keep); }      // Mage: keep a 4 (Arcane Blast) or the highest
     if (P.give && left.length) { total += DIE_VALUE == null ? 0 : DIE_VALUE; left.sort(function (a, b) { return b.v - a.v; }); pool.discard.push(left.shift().c); }      // Cleric: the ally gets a die
+    if (AC) left.forEach(function (d) { cd += d.v; });      // park every leftover die on the active
     left.forEach(function (d) { pool.discard.push(d.c); });
     if (energy === 3) deck = [];
   }
-  return { total: total, uses: uses };
+  return { total: total, uses: uses, fires: fires };
 }
 function run(ids, cls, opts) {
-  opts = opts || {}; var n = opts.n || 4000, rand = rng(opts.seed == null ? 7 : opts.seed), sum = 0, uses = {};
-  for (var i = 0; i < n; i++) { var o = fiveRounds(['strike', 'swift_step'].concat(ids), cls, rand, opts); sum += o.total; for (var k in o.uses) uses[k] = (uses[k] || 0) + o.uses[k]; }
+  opts = opts || {}; var n = opts.n || 4000, rand = rng(opts.seed == null ? 7 : opts.seed), sum = 0, uses = {}, fires = 0;
+  for (var i = 0; i < n; i++) { var o = fiveRounds(['strike', 'swift_step'].concat(ids), cls, rand, opts); sum += o.total; fires += o.fires; for (var k in o.uses) uses[k] = (uses[k] || 0) + o.uses[k]; }
   for (var u in uses) uses[u] = uses[u] / n / 5;      // uses per round
-  return { score: sum / n, uses: uses };
+  return { score: sum / n, uses: uses, fires: fires / n };
 }
 
 /* ---------- defense: average Armor / healing per round with the best die (or dice) of a 4-die hand, up to the hit ---------- */
@@ -232,9 +256,9 @@ function kitReport(n) {
   if (DIE_VALUE == null) DIE_VALUE = measureDieValue();
   var out = {};
   Object.keys(KIT).filter(function (c) { return !process.env.CLS || process.env.CLS.split(',').indexOf(c) >= 0; }).forEach(function (c) {
-    var full = run(KIT[c], c, { n: n }), noP = run(KIT[c], c, { n: n, passive: false }), loo = {};
+    var full = run(KIT[c], c, { n: n }), noP = run(KIT[c], c, { n: n, passive: false }), noA = run(KIT[c], c, { n: n, active: false }), loo = {};
     KIT[c].forEach(function (id) { loo[id] = full.score - run(KIT[c].filter(function (x) { return x !== id; }), c, { n: n }).score; });
-    out[c] = { full: full.score, noPassive: noP.score, passive: full.score - noP.score, loo: loo, uses: full.uses };
+    out[c] = { full: full.score, noPassive: noP.score, passive: full.score - noP.score, active: full.score - noA.score, fires: full.fires, loo: loo, uses: full.uses };
   });
   return out;
 }
@@ -244,7 +268,7 @@ if (require.main === module) {
     var rep = kitReport(N);
     console.log('hand ' + HAND + ' dice, die value ' + DIE_VALUE.toFixed(2) + ' a round\n');
     Object.keys(rep).forEach(function (c) {
-      var r = rep[c]; console.log(c.padEnd(10) + ' kit ' + r.full.toFixed(1) + '  (passive +' + r.passive.toFixed(1) + ')');
+      var r = rep[c]; console.log(c.padEnd(10) + ' kit ' + r.full.toFixed(1) + '  (passive +' + r.passive.toFixed(1) + ', active +' + r.active.toFixed(1) + ', fired ' + r.fires.toFixed(1) + 'x in 5 rounds)');
       KIT[c].forEach(function (id) { console.log('    ' + A[id].n.padEnd(15) + ' worth ' + r.loo[id].toFixed(1).padStart(5) + '   used ' + ((r.uses[id] || 0)).toFixed(2) + '/round'); });
     });
   } else if (cmd === 'def') {
@@ -263,5 +287,5 @@ if (require.main === module) {
     });
   } else if (cmd === 'diev') { console.log(measureDieValue().toFixed(2)); }
 }
-module.exports = { GEAR: GEAR, CURVE: CURVE, kitIds: kitIds, A: A, KIT: KIT, PASSIVE: PASSIVE, run: run, plan: plan, guardRun: guardRun, kitReport: kitReport, COST: COST, measureDieValue: measureDieValue,
+module.exports = { ACTIVE: ACTIVE, GEAR: GEAR, CURVE: CURVE, kitIds: kitIds, A: A, KIT: KIT, PASSIVE: PASSIVE, run: run, plan: plan, guardRun: guardRun, kitReport: kitReport, COST: COST, measureDieValue: measureDieValue,
   set: function (k, v) { if (k === 'DIE_VALUE') DIE_VALUE = v; } };

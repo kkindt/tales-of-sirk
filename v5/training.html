@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sirk v5 Training Yard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Germania+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a practice tool for a designer testing his own game
+   IDEA a training yard: a straw dummy on a post, a dice tray, action cards laid out on the bench
+   PICTURE the dummy with its running damage tally, beside the dice tray (the working thing)
+   COLOUR yard green ground, straw gold dummy, dice in the game's red / yellow / blue, white cards
+   TYPE Germania One (old-world signage) + Nunito Sans
+   LAYOUT laptop: dummy + status left, tray and cards right; phone: title, dummy strip, tray, cards, log */
+:root{color-scheme:light dark;--bg:light-dark(#e9efe4,#0f1a14);--yard:light-dark(#2f5a3c,#1d3a27);--ink:light-dark(#18231b,#e7efe6);--card:light-dark(#ffffff,#18261d);--line:light-dark(#c9d6c4,#2e4636);--muted:light-dark(#4d5e51,#a9bba9);--straw:#e5b33a;--R:#d4463a;--Y:#e3b21f;--B:#3a6fd8;--W:#8a8f99;--accent:#e5b33a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Germania One",Georgia,serif;font-weight:400;letter-spacing:-.01em;margin:0;line-height:1.05}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--yard);color:#f3f7ef;padding:16px max(4vw,16px) 14px}
+.top h1{font-size:clamp(30px,6vw,44px)}
+.top p{margin:4px 0 10px;max-width:62ch;color:#d8e6d6;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid #f3f7ef55;background:transparent;color:#f3f7ef;border-radius:99px;padding:7px 14px;min-height:40px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--straw);color:#1c1a10;border-color:var(--straw)}
+</style>
+<header class="top">
+  <h1>Sirk v5 Training Yard</h1>
+  <p>Play a Tier 1 starting kit for 5 rounds against a straw dummy, with the v5 rules: 4 dice a round, combo costs, the class passive and its [12!] active. Your score is damage plus 1.17 per hex moved (up to 2 a round), the same as the bot's.</p>
+  <div class="chips" id="classes"></div>
+</header>
+<style>
+.main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:18px max(4vw,16px) 28px;max-width:1240px;margin:0 auto}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.yard{display:grid;gap:12px;align-content:start}
+.dummy{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
+.dummy svg{width:110px;height:150px}
+.big{font-family:"Germania One",Georgia,serif;font-size:clamp(40px,8vw,56px);line-height:1}
+.sub{color:var(--muted);font-size:14px}
+.stat{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.stat:last-child{border:0}
+.stat b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pips{display:flex;gap:5px}
+.pip{width:16px;height:16px;border-radius:50%;background:var(--accent)}
+.pip.off{background:var(--line)}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.flag{border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;background:light-dark(#fff3d6,#3a3018);color:light-dark(#5a4100,#ffe09a)}
+.flag.calm{background:light-dark(#e2efe0,#1d3326);color:light-dark(#24502f,#bfe3c4);font-weight:400}
+</style>
+<main class="main">
+  <section class="yard" aria-label="The yard">
+    <div class="panel dummy">
+      <svg viewBox="0 0 110 150" aria-hidden="true">
+        <rect x="50" y="62" width="10" height="84" rx="3" fill="#7a5a32"/>
+        <rect x="30" y="140" width="50" height="8" rx="4" fill="#5c4325"/>
+        <ellipse cx="55" cy="78" rx="30" ry="34" fill="var(--straw)"/>
+        <path d="M30 70 h50 M28 86 h54" stroke="#b9862a" stroke-width="3"/>
+        <circle cx="55" cy="30" r="20" fill="var(--straw)"/>
+        <path d="M44 26 l6 6 M50 26 l-6 6 M60 26 l6 6 M66 26 l-6 6" stroke="#5c4325" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="20" y="66" width="70" height="8" rx="4" fill="#c99a32"/>
+        <circle id="hitfx" cx="55" cy="80" r="0" fill="#fff" opacity=".8"/>
+      </svg>
+      <div>
+        <div class="sub">Your score</div>
+        <div class="big" id="score">0</div>
+        <div class="sub" id="botline"></div>
+      </div>
+    </div>
+    <div class="panel st">
+      <div class="stat"><span>Round</span><b id="round"></b></div>
+      <div class="stat"><span>Energy</span><span class="pips" id="energy"></span></div>
+      <div class="stat"><span>Damage this round</span><b id="rdmg">0</b></div>
+      <div class="stat"><span>Moved this round</span><b id="rmv">0 hexes</b></div>
+      <div class="stat"><span>Next attack bonus</span><b id="rnx">+0</b></div>
+    </div>
+    <div class="panel ac">
+      <div class="stat" style="border:0"><span id="actname">Active</span><b id="cdv">0 / 12</b></div>
+      <div class="meter"><i id="cdbar" style="width:0%"></i></div>
+      <p class="sub" id="acttext" style="margin:8px 0 0"></p>
+    </div>
+    <div class="panel pa"><b id="passname">Passive</b><p class="sub" id="passtext" style="margin:4px 0 0"></p></div>
+    <div id="flags" style="display:grid;gap:8px"></div>
+  </section>
+<style>
+.work{display:grid;gap:14px;align-content:start}
+.tray{background:var(--yard);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;min-height:92px;align-items:center}
+.die{width:62px;height:62px;border-radius:12px;border:3px solid transparent;color:#fff;font:800 28px/1 "Nunito Sans",sans-serif;display:grid;place-items:center;box-shadow:0 3px 0 #0003;transition:transform .12s}
+.die[aria-pressed=true]{border-color:#fff;transform:translateY(-4px)}
+.die.R{background:var(--R)}.die.Y{background:var(--Y);color:#2a2000}.die.B{background:var(--B)}.die.W{background:var(--W)}
+.die.kept{outline:3px dashed #fff;outline-offset:2px}
+.trayhint{color:#d8e6d6;font-size:14px;flex-basis:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.btn.main{background:var(--yard);color:#fff;border-color:var(--yard)}
+.btn.gold{background:var(--straw);color:#1c1a10;border-color:var(--straw)}
+.btn:disabled{opacity:.45;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.act{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px;text-align:left;color:var(--ink);min-height:118px;align-content:start}
+.act:hover{border-color:var(--accent)}
+.act .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.act .nm{font-weight:800}
+.cost{font-weight:800;white-space:nowrap;background:light-dark(#eef3ea,#22352a);border-radius:6px;padding:1px 7px;font-size:14px}
+.act .tx{font-size:14px;color:var(--muted)}
+.act .tag{font-size:13px;color:var(--muted)}
+.act.combo{border-left:5px solid var(--accent)}
+.msg{min-height:24px;font-weight:700}
+.log{font-size:14px;color:var(--muted);max-height:220px;overflow:auto;margin:0;padding-left:18px}
+.result table{width:100%;border-collapse:collapse;font-size:15px}
+.result td,.result th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.result td:last-child,.result th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+  <section class="work" aria-label="Your turn">
+    <div class="tray" id="tray"></div>
+    <div class="bar" id="bar"></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="cards" id="cards"></div>
+    <div class="panel result" id="result" hidden></div>
+    <div class="panel lg"><b>Round log</b><ol class="log" id="log"></ol></div>
+    <p class="sub nt">Tap dice to select them, then tap an action card to pay with exactly those dice. Simplified yard: the boss doesn't hit back, distance is 3 hexes (4 after Disengage), and the boss has moved on about half the rounds (then a melee attack needs 1 hex of movement first). Bot scores are the v5 bench's averages (branch v5, tools/v5bench.js, 2026-12-05).</p>
+  </section>
+</main>
+<style>
+@media(max-width:760px){.main{display:flex;flex-direction:column;gap:12px}.yard,.work{display:contents}
+.dummy{order:1}.st{order:2}.ac{order:3}#flags{order:4}#result{order:5}.tray{order:6}.bar{order:7}.msg{order:8}.cards{order:9}.pa{order:10}.lg{order:11}.nt{order:12}
+.dummy svg{width:56px;height:76px}.dummy{grid-template-columns:56px minmax(0,1fr);padding:10px}.top p{font-size:14px;margin:2px 0 8px}.st{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:8px 12px}.st .stat{padding:3px 0;font-size:14px}.ac{padding:10px 12px}.ac p{display:none}.chip{min-height:36px;padding:5px 12px}}
+</style>
+<script>
+{
+const DECK=[2,2,2,2,2,1,1,3], CD=12, MOVE_VALUE=1.17;
+const A={
+ strike:{n:'Strike',c:'any',d:1,flat:1,t:'1 damage. No bonuses.'},
+ swift_step:{n:'Swift Step',c:'any',mv:1,flat:1,t:'Move 1. No bonuses.'},
+ dashing_shoes:{n:'Dashing Shoes',c:'odd',mv:2,y:1,t:'Move 2(+Y).'},
+ iron_dagger:{n:'Iron Dagger',c:'lte3',dv:1,r:1,t:'Deal [?](+R) damage.'},
+ iron_shiv:{n:'Iron Shiv',c:'lte2',d:1,nx:3,nxR:1,t:'Deal 1. Your next attack this round +3(+R).'},
+ iron_sword:{n:'Iron Sword',c:'lte5',dv:1,r:1,t:'Deal [?](+R) damage.'},
+ iron_shield:{n:'Iron Shield',c:'gte4',ar:2,b:1,t:'Gain 2(+B) Armor.'},
+ oak_bow:{n:'Oak Bow',c:'eq6',d:4,r:1,ranged:4,t:'Range 2-4. Deal 4(+R).'},
+ quick_shot:{n:'Quick Shot',c:'odd',d:2,mv:1,y:1,ranged:4,t:'Range 2-4. Deal 2, then move 1(+Y).'},
+ oak_staff:{n:'Oak Staff',c:'any',d:2,r:1,chain:1,ranged:4,t:'Range 2-4. Deal 2(+R). Chain.'},
+ arcane_blast:{n:'Arcane Blast',c:'eq4',d:4,r:1,ranged:4,t:'Range 2-4. Deal 4(+R).'},
+ old_tome:{n:'Old Tome',c:'even',d:2,r:1,ranged:3,t:'Range 1-3. Deal 2(+R).'},
+ healing_light:{n:'Healing Light',c:'even',hl:2,b:1,t:'Heal yourself 2(+B).'},
+ iron_maul:{n:'Iron Maul',c:'odd',dv:1,r:1,t:'Deal [?](+R) damage.'},
+ bash:{n:'Bash',c:'even',d:6,r:2,e:2,t:'Costs 2 Energy. Deal 6(+2R).'},
+ twin_fangs:{n:'Twin Fangs',c:'doubles',mv:2,mvFirst:1,d:1,r:1,combo:1,t:'Move up to 2, then deal 1(+R).'},
+ bracing_roar:{n:'Bracing Roar',c:'pair7',arPer:2,b:1,combo:1,t:'Gain 2(+B) Armor per character within 2 (counted as 2 here).'},
+ disengage:{n:'Disengage',c:'even',mv:3,nxRanged:2,away:1,combo:1,t:'Move up to 3 away from the boss. Next ranged attack this round +2.'},
+ prism_shard:{n:'Prism Shard',c:'straight2',d:3,r:1,draw:1,ranged:4,combo:1,t:'Range 2-4. Deal 3(+R). Draw a die.'},
+ twin_prayer:{n:'Twin Prayer',c:'evenpair',hl:2,hlAlly:1,b:1,combo:1,t:'Heal yourself 2(+B) and an ally 1(+B).'},
+ wild_swing:{n:'Wild Swing',c:'diff3',perDiff:1,r:1,combo:1,t:'Deal 1(+R) per point between the two dice.'}
+};
+const COSTLBL={any:'[Any]',odd:'[Odd]',even:'[Even]',lte2:'[2-]',lte3:'[3-]',lte5:'[5-]',gte4:'[4+]',eq4:'[4]',eq6:'[6]',doubles:'[Doubles]',pair7:'[Pair 7]',straight2:'[Straight 2]',evenpair:'[Even pair]',diff3:'[Diff 3+]'};
+const C={
+ Rogue:{kit:['iron_dagger','iron_shiv','dashing_shoes','twin_fangs'],bot:42.7,pass:'After you move, your first attack this round deals +1, and +1 more from the boss\'s rear.',act:'Shadow Dance',actT:'Reroll any number of dice in your hand. Your next action this round costs 0 Energy.'},
+ Warrior:{kit:['iron_sword','iron_shield','dashing_shoes','bracing_roar'],bot:35.1,pass:'Armor you gain also covers one adjacent ally.',act:'Challenge',actT:'Choose who this round\'s single-target boss ability hits, and gain 3(+B) Armor. (Not scored here: logged as Armor.)'},
+ Archer:{kit:['oak_bow','quick_shot','dashing_shoes','disengage'],bot:44.8,pass:'Ranged attacks deal +1 per hex past 3 (only after Disengage here: 4 hexes).',act:'Hunter\'s Dash',actT:'Move up to 3. Your next attack this round deals +2.'},
+ Mage:{kit:['oak_staff','arcane_blast','dashing_shoes','prism_shard'],bot:41.7,pass:'Keep up to 2 unspent dice for next round (they aren\'t parked).',act:'Overcharge',actT:'Gain 1 Energy this round.'},
+ Cleric:{kit:['old_tome','healing_light','dashing_shoes','twin_prayer'],bot:25.8,pass:'Once per round, give an ally one of your dice.',act:'Sanctify',actT:'Heal yourself and each ally within 2 for 4. (Logged as healing.)'},
+ Barbarian:{kit:['iron_maul','bash','dashing_shoes','wild_swing'],bot:45.1,pass:'If you took damage last round, your first attack this round deals +1 (the yard rolls it: 60%).',act:'Blood Rage',actT:'Take 2 damage. Your next attack this round deals +4.'}
+};
+const $=id=>document.getElementById(id);
+let S;
+function rnd(n){return Math.floor(Math.random()*n)}
+function newPool(){return 'RRRRRYYYYYBBBBB'.split('')}
+function draw(n){const out=[];for(let i=0;i<n;i++){if(!S.pool.length){S.pool=S.discard;S.discard=[]}if(!S.pool.length)break;out.push({v:1+rnd(6),c:S.pool.splice(rnd(S.pool.length),1)[0],id:++S.uid})}return out}
+function start(cls){
+ S={cls,uid:0,pool:newPool(),discard:[],deck:[],round:0,score:0,cd:0,log:[],uses:{},kept:[],total:{dmg:0,mv:0,ar:0,hl:0,self:0,given:0,fires:0},rounds:[]};
+ document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cls));
+ $('result').hidden=true;$('log').innerHTML='';
+ $('actname').textContent=C[cls].act+' [12!]';$('acttext').textContent=C[cls].actT;
+ $('passname').textContent='Passive';$('passtext').textContent=C[cls].pass;
+ $('botline').textContent='Bot average: '+C[cls].bot+' in 5 rounds';
+ nextRound();
+}
+function nextRound(){
+ S.round++;
+ if(!S.deck.length){S.deck=DECK.slice().sort(()=>Math.random()-.5)}
+ const e=S.deck.pop();if(e===3)S.deck=[];
+ const hand=S.kept.concat(draw(4));S.kept=[];
+ Object.assign(S,{energy:e,energyMax:e,hand,sel:[],r:{dmg:0,mv:0,nx:0,nxr:0,moved:false,away:false,apUsed:false,chain:null,free:0,fired:false,given:false,keep:[]},
+  need:Math.random()<.5,rear:Math.random()<.3,hurt:S.round>1&&Math.random()<.6,reroll:false});
+ note('Round '+S.round+': '+e+' Energy'+(S.need?', the boss moved (melee: step in first)':'')+'.');
+ render();
+}
+function vals(){return S.sel.map(id=>S.hand.find(d=>d.id===id))}
+function payOK(c,ds){
+ const v=ds.map(d=>d.v),n=v.length;
+ switch(c){
+  case 'any':return n===1;case 'odd':return n===1&&v[0]%2===1;case 'even':return n===1&&v[0]%2===0;
+  case 'lte2':return n===1&&v[0]<=2;case 'lte3':return n===1&&v[0]<=3;case 'lte5':return n===1&&v[0]<=5;case 'gte4':return n===1&&v[0]>=4;
+  case 'eq4':return n===1&&v[0]===4;case 'eq6':return n===1&&v[0]===6;
+  case 'doubles':return n===2&&v[0]===v[1];case 'pair7':return n===2&&v[0]+v[1]===7;case 'straight2':return n===2&&Math.abs(v[0]-v[1])===1;
+  case 'evenpair':return n===2&&v[0]%2===0&&v[1]%2===0;case 'diff3':return n===2&&Math.abs(v[0]-v[1])>=3}
+ return false}
+function useAction(id){
+ const a=A[id],ds=vals(),r=S.r;
+ if(!ds.length){return say('Select the dice to pay with first.')}
+ if(!payOK(a.c,ds))return say(a.n+' costs '+COSTLBL[a.c]+': those dice don\'t pay it.');
+ if(a.chain&&r.chain!=null&&ds[0].v!==r.chain)return say('Chain: the repeat needs another '+r.chain+'.');
+ const e=r.free?0:(a.e||1);if(e>S.energy)return say('Not enough Energy.');
+ const R=ds.some(d=>d.c==='R'),Y=ds.some(d=>d.c==='Y'),Bl=ds.some(d=>d.c==='B');
+ const atk=a.d!=null||a.dv||a.perDiff, step=(a.mv||0)+(Y&&!a.flat?(a.y||0):0);
+ let mvNow=r.mv+(a.mvFirst?step:0);
+ if(atk&&!a.ranged&&S.need&&mvNow<1)return say('The boss moved: a melee attack needs 1 hex of movement first.');
+ let parts=[],dmg=0;
+ if(a.mvFirst&&step){r.mv+=step;r.moved=true}
+ if(atk){
+  dmg=(a.d||0)+(a.dv?ds[0].v:0)+(a.perDiff?a.perDiff*Math.abs(ds[0].v-ds[1].v):0)+(R&&!a.flat?(a.r||0):0);
+  if(!a.flat){
+   if(r.nx){dmg+=r.nx;parts.push('+'+r.nx+' next-attack');r.nx=0}
+   if(a.ranged&&r.nxr){dmg+=r.nxr;parts.push('+'+r.nxr+' Disengage');r.nxr=0}
+   if(a.ranged&&S.cls==='Archer'&&r.away){dmg+=1;parts.push('+1 passive (4 hexes)')}
+   if(S.cls==='Rogue'&&r.moved&&!r.apUsed){const b=1+(S.rear?1:0);dmg+=b;r.apUsed=true;parts.push('+'+b+' passive'+(S.rear?' (rear)':''))}
+   if(S.cls==='Barbarian'&&S.hurt&&!r.apUsed){dmg+=1;r.apUsed=true;parts.push('+1 passive')}
+  }
+  r.dmg+=dmg;
+ }
+ if(a.nx)r.nx+=a.nx+(R?(a.nxR||0):0);
+ if(a.nxRanged)r.nxr+=a.nxRanged;
+ if(a.away)r.away=true;
+ if(step&&!a.mvFirst){r.mv+=step;r.moved=true}
+ if(a.chain)r.chain=ds[0].v;
+ let extra='';
+ if(a.ar){const v=a.ar+(Bl?a.b:0);S.total.ar+=v;extra=' Gained '+v+' Armor'+(S.cls==='Warrior'?' (an adjacent ally gets it too)':'')+'.'}
+ if(a.arPer){const v=a.arPer*2+(Bl?a.b:0);S.total.ar+=v;extra=' Gained '+v+' Armor.'}
+ if(a.hl){const v=a.hl+(Bl?a.b:0),w=(a.hlAlly||0)+(a.hlAlly&&Bl?a.b:0);S.total.hl+=v+w;extra=' Healed '+v+(w?' and an ally '+w:'')+'.'}
+ S.energy-=e;r.free=0;
+ S.hand=S.hand.filter(d=>{if(S.sel.includes(d.id)){S.discard.push(d.c);return false}return true});S.sel=[];
+ if(a.draw){const nd=draw(a.draw);S.hand=S.hand.concat(nd);extra+=' Drew a '+nd.map(d=>d.v).join(', ')+'.'}
+ S.uses[id]=(S.uses[id]||0)+1;
+ note(a.n+' ('+ds.map(d=>d.v).join('+')+')'+(atk?': '+dmg+' damage'+(parts.length?' ['+parts.join(', ')+']':''):'')+(step?', moved '+step:'')+'.'+extra);
+ if(atk)hit();
+ say('');render();
+}
+function park(){
+ if(S.done)return;const ds=vals();if(!ds.length)return say('Select dice to park on '+C[S.cls].act+'.');
+ S.cd+=ds.reduce((t,d)=>t+d.v,0);S.hand=S.hand.filter(d=>{if(S.sel.includes(d.id)){S.discard.push(d.c);return false}return true});S.sel=[];
+ note('Parked '+ds.map(d=>d.v).join('+')+' on '+C[S.cls].act+' ('+Math.min(S.cd,CD)+' / '+CD+').');say('');render();
+}
+function fire(){
+ const r=S.r,cls=S.cls;if(S.cd<CD||r.fired)return;
+ S.cd=0;r.fired=true;S.total.fires++;
+ if(cls==='Rogue'){r.free=1;S.reroll=true;say('Tap dice to reroll, then press Reroll.')}
+ if(cls==='Mage'){S.energy++}
+ if(cls==='Archer'){r.mv+=3;r.moved=true;r.nx+=2}
+ if(cls==='Barbarian'){S.total.self+=2;r.nx+=4}
+ if(cls==='Warrior'){S.total.ar+=3}
+ if(cls==='Cleric'){S.total.hl+=8}
+ note(C[cls].act+' fires.');render();
+}
+function doReroll(){S.hand.forEach(d=>{if(S.sel.includes(d.id))d.v=1+rnd(6)});note('Rerolled '+S.sel.length+' dice.');S.sel=[];S.reroll=false;say('');render()}
+function keep(){
+ const ds=vals();if(ds.length+S.r.keep.length>2)return say('Keep at most 2 dice.');
+ ds.forEach(d=>S.r.keep.push(d.id));S.sel=[];render();
+}
+function give(){
+ const ds=vals();if(ds.length!==1||S.r.given)return say('Select one die to give.');
+ S.r.given=true;S.total.given++;S.hand=S.hand.filter(d=>{if(d.id===ds[0].id){S.discard.push(d.c);return false}return true});S.sel=[];note('Gave a '+ds[0].v+' to an ally.');render();
+}
+function endTurn(){
+ const r=S.r,mvv=MOVE_VALUE*Math.min(r.mv,2),gain=r.dmg+mvv;
+ S.score+=gain;S.total.dmg+=r.dmg;S.total.mv+=mvv;
+ const left=S.hand.filter(d=>!r.keep.includes(d.id));S.kept=S.hand.filter(d=>r.keep.includes(d.id));
+ left.forEach(d=>{S.cd+=d.v;S.discard.push(d.c)});
+ S.rounds.push(gain);
+ note('End of round '+S.round+': '+r.dmg+' damage, '+r.mv+' hexes (+'+mvv.toFixed(1)+'). Leftover dice parked'+(left.length?' ('+left.map(d=>d.v).join('+')+')':'')+'.');
+ if(S.round>=5)return finish();
+ nextRound();
+}
+function finish(){
+ S.hand=[];S.done=true;render();
+ const t=S.total,b=C[S.cls].bot,rows=C[S.cls].kit.concat(['strike','swift_step']).map(id=>'<tr><td>'+A[id].n+'</td><td>'+(S.uses[id]||0)+'</td></tr>').join('');
+ $('result').hidden=false;
+ $('result').innerHTML='<h2 style="font-size:30px">'+S.score.toFixed(1)+' against the bot\'s '+b+'</h2><p class="sub">Damage '+t.dmg+', movement +'+t.mv.toFixed(1)+'. Active fired '+t.fires+'x. Armor '+t.ar+', healing '+t.hl+(t.self?', took '+t.self+' from Blood Rage':'')+(t.given?', gave '+t.given+' dice':'')+'.</p><table><thead><tr><th>Action</th><th>Times used</th></tr></thead><tbody>'+rows+'</tbody></table><div class="bar" style="margin-top:10px"><button class="btn main" id="again">Play '+S.cls+' again</button></div>';
+ $('again').onclick=()=>start(S.cls);
+}
+function hit(){const c=$('hitfx');c.setAttribute('r','0');c.animate?c.animate([{r:0,opacity:.9},{r:36,opacity:0}],{duration:350}):0}
+function note(t){const li=document.createElement('li');li.textContent=t;$('log').prepend(li)}
+function say(t){$('msg').textContent=t}
+function render(){
+ const r=S.r,cls=S.cls,done=!!S.done;
+ $('score').textContent=(S.done?S.score:S.score+r.dmg+MOVE_VALUE*Math.min(r.mv,2)).toFixed(1);
+ $('round').textContent=Math.min(S.round,5)+' / 5';
+ $('energy').innerHTML=Array.from({length:Math.max(S.energyMax,S.energy)},(_,i)=>'<span class="pip'+(i<S.energy?'':' off')+'"></span>').join('')+' <b style="margin-left:6px">'+S.energy+'</b>';
+ $('rdmg').textContent=r.dmg;$('rmv').textContent=r.mv+(r.mv===1?' hex':' hexes');$('rnx').textContent='+'+r.nx+(r.nxr?' (ranged +'+r.nxr+')':'')+(r.free?' · next action free':'');
+ $('cdv').textContent=Math.min(S.cd,CD)+' / '+CD+(r.fired?' (fired)':'');$('cdbar').style.width=Math.min(100,S.cd/CD*100)+'%';
+ const fl=[];
+ fl.push(S.need?'<div class="flag">The boss moved: melee attacks need 1 hex of movement first.</div>':'<div class="flag calm">The boss is in reach this round.</div>');
+ if(cls==='Rogue')fl.push('<div class="flag calm">'+(S.rear?'You\'re at the boss\'s rear this round.':'You\'re not at the boss\'s rear this round.')+'</div>');
+ if(cls==='Barbarian'&&S.hurt)fl.push('<div class="flag calm">You took damage last round: passive is on.</div>');
+ $('flags').innerHTML=fl.join('');
+ $('tray').innerHTML=S.hand.map(d=>'<button class="die '+d.c+(r.keep.includes(d.id)?' kept':'')+'" data-id="'+d.id+'" aria-pressed="'+S.sel.includes(d.id)+'" aria-label="'+({R:'red',Y:'yellow',B:'blue',W:'white'}[d.c])+' '+d.v+'">'+d.v+'</button>').join('')+'<span class="trayhint">'+(S.hand.length?'Tap dice to select. Kept dice (Mage) have a dashed ring.':'No dice left this round.')+'</span>';
+ document.querySelectorAll('.die').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;S.sel=S.sel.includes(id)?S.sel.filter(x=>x!==id):S.sel.concat(id);render()});
+ const btns=[];
+ if(S.reroll)btns.push('<button class="btn gold" id="b-rr">Reroll selected</button>');
+ btns.push('<button class="btn" id="b-park">Park on '+C[cls].act+'</button>');
+ btns.push('<button class="btn gold" id="b-fire" '+(S.cd>=CD&&!r.fired?'':'disabled')+'>Fire '+C[cls].act+'</button>');
+ if(cls==='Mage')btns.push('<button class="btn" id="b-keep">Keep for next round ('+r.keep.length+'/2)</button>');
+ if(cls==='Cleric')btns.push('<button class="btn" id="b-give" '+(r.given?'disabled':'')+'>Give a die to an ally</button>');
+ btns.push('<button class="btn main" id="b-end" '+(done?'disabled':'')+'>End turn</button>');
+ $('bar').innerHTML=btns.join('');
+ if($('b-rr'))$('b-rr').onclick=doReroll;$('b-park').onclick=park;$('b-fire').onclick=fire;$('b-end').onclick=endTurn;
+ if($('b-keep'))$('b-keep').onclick=keep;if($('b-give'))$('b-give').onclick=give;
+ $('cards').innerHTML=C[cls].kit.concat(['strike','swift_step']).map(id=>{const a=A[id];return '<button class="act'+(a.combo?' combo':'')+'" data-a="'+id+'"><span class="hd"><span class="nm">'+a.n+'</span><span class="cost">'+COSTLBL[a.c]+'</span></span><span class="tx">'+a.t+'</span><span class="tag">'+(a.combo?'Combo piece · ':'')+((a.e||1)+' Energy')+(S.uses[id]?' · used '+S.uses[id]+'x':'')+'</span></button>'}).join('');
+ document.querySelectorAll('.act').forEach(b=>b.onclick=()=>{if(S.done)return;useAction(b.dataset.a)});
+}
+$('classes').innerHTML=Object.keys(C).map(c=>'<button class="chip" data-c="'+c+'" aria-pressed="false">'+c+'</button>').join('');
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>start(b.dataset.c));
+start('Rogue');
+}
+</script>
+</body>
+</html>
