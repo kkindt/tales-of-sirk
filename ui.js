@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 var APP = window.SIRKAPP, X = APP.X, H = APP.H, S = X.S, A = X.A, esc = X.esc;
-var MODES = { test: { key: 'sirk-app-test-v1', n: 'Testing' }, camp: { key: 'sirk-app-campaign-v1', n: 'Campaign' } };
+var MODES = (window.SIRK && window.SIRK.v5) ? { test: { key: 'sirk-v5-app-test-v1', n: 'Testing' }, camp: { key: 'sirk-v5-app-campaign-v1', n: 'Campaign' } } : { test: { key: 'sirk-app-test-v1', n: 'Testing' }, camp: { key: 'sirk-app-campaign-v1', n: 'Campaign' } };
 var U = { screen: 'title', mode: null, sheet: null, boss: null };
 var REG = {
   0: ['The Proving Grounds', 'linear-gradient(160deg, #6f8f4a, #3f5a2a)'],
@@ -24,6 +24,14 @@ var ROLES = {      // how each class is meant to play (proposed wording, 2026-11
   Mage: ['ranged damage from repeated numbers', 'Ranged damage that rewards matching numbers. The staff takes any die and Chains with the same number again, Arcane Blast wants exactly a 4, and Equilibrium nudges a die by 1 to fit.'],
   Cleric: ['the healer, on even dice', 'The healer. Even dice heal an ally within 3 or strike with the tome from range, and Divine Focus doubles the next action for a big heal or hit.'],
   Barbarian: ['heavy melee hits from odd dice', 'The heavy hitter up close. Odd dice swing the maul and Bash (2 Energy for a big hit), and Rage rerolls a die for 1 Health to chase high numbers.']
+};
+if (window.SIRK && window.SIRK.v5) ROLES = {      // v5.0 classes: combo, passive, active (Rulebook v5.0 section 6)
+  Rogue: ['hit and run from the rear, on Doubles', 'Hit and run. Low dice feed the dagger and shiv, Doubles pay for Twin Fangs (move, then strike), and attacks after a move hit harder, more from the boss\'s rear. Shadow Dance rerolls your hand and makes an action free.'],
+  Warrior: ['the protector, on pairs that sum to 7', 'The protector. The sword takes 5 or less, the shield 4 or more, and a pair that sums to 7 pays for Bracing Roar. Armor he gains also covers an ally next to him, and Challenge picks who the boss hits.'],
+  Archer: ['ranged damage from far away, on exact numbers', 'Ranged damage from 2 to 4 hexes. The bow needs a 6, Quick Shot any odd die, and Disengage steps away for a bigger next shot. Every hex past 3 adds damage; Hunter\'s Dash moves and powers the next shot.'],
+  Mage: ['one big hand, on straights', 'Times one big hand. The staff climbs (each repeat needs a die one higher), Arcane Blast wants a 4, and two dice in a row pay for Prism Shard. Keeps 2 dice for next round; Overcharge gives 1 more Energy.'],
+  Cleric: ['the healer, on even dice', 'The healer. Even dice heal or strike from range, two even dice pay for Twin Prayer, and once a round the Cleric can give an ally a die. Sanctify heals everyone nearby.'],
+  Barbarian: ['taking hits to hit harder, on Dice Difference', 'The heavy hitter. Odd dice swing the maul, even dice Bash (2 Energy), and two dice 3 or more apart pay for Wild Swing. After taking damage his first attack hits harder; Blood Rage trades 2 Health for a big hit.']
 };
 /* ---------- class portraits: original chibi heroes (SVG, viewBox 0 0 100 130) ---------- */
 var OL = '#2a1a10';
@@ -146,7 +154,7 @@ H.uisheet = function (s) { U.sheet = s || null; };
 H.uigo = function (id, kit) {
   var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b) return;
   if (kit === '1') C().party.forEach(function (pc) {      // the Tier's test kit plus 2 of its healing potions (same kits as the Playtest Table)
-    var t = kitTier(b.tier), kit = window.SIRKBENCH.loadout(pc.cls, t), pot = POTION[t];
+    var t = kitTier(b.tier), kit = X.V5 && S.v5kit ? S.v5kit(pc.cls, t) : window.SIRKBENCH.loadout(pc.cls, t), pot = POTION[t];
     kit.forEach(function (id) { if (pc.inv.indexOf(id) < 0) pc.inv.push(id); });
     for (var k = pc.inv.filter(function (x) { return x === pot; }).length; k < 2; k++) pc.inv.push(pot);
     pc.load = kit.slice(0, X.slots()).concat([pot]);
@@ -277,7 +285,7 @@ function titleHtml() {
   return '<div class="title">' + crest + '<h1>Tales of Sirk</h1><div class="sub">A dice boss battler. Everyone plays from this phone.</div>' +
     '<button class="primary" data-do="uicampmenu">Campaign</button>' +
     '<button data-do="uimode" data-a="test">Testing</button>' +
-    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.</div></div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + '</div>' : '') + '</div>';
+    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.</div></div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + (S.v5 ? ' · v5.0 rules (preview)' : '') + '</div>' : '') + '</div>';
 }
 
 /* ---------- overworld ---------- */
@@ -415,7 +423,7 @@ function bossSheet() {
 function lab(t, inner) { return '<label class="fld"><span>' + t + '</span>' + inner + '</label>'; }
 function heroFields(pc, i, c) {
   return '<div class="row" style="align-items:flex-end">' + lab('Name', '<input type="text" id="name-' + i + '" data-camp="name" data-i="' + i + '" value="' + esc(pc.name) + '" style="width:120px">') +
-    lab('Class', selHtml('cls', i, Object.keys(S.classes), pc.cls)) + lab('Background', selHtml('bg', i, Object.keys(S.backgrounds), pc.bg)) +
+    lab('Class', selHtml('cls', i, Object.keys(S.classes), pc.cls)) + (X.V5 ? '' : lab('Background', selHtml('bg', i, Object.keys(S.backgrounds), pc.bg))) +
     (c.party.length > 1 ? '<button class="mini ghost" data-do="rmchar" data-a="' + i + '">Remove</button>' : '') + '</div>';
 }
 function selHtml(kind, i, opts, cur) { return '<select id="' + kind + '-' + i + '" data-camp="' + kind + '" data-i="' + i + '" aria-label="' + (kind === 'cls' ? 'Class' : 'Background') + '">' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
@@ -424,9 +432,10 @@ var TYPEC = { Wep: ['#b0392d', 'Weapon'], Item: ['#2f6fca', 'Item'], Skill: ['#2
 function typeOf(a) { return a.cap ? TYPEC.cap : TYPEC[a.type] || ['#555', a.type]; }
 function statChips(pc) {
   var t = X.stats(pc);
-  return '<div class="schips"><span title="Health">❤ ' + t.hp + '</span><span title="Power">⚔ ' + t.power + '</span><span title="Armor">⛨ ' + t.armor + '</span><span title="Speed">➤ ' + t.speed + '</span><span title="Intellect">✦ ' + t.int + '</span></div>';
+  return '<div class="schips"><span title="Health">❤ ' + t.hp + '</span>' + (X.V5 ? '' : '<span title="Power">⚔ ' + t.power + '</span>') + '<span title="Armor">⛨ ' + t.armor + '</span>' + (X.V5 ? '' : '<span title="Speed">➤ ' + t.speed + '</span>') + '<span title="Intellect">✦ ' + t.int + '</span></div>';
 }
-var LEGEND = [['❤', 'Health', 'You are defeated at 0. Starts at 20 (30 against Tier 4 bosses, 40 against Tier 5).'], ['⚔', 'Power', '+1 damage to every action that deals damage.'], ['⛨', 'Armor', 'Takes 1 off every boss hit.'], ['➤', 'Speed', '+1 to every action that moves you.'], ['✦', 'Intellect', 'Draw 1 more die each round. You still get only as many actions as the card\'s Energy.']];
+var LEGEND = [['❤', 'Health', 'You are defeated at 0. Starts at 20 (30 against Tier 4 bosses, 40 against Tier 5).'], ['⚔', 'Power', '+1 damage to every action that deals damage.'], ['⛨', 'Armor', 'Takes 1 off every boss hit.'], ['➤', 'Speed', '+1 to every action that moves you.'], ['✦', 'Intellect', 'Draw 1 more die each round. You still get only as many actions as the card\'s Energy.']]
+if (window.SIRK && window.SIRK.v5) LEGEND = [LEGEND[0], LEGEND[2], ['✦', 'Intellect', 'Draw 1 more die each round, on top of the 4 everyone draws. You still get only as many actions as the card\'s Energy.']];;
 function legendHtml() {      // what the stat and dice chips mean; tap to open
   var row = LEGEND.map(function (l) { return '<span><b>' + l[0] + '</b> ' + l[1] + '</span>'; }).join('');
   if (!U.legend) return '<button class="legend" data-do="uilegend">' + row + '<span class="lmore">?</span></button>';
@@ -455,7 +464,7 @@ function partyHtml() {
   s += '<div class="hgrid">' + c.party.map(function (pc, i) {
     var t = X.stats(pc), n = X.regular(pc.load).length, cn = pc.load.filter(X.isCons)[0];
     return '<button class="hframe" data-do="uihero" data-a="' + i + '"><span class="hnum">' + (i + 1) + '</span>' + classArt(pc.cls, { bg: true, w: 120 }) +
-      '<span class="hname">' + esc(pc.name) + '</span><span class="small">' + esc(pc.cls) + ' · ' + esc(pc.bg) + '</span>' +
+      '<span class="hname">' + esc(pc.name) + '</span><span class="small">' + esc(pc.cls) + (X.V5 ? '' : ' · ' + esc(pc.bg)) + '</span>' +
       '<span class="hbar"><i style="width:100%"></i></span>' + statChips(pc) +
       '<span class="small">' + n + ' of 5 actions · ' + (cn ? A[cn].n.replace(/ Potion$/, '') + ' ×' + X.stackOf(pc, cn) : 'no Consumable') + '</span></button>';
   }).join('') + (c.party.length < 4 ? '<button class="hframe add" data-do="addchar"><span class="plus">+</span><span class="hname">Add a hero</span></button>' : '') + '</div>';
@@ -480,10 +489,11 @@ function slotFrame(a, k, extra, aid) {
 }
 function heroHtml(pc, i) {
   var c = C(), test = U.mode === 'test', cn = pc.load.filter(X.isCons)[0], reg = X.regular(pc.load);
-  var s = '<div class="bar"><div class="row spread"><button class="mini back" data-do="uihero">◀ ' + (test ? 'Party' : 'Camp') + '</button><div style="text-align:right"><h1>' + esc(pc.name) + '</h1><div class="small">' + esc(pc.cls) + ' · ' + esc(pc.bg) + '</div></div></div></div>';
+  var s = '<div class="bar"><div class="row spread"><button class="mini back" data-do="uihero">◀ ' + (test ? 'Party' : 'Camp') + '</button><div style="text-align:right"><h1>' + esc(pc.name) + '</h1><div class="small">' + esc(pc.cls) + (X.V5 ? '' : ' · ' + esc(pc.bg)) + '</div></div></div></div>';
   s += '<div class="herostage">' + classArt(pc.cls, { bg: true, w: 150 }) + '<div class="hinfo">' + statChips(pc) + diceChips(pc) + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div></div></div>' + legendHtml();
-  s += '<details class="panel"><summary>Edit hero: name, class, background</summary>' + heroFields(pc, i, c) + '<p class="small muted">Background passive: ' + esc(S.backgrounds[pc.bg].passive) + '<br>Active: ' + esc(S.backgrounds[pc.bg].active) + '</p></details>';
-  if (test) s += '<details class="panel"><summary>Test tools</summary><div class="row small"><span class="muted">Adjust</span>' + ['hp', 'power', 'armor', 'speed', 'int'].map(function (k) { return '<button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':-1">' + k + ' −</button><button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':1">' + k + ' +</button>'; }).join('') + '</div>' + X.testToolsHtml(pc, i) + '</details>';
+  if (X.V5) s += '<div class="panel"><b>Class passive:</b> ' + esc(S.backgrounds[pc.bg].passive) + '<br><b>Class active, ' + esc(S.backgrounds[pc.bg].n) + ' [' + (S.activeNeed || 7) + '!]:</b> ' + esc(S.backgrounds[pc.bg].active) + ' <span class="small muted">Free to resolve, no color bonus. Leftover dice park on it at the end of each round.</span>' + (pc.pips && Object.keys(pc.pips).length ? '<br><b>Smith pips:</b> ' + Object.keys(pc.pips).map(function (id) { return esc(A[id] ? A[id].n : id) + ' <span class="pip pip' + pc.pips[id] + '">+' + pc.pips[id] + '</span>'; }).join(', ') : '') + '</div>';
+  s += '<details class="panel"><summary>Edit hero: name, class' + (X.V5 ? '' : ', background') + '</summary>' + heroFields(pc, i, c) + (X.V5 ? '' : '<p class="small muted">Background passive: ' + esc(S.backgrounds[pc.bg].passive) + '<br>Active: ' + esc(S.backgrounds[pc.bg].active) + '</p>') + '</details>';
+  if (test) s += '<details class="panel"><summary>Test tools</summary><div class="row small"><span class="muted">Adjust</span>' + (X.V5 ? ['hp', 'armor', 'int'] : ['hp', 'power', 'armor', 'speed', 'int']).map(function (k) { return '<button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':-1">' + k + ' −</button><button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':1">' + k + ' +</button>'; }).join('') + '</div>' + X.testToolsHtml(pc, i) + '</details>';
   s += '<div class="slots"><div class="slotgrid">';
   for (var k = 0; k < 5; k++) s += slotFrame(reg[k] ? A[reg[k]] : null, k, '', reg[k]);
   s += '</div>' + (cn ? '<button class="slot cons" data-do="uislot" data-a="cons" data-tip="' + cn + '"><span class="sname">' + esc(A[cn].n) + ' ×' + X.stackOf(pc, cn) + '</span><span class="small">Consumable stack</span></button>' : '<button class="slot cons empty" data-do="uislot" data-a="cons"><span class="sname">+ Consumable stack</span><span class="small">up to 4 copies of one Consumable</span></button>') + '</div>';
@@ -512,13 +522,13 @@ var GEAR = {      // what each region is balanced for (rulebook 9.1)
 };
 var PLACES = [      // the Town Hub map: each place opens its own menu
   ['General Store', 'GS', '#8a6a3a', 'Trade in actions for a random action of a chosen Tier.'],
-  ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
+  (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring: +1 bonus when it is paid with the color you choose. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
   ["Mage's Guild", 'MG', '#3949ab', '+1 Intellect for good: one more die each round.'],
-  ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
+  (window.SIRK && window.SIRK.v5) ? null : ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
   ["Brawler's Pit", 'BP', '#7a3a2a', '+10 Health for good.'],
   ['Apothecary', 'Ap', '#5a8a7a', 'Healing potions and Remedies you have found.'],
   ["Gambler's Den", 'GD', '#6a3f9a', 'Change die colors, gain a Wild die, cut dice, or buy one of the few special dice.']
-];
+].filter(Boolean);
 H.uitown = function (loc) { U.townLoc = loc || null; window.scrollTo(0, 0); };
 // bottom menu bar (like Clash Royale's): Camp, Map, Town Hub
 var ICON = {
@@ -558,6 +568,7 @@ var BLD = {
     '<circle cx="44" cy="66" r="4" fill="#ffd54a"/><circle cx="56" cy="72" r="3" fill="#ffd54a"/><rect x="45" y="76" width="10" height="10" rx="2" fill="#fff" stroke="#1a0f26" stroke-width="1" transform="rotate(14 50 81)"/><circle cx="50" cy="81" r="1.3" fill="#1a0f26"/>' +
     '<path class="twk" d="M84 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffe27a"/><path class="twk t2" d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#fff"/><path class="twk t3" d="M60 8 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#b48ef0"/>'
 };
+if (typeof BLD !== 'undefined') BLD.Smith = BLD["Fighter's Guild"];
 function bldSvg(name) { return '<svg class="bld" viewBox="0 0 100 96" aria-hidden="true"><ellipse cx="50" cy="90" rx="44" ry="6" fill="#0004"/>' + (BLD[name] || '') + '</svg>'; }
 function townMapHtml() {      // a winding street with the places along it, two by two
   var s = '<div class="townmap"><svg class="street" viewBox="0 0 390 760" preserveAspectRatio="none" aria-hidden="true"><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#0003" stroke-width="64" fill="none" transform="translate(0,4)"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#b9a37a" stroke-width="58" fill="none"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#cdb98e" stroke-width="44" fill="none" stroke-dasharray="10 6"/></svg>';
@@ -584,7 +595,7 @@ function setupHtml() {
   c.party.forEach(function (pc, i) {
     var stt = X.stats(pc);
     s += '<div class="panel setuphero"><div class="row" style="align-items:flex-start;flex-wrap:nowrap">' + classArt(pc.cls, { bg: true, w: 84 }) + '<div><h3>Hero ' + (i + 1) + '</h3>' + heroFields(pc, i, c) + '</div></div>' + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div><div class="small muted">Starts with: ' + pc.load.map(function (id) { return esc(A[id].n); }).join(', ') + '.</div>' +
-      '<div class="small muted">Background: ' + esc(S.backgrounds[pc.bg].passive) + '</div></div>';
+      '<div class="small muted">' + (X.V5 ? 'Passive: ' : 'Background: ') + esc(S.backgrounds[pc.bg].passive) + '</div></div>';
   });
   if (c.party.length < 4) s += '<div class="row" style="padding:0 10px"><button data-do="addchar">Add a hero</button></div>';
   return s + '<div class="dock"><div><button class="primary" data-do="uibegin">Begin the adventure</button></div></div>';
@@ -692,6 +703,10 @@ function pickSvg(F) {      // drawn over the tokens, so the chosen hex shows eve
 }
 function marksSvg(F) {
   var s = '';
+  if (F.tgthex) { var tq = proj(F.tgthex);      // v5 target-hex token: a crosshair where the boss will land
+    s += '<g pointer-events="none"><ellipse cx="' + tq[0] + '" cy="' + tq[1] + '" rx="15" ry="9" fill="rgba(224,48,42,.22)" stroke="#e0302a" stroke-width="2.5"/><ellipse cx="' + tq[0] + '" cy="' + tq[1] + '" rx="7" ry="4.2" fill="none" stroke="#e0302a" stroke-width="2"/>' +
+      '<path d="M' + (tq[0] - 19) + ' ' + tq[1] + ' H' + (tq[0] - 9) + ' M' + (tq[0] + 9) + ' ' + tq[1] + ' H' + (tq[0] + 19) + ' M' + tq[0] + ' ' + (tq[1] - 12) + ' V' + (tq[1] - 6) + ' M' + tq[0] + ' ' + (tq[1] + 6) + ' V' + (tq[1] + 12) + '" stroke="#e0302a" stroke-width="2.2"/>' +
+      '<text x="' + tq[0] + '" y="' + (tq[1] + 21) + '" text-anchor="middle" font-size="7.5" font-weight="700" fill="#ffd7cf" stroke="#3a0a08" stroke-width="2" paint-order="stroke">LANDS HERE</text></g>'; }
   F.soaks.forEach(function (t) { var p = proj(t.hex); s += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="15" ry="9" fill="rgba(60,110,220,.35)" stroke="#2f5bd0" stroke-width="2.5" pointer-events="none"/><text x="' + p[0] + '" y="' + (p[1] - 10) + '" text-anchor="middle" font-size="8" font-weight="700" fill="#1d3f9a" pointer-events="none">' + (t.beam ? 'BEAM' : 'SOAK') + '</text>'; });
   (F.meteors || []).forEach(function (mt) { var p = proj(mt.hex); s += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="15" ry="9" fill="rgba(200,40,30,.25)" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="' + (mt.due === F.round ? '2 2' : '5 3') + '" pointer-events="none"/><text x="' + p[0] + '" y="' + (p[1] + 15) + '" text-anchor="middle" font-size="7.5" font-weight="700" fill="#ffd7cf" pointer-events="none">' + (mt.due === F.round ? 'LANDS NOW' : 'NEXT ROUND') + '</text>'; });
   if (F.breach) { var bp = proj(F.breach.hex); s += '<ellipse cx="' + bp[0] + '" cy="' + bp[1] + '" rx="17" ry="10" fill="none" stroke="#1f4f8f" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>'; }
@@ -924,12 +939,12 @@ function actFrame(F, ci, aid, kind) {      // one action frame: tap to use (or p
     if (picked && why && !dieBad) sub = '<span class="asub bad">' + esc(why.replace(/\.$/, '').slice(0, 22)) + '</span>';
   }
   if (hintOn(F) && U.hint.aid === aid && ci === F.sel.ci) cls += ' hintact';
-  return '<button class="' + cls + '" data-do="' + dd + '" data-a="' + aid + '" data-tip="' + aid + '" style="--tc:' + tc[0] + '">' + (kind === 'base' ? '' : '<span class="sband">' + tc[1] + '</span>') + '<span class="sname">' + esc(a.n) + '</span><span class="arow"><span class="tag cost">' + X.costTxt(a) + '</span>' + (e !== 1 ? '<span class="tag">' + e + 'E</span>' : '') + '</span>' + sub + '</button>';
+  return '<button class="' + cls + '" data-do="' + dd + '" data-a="' + aid + '" data-tip="' + aid + '" style="--tc:' + tc[0] + '">' + (kind === 'base' ? '' : '<span class="sband">' + tc[1] + '</span>') + '<span class="sname">' + esc(a.n) + (X.V5 && X.pipOf(C().party[c.pi], aid) ? ' <span class="pip pip' + X.pipOf(C().party[c.pi], aid) + '">+' + X.pipOf(C().party[c.pi], aid) + '</span>' : '') + '</span><span class="arow"><span class="tag cost">' + X.costTxt(a) + '</span>' + (e !== 1 ? '<span class="tag">' + e + 'E</span>' : '') + '</span>' + sub + '</button>';
 }
 function bgHtml(F) {      // the background active: a Countdown bar above the action frames
   if (firstFight()) return '';
   var c = F.chars[F.sel.ci], bst = c.cd.bg || { val: 0 }, need = X.cdNeed('bg', c), full = bst.val >= need;
-  return '<div id="fbg" class="bgbar act' + (full ? ' can' : '') + (hintOn(F) && U.hint.aid === 'bg' ? ' hintact' : '') + '" data-tip="bg"><span class="bglab"><b>' + esc(c.bg) + '</b> <span class="tag cost">[' + need + '!]</span></span><span class="cdbar"><i style="width:' + Math.min(100, 100 * bst.val / need) + '%"></i><b>' + bst.val + '/' + need + '</b></span>' +
+  return '<div id="fbg" class="bgbar act' + (full ? ' can' : '') + (hintOn(F) && U.hint.aid === 'bg' ? ' hintact' : '') + '" data-tip="bg"><span class="bglab"><b>' + esc(X.bgName(c)) + '</b> <span class="tag cost">[' + need + '!]</span></span><span class="cdbar"><i style="width:' + Math.min(100, 100 * bst.val / need) + '%"></i><b>' + bst.val + '/' + need + '</b></span>' +
     '<button class="mini" data-do="park" data-a="bg">Park</button><button class="mini' + (full ? ' primary' : '') + '" data-do="resolve" data-a="bg"' + (full ? '' : ' disabled') + '>Resolve</button></div>';
 }
 function extraHtml(F) {
@@ -948,12 +963,12 @@ function actionsHtml(F) {
 }
 function baseHtml(F) {
   var c = F.chars[F.sel.ci], cons = c.acts.filter(function (aid) { return X.isCons(aid); });
-  return ['strike', 'swift_step'].map(function (aid) { return actFrame(F, F.sel.ci, aid, 'base'); }).join('') + (cons.length ? actFrame(F, F.sel.ci, cons[0], 'cons') : '<span class="afr base cons none">No Consumable</span>');
+  return X.baseActs(c).map(function (aid) { return actFrame(F, F.sel.ci, aid, 'base'); }).join('') + (cons.length ? actFrame(F, F.sel.ci, cons[0], 'cons') : '<span class="afr base cons none">No Consumable</span>');
 }
 function tipHtml(F) {      // hold an action (hover on a computer) for its details
   var aid = U.tip; if (!aid) return '';
   var c = F.chars[F.sel.ci];
-  if (aid === 'bg') { var bg = S.backgrounds[c.bg]; return '<div class="tipb" data-do="uitipx"><b>' + esc(c.bg) + '</b> <span class="tag">Background</span><p>Active (Countdown, free to resolve): ' + gloss(bg.active) + '</p><p>Passive: ' + gloss(bg.passive) + '</p></div>'; }
+  if (aid === 'bg') { var bg = S.backgrounds[c.bg]; return '<div class="tipb" data-do="uitipx"><b>' + esc(X.bgName(c)) + '</b> <span class="tag">' + (X.V5 ? 'Class active' : 'Background') + '</span><p>Active (Countdown, free to resolve' + (X.V5 ? ', no color bonus; leftover dice park here at the end of the round' : '') + '): ' + gloss(bg.active) + '</p><p>Passive: ' + gloss(bg.passive) + '</p></div>'; }
   var a = A[aid]; if (!a) return '';
   var e = a.e == null ? 1 : a.e, ex = [];
   if (a.store) ex.push('<button class="mini" data-do="store" data-a="' + aid + '">Store the chosen die</button>');
@@ -1148,6 +1163,8 @@ var RULES = {      // the fight's Rules sheet: short and consistent (written 202
          { t: 'Phase 2: Get Back the Orb', pts: ['He takes half damage while the Orb is on the ground. Seize the Orb on its hex.', 'The holder can use only Items and Skills, and burns more every round. Putting it down is free.', 'Sentries walk toward the Orb. If one reaches it: 20 to everyone.', 'Annihilation Beam fires through the Orb holder. Only a Sentry or a rock stops it.'] },
          { t: 'Phase 3: Unbound', pts: ['He fights with a sword and turns to face his target.', 'Lava rows swap every round. Entering lava costs 2 a hex, ending the round on it 6.', 'Meteors land on your hexes at the end of the next round. Soak them or they become rocks.', 'Arcane Bastion: break his shield in time or everyone takes 25.', 'Each rock adds 2 to his hits. After 12 rounds of this phase he Rage Quits.'] }] }
 };
+if (window.SIRK && window.SIRK.v5rules) for (var _rk in window.SIRK.v5rules) RULES[_rk] = window.SIRK.v5rules[_rk];
+
 function baseDef(F) { var pk = st().PICK, b = S.bosses.filter(function (x) { return x.id === pk; })[0]; if (b) return b; var bd = F.boss.def; return Object.getPrototypeOf(bd).id ? Object.getPrototypeOf(bd) : bd; }
 function rulesHtml(bd) {
   var b = Object.getPrototypeOf(bd).id ? Object.getPrototypeOf(bd) : bd, r = RULES[b.id];
@@ -1255,7 +1272,7 @@ function guide(x) {      // the first turn's guided move: the chosen hero, still
   return { id: id, n: A[id].n, odd: y[0] || odd[0], ydie: !!y.length };
 }
 var TUT = [
-  { id: 'setup', when: function (x) { return x.scr === 'setup'; }, sel: '#app .panel', text: "Welcome to Tales of Sirk!\n\nChoose your heroes. Pick a class and a background for each one (up to 4).\n\nEach class plays differently, and its role is written under it. Tap Begin the adventure when you're ready." },
+  { id: 'setup', when: function (x) { return x.scr === 'setup'; }, sel: '#app .panel', text: "Welcome to Tales of Sirk!\n\nChoose your heroes. Pick a class for each one (up to 4).\n\nEach class plays differently, and its role is written under it. Tap Begin the adventure when you're ready." },
   { id: 'welcome', act: true, when: function (x) { return x.scr === 'world' && x.first && !U.sheet; }, sel: '.node[data-a=slime]', text: "This is the map. Each land holds the bosses of one Tier, and the path winds all the way down to the Wee Wizard's tower.\n\nBeat a boss to open the next Tier. Tap the Giant Slime to start." },
   { id: 'bosssheet', act: true, when: function (x) { return x.scr === 'world' && x.first && U.sheet === 'boss'; }, sel: '.veil .sheet', text: "This is the boss: its Health, how it fights and what it drops.\n\nTap Fight when you're ready." },
   { id: 'arena', when: function (x) { return x.scr === 'fight' && x.first && x.F.phase === 'reveal' && x.F.round === 0; }, sel: '#fstage', btn: "We're in place", text: "This is the arena. The boss stands in the middle, and your heroes are numbered.\n\nTap a hero, then a glowing hex on the edge, to place them. Tap the button below when everyone is ready." },
@@ -1271,8 +1288,8 @@ var TUT = [
   { id: 'mv2', act: true, when: function (x) { var g = guide(x); return g && x.F.sel.dice.length === 1 && g.odd && !x.F.mode && x.F.chars[x.F.sel.ci].hand.some(function (d) { return d.id === x.F.sel.dice[0] && d.v % 2; }); }, sel: function (x) { return '#factions [data-do=use][data-a="' + guide(x).id + '"]'; }, text: function (x) { return 'Now tap ' + guide(x).n + '.'; } },
   { id: 'mv3', act: true, when: function (x) { return x.scr === 'fight' && x.first && x.F.round === 1 && x.F.mode && x.F.mode.k === 'move'; }, sel: '#fstage', with: '#fprompt', text: "Tap a glowing hex toward the boss. Tap it again, or tap Move here, to confirm.\n\nYou don't have to use the whole move: tap Done to stop early." },
   { id: 'mv4', when: function (x) { var c = x.F && x.F.chars[x.F.sel.ci]; return x.scr === 'fight' && x.first && x.calm && x.F.round === 1 && c.moved && c.energy > 0; }, sel: '#factions', text: "Nice! Now spend the Energy you have left on an attack.\n\nTap a die that fits your weapon's cost, then tap the weapon. If the boss is still out of Range, move again.\n\nThen switch to your other heroes with the tabs on the left." },
-  { id: 'countdown', when: function (x) { return x.scr === 'fight' && x.calm && (x.first ? cdHero(x.F) : true); }, sel: function (x) { return x.first ? '#factions .act.cdact' : '#fbg'; }, text: function (x) { return x.first ? 'A cost with ! is a Countdown, like [7!].\n\nTap a die, then tap the Countdown to park it there for free. Its total adds up over as many rounds as you like. When it reaches the number, tap it again to use it (1 Energy).\n\nIt is a good use for dice nothing else wants.' : 'A cost with ! is a Countdown, like [7!].\n\nPark dice on it for free to add up their numbers. When the total reaches the number, use it.\n\nEvery hero\'s background works this way: the bar above your actions. Park adds the chosen die, and Go uses it for free. Its passive gives you an extra die when its condition is met.'; } },
-  { id: 'bgcd', when: function (x) { return x.scr === 'fight' && !x.first && x.calm && x.c.tut.countdown === 'first'; }, sel: '#fbg', text: "New this fight: your hero's background.\n\nIt is the bar above your actions: a Countdown like the one you used. Park adds the chosen die, and Go uses it for free. Its passive rolls you an extra die when its condition is met." },
+  { id: 'countdown', when: function (x) { return x.scr === 'fight' && x.calm && (x.first ? cdHero(x.F) : true); }, sel: function (x) { return x.first ? '#factions .act.cdact' : '#fbg'; }, text: function (x) { return x.first ? 'A cost with ! is a Countdown, like [7!].\n\nTap a die, then tap the Countdown to park it there for free. Its total adds up over as many rounds as you like. When it reaches the number, tap it again to use it (1 Energy).\n\nIt is a good use for dice nothing else wants.' : 'A cost with ! is a Countdown, like [7!].\n\nPark dice on it for free to add up their numbers. When the total reaches the number, use it.\n\nEvery hero\'s ' + ((window.SIRK && window.SIRK.v5) ? 'class active' : 'background') + ' works this way: the bar above your actions. Park adds the chosen die, and Go uses it for free. Its passive gives you an extra die when its condition is met.'; } },
+  { id: 'bgcd', when: function (x) { return x.scr === 'fight' && !x.first && x.calm && x.c.tut.countdown === 'first'; }, sel: '#fbg', text: (window.SIRK && window.SIRK.v5) ? "New this fight: your hero's class active.\n\nIt is the bar above your actions: a [12!] Countdown. Dice you don't spend park on it at the end of each round, and you can park more any time. When it is full, Resolve uses it for free." : "New this fight: your hero's background.\n\nIt is the bar above your actions: a Countdown like the one you used. Park adds the chosen die, and Go uses it for free. Its passive rolls you an extra die when its condition is met." },
   { id: 'bot', when: function (x) { return x.scr === 'fight' && x.first && x.calm; }, sel: '[data-do=uihint]', text: "Not sure what to do? Tap Hint. It shows the die and action the bot would pick, and why.\n\nThe bot can also play one hero, or everyone, for you." },
   { id: 'endturn', when: function (x) { return x.scr === 'fight' && x.first && x.calm; }, sel: '#fdock button', text: "When everyone is done, tap here and the boss acts.\n\nUnused dice and Energy don't carry over. The button shows how much Energy is still unused." },
   { id: 'recap1', when: function (x) { return x.scr === 'fight' && x.first && U.recap && x.F.phase === 'reveal' && !x.s.ASK; }, sel: '.recap', text: "The boss acted. This box shows what it did, to whom, and why.\n\nRead it, then reveal the next card. Keep going until the boss falls!" },

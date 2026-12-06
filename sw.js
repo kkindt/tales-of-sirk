@@ -1,7 +1,7 @@
 /* Tales of Sirk service worker: plays offline, and updates only when the player taps Reload. */
 importScripts('version.js');
 var CACHE = 'sirk-' + self.SIRK_VERSION, FONTS = 'sirk-fonts';
-var FILES = ['./', 'ui.js', 'app.js', 'data.js', 'bench.js', 'version.js', 'pwa.js', 'manifest.webmanifest',
+var FILES = ['./', 'ui.js', 'app.js', 'data.js', 'v5data.js', 'bench.js', 'version.js', 'pwa.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }));

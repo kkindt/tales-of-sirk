@@ -9,6 +9,7 @@ global.localStorage = { getItem: function () { return null; }, setItem: function
 var ROOT = fs.existsSync(path.join(__dirname, 'data.js')) && !fs.existsSync(path.join(__dirname, '..', 'data.js')) ? __dirname : path.join(__dirname, '..');      // the repo keeps the game files one folder up (tools/ sits next to them)
 function need(f) { var p = path.join(ROOT, f); if (!fs.existsSync(p)) { console.log('Missing ' + f + '. Run cli.js from the tools/ folder of the tales-of-sirk repo (the game files sit one folder up).'); process.exit(1); } require(p); }
 need('data.js'); need('bench.js');
+if (process.env.V5) { need('v5data.js'); global.SIRKBENCH.loadout = function (cls, t) { return global.SIRK.v5kit(cls, t); }; }      // V5=1: the v5.0 rules and data (branch v5); kits are the v5 starting kits at Tier 1 / 3 / 5
 var S = global.SIRK, A = S.actions, B = global.SIRKBENCH;
 if (process.env.HAND) S.hand = process.env.HAND === 'max' ? 'max' : +process.env.HAND;      // dice drawn per round: HAND=3 flat 3 + Int, HAND=max at least 3 (else the card's Energy)
 
