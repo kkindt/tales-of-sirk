@@ -128,21 +128,23 @@ if (process.env.OV) { var OV = JSON.parse(process.env.OV); for (var oa in OV.A |
 /* General Gear at Tiers 3 and 5 (v5: only Tiers 1, 3, 5; a Smith upgrade fills 2 and 4). Solved 2026-12-05 so each class's kit
    (these lines, Fleet Boots, its Tier 1 combo piece and passive) scores CURVE x its Tier 1 kit. Shield and Healing Light: the
    share of a hit that grows with the curve, plus the class-identity premium (about half a Tier). */
-var CURVE = { 1: 1.0, 2: 1.2, 3: 1.35, 4: 1.45, 5: 1.5 };
+var CURVE = { 1: 1.0, 2: 1.125, 3: 1.25, 4: 1.375, 5: 1.5 };      // linear (user, 2026-12-05; was 1.0/1.2/1.35/1.45/1.5)
 A.fleet_boots = { n: 'Fleet Boots', c: 'any', mv: 3, y: 1 };
+/* Tiers 3 and 5: costs unchanged, each Tier adds at least +1 base (so it never looks like a Smith pip); solved per class by
+   tools/v5linsolve.js. Tiers 2 and 4: the Tier below + one Smith pip (+1 colour bonus). */
 var GEAR = {
-  3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 3, r: 2 }, iron_shiv: { n: 'Mithril Shiv', c: 'lte2', d: 1, nx: 4, nxR: 1 },
-       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 2, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte3', ar: 3, b: 1 },
-       oak_bow: { n: 'Yew Bow', c: 'gte5', d: 5, r: 2, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 3, ranged: 4 },
-       oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 3, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 3, ranged: 4 },
-       old_tome: { n: 'Gilded Tome', c: 'even', d: 3, r: 2, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 2 },
-       iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 3, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
-  5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 4, r: 2 }, iron_shiv: { n: 'Starmetal Shiv', c: 'lte2', d: 1, nx: 5, nxR: 1 },
-       iron_sword: { n: 'Starmetal Sword', c: 'any', dv: 1, d: 1, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte3', ar: 3, b: 2 },
-       oak_bow: { n: 'Elderwood Bow', c: 'gte5', d: 6, r: 3, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 3, ranged: 4 },
-       oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 3, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 2, ranged: 4 },
-       old_tome: { n: 'Ancient Tome', c: 'even', d: 3, r: 3, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 4, b: 1 },
-       iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 4, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 10, r: 2, e: 2 }, dashing_shoes: A.fleet_boots }
+  3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 1, r: 1 }, iron_shiv: { n: 'Mithril Shiv', c: 'lte2', d: 1, nx: 6, nxR: 2 },
+       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte4', ar: 3, b: 1 },
+       oak_bow: { n: 'Yew Bow', c: 'eq6', d: 5, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 4, ranged: 4 },
+       oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 2, ranged: 4 },
+       old_tome: { n: 'Gilded Tome', c: 'even', d: 3, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 1 },
+       iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 2, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
+  5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 2, r: 3 }, iron_shiv: { n: 'Starmetal Shiv', c: 'lte2', d: 1, nx: 7, nxR: 3 },
+       iron_sword: { n: 'Starmetal Sword', c: 'lte5', dv: 1, d: 2, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte4', ar: 4, b: 1 },
+       oak_bow: { n: 'Elderwood Bow', c: 'eq6', d: 7, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 5, ranged: 4 },
+       oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 4, ranged: 4 },
+       old_tome: { n: 'Ancient Tome', c: 'even', d: 4, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 4, b: 1 },
+       iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 4, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 10, r: 3, e: 2 }, dashing_shoes: A.fleet_boots }
 };
 function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 || !GEAR[tier][id]) return id; var nid = id + '_t' + tier; A[nid] = GEAR[tier][id]; return nid; }); }
 /* ---------- best turn ---------- */
@@ -280,10 +282,10 @@ if (require.main === module) {
       [3, 5].forEach(function (t) { var k = run(kitIds(c, t), c, CO).score; line += '   T' + t + ' ' + k.toFixed(1) + ' (x' + (k / k1).toFixed(2) + ', target x' + CURVE[t] + ')'; });
       console.log(line);
     });
-    [[1, 1], [3, 1.35], [5, 1.5]].forEach(function (tm) {
+    [[1, 1], [3, 1.25], [5, 1.5]].forEach(function (tm) {
       var hit = HIT1 * tm[1], sh = tm[0] === 1 ? 'iron_shield' : 'iron_shield_t' + tm[0], hl = tm[0] === 1 ? 'healing_light' : 'healing_light_t' + tm[0];
       if (tm[0] > 1) { A[sh] = GEAR[tm[0]].iron_shield; A[hl] = GEAR[tm[0]].healing_light; }
-      console.log('Defense T' + tm[0] + ' (hit ' + hit.toFixed(2) + ', target ' + (0.588 * hit).toFixed(2) + '): ' + A[sh].n + ' ' + guardRun(sh, { hit: hit }).toFixed(2) + ', ' + A[hl].n + ' ' + guardRun(hl, { hit: hit }).toFixed(2));
+      console.log('Defense T' + tm[0] + ' (hit ' + hit.toFixed(2) + ', target ' + (0.588 * hit).toFixed(2) + ', +15% identity ' + (0.588 * 1.15 * hit).toFixed(2) + '): ' + A[sh].n + ' ' + guardRun(sh, { hit: hit }).toFixed(2) + ', ' + A[hl].n + ' ' + guardRun(hl, { hit: hit }).toFixed(2));
     });
   } else if (cmd === 'diev') { console.log(measureDieValue().toFixed(2)); }
 }
