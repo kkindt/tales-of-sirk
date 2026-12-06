@@ -11,7 +11,7 @@
   var S = window.SIRK, A = S.actions;
   S.v5 = true;
   S.rules = 'Rulebook v5.0, rev 31';
-  S.stage = 'v5 slice, pass 1: v5 rules, six classes, Tier 1/3/5 General Gear, the Smith; Giant Slime and Red Knight reworked (proposed)';
+  S.stage = 'v5 slice, pass 2: v5 rules, six classes, Tier 1/3/5 General Gear, the Smith; every Tier 0-1 boss reworked (proposed)';
   S.hand = 4;                      /* 4 dice + Intellect every round (4) */
   S.activeNeed = 12;               /* class actives: free [12!] Countdowns (proposed) */
 
@@ -33,7 +33,7 @@
     Rogue:     { n: 'Shadow Dance', passive: "After you move, your first attack this round deals +1 damage, +1 more from the boss's rear.", active: 'Reroll any number of dice in your hand. Your next action this round costs 0 Energy.', sp: 'v5_shadow' },
     Warrior:   { n: 'Challenge', passive: 'Armor you gain also covers one adjacent ally.', active: "Choose which character this round's single-target boss ability targets, and gain 3 Armor this round.", sp: 'v5_challenge' },
     Archer:    { n: "Hunter's Dash", passive: 'Your ranged attacks deal +1 damage per hex past 3 between you and the target.', active: 'Move up to 3. Your next attack this round deals +2 damage.', sp: 'v5_hunt' },
-    Mage:      { n: 'Overcharge', passive: 'At the end of the round, keep up to 2 unspent dice (the highest) for next round.', active: 'Gain 1 Energy this round.', sp: 'v5_over' },
+    Mage:      { n: 'Overcharge', passive: 'Keep up to 2 unspent dice for next round (mark them with Hold a Die).', active: 'Gain 1 Energy this round.', sp: 'v5_over' },
     Cleric:    { n: 'Sanctify', passive: 'Once per round, give an ally one of the dice in your hand (Give a Die, 0 Energy).', active: 'Heal yourself and each ally within 2 for 4.', sp: 'v5_sanct' },
     Barbarian: { n: 'Blood Rage', passive: 'If you took damage last round, your first attack this round deals +1 damage.', active: 'Take 2 damage. Your next attack this round deals +3 damage.', sp: 'v5_blood' }
   };
@@ -47,11 +47,13 @@
 
   /* ---------- Tier 1 combo pieces ---------- */
   act('twin_fangs',   { n: 'Twin Fangs', type: 'Skill', cls: 'Rogue', tier: 1, c: 'doubles', t: 'Move up to 2, then deal 1(+R) damage to an enemy next to you.', fx: { mv: 2, mvFirst: true, d: 1, r: 1, drg: [1, 1] } });
-  act('bracing_roar', { n: 'Bracing Roar', type: 'Skill', cls: 'Warrior', tier: 1, c: 'pair7', t: 'Gain 2 Armor this round for each character within 2, the boss included (up to 4), +1 with a blue die.', fx: { sp: 'roar', arPer: 2, arCap: 4, b: 1 } });
+  act('bracing_roar', { n: 'Bracing Roar', type: 'Skill', cls: 'Warrior', tier: 1, c: 'pair7', t: 'Gain 2 Armor this round for each character within 2, you and the boss included (up to 4), +1 with a blue die.', fx: { sp: 'roar', arPer: 2, arCap: 4, b: 1 } });
   act('disengage',    { n: 'Disengage', type: 'Skill', cls: 'Archer', tier: 1, c: 'even', t: 'Move up to 3, ending further from the boss. Your next ranged attack this round deals +2 damage.', fx: { mv: 3, nxRng: 2 } });
   act('prism_shard',  { n: 'Prism Shard', type: 'Skill', cls: 'Mage', tier: 1, c: 'straight2', rg: [2, 4], t: 'Deal 3(+R) damage, then draw and roll 1 die.', fx: { d: 3, r: 1, sp: 'draw1' } });
   act('twin_prayer',  { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', tier: 1, c: 'evenpair', t: 'Heal yourself for 2(+B) and an ally within 1-3 for 1(+B).', fx: { sp: 'twinprayer', hlSelf: 2, hlAlly: 1, b: 1 } });
   act('wild_swing',   { n: 'Wild Swing', type: 'Skill', cls: 'Barbarian', tier: 1, c: 'diff3', rg: [1, 1], t: 'Deal 2 damage, +1 per point of Dice Difference (+R).', fx: { d: 2, perDiff: 1, r: 1 } });
+  /* the Mage's passive: hold up to 2 dice to keep for next round (no Energy, not an action; tap again to let go) */
+  act('hold_die',     { n: 'Hold a Die', type: 'Base', cls: 'base', tier: 0, c: 'any', e: 0, t: 'Mage passive: keep this die for next round if you don\'t spend it (up to 2). Tap a held die again to let it go.', fx: { sp: 'hold', keep: true, flat: true, passive: true } });
   /* the Cleric's passive as a 0-Energy class action (not in a slot) */
   act('give_die',     { n: 'Give a Die', type: 'Base', cls: 'base', tier: 0, c: 'any', e: 0, t: 'Cleric passive, once per round: give the die to an ally. It goes into their hand.', fx: { sp: 'give', keep: true, flat: true } });
 
@@ -103,9 +105,10 @@
   function boss(id) { return S.bosses.filter(function (b) { return b.id === id; })[0]; }
   var slime = boss('slime');
   slime.hp = 26; slime.facing = true;
-  slime.blurb = 'Teaching boss. It faces and moves; Plop marks a hex with a crosshair, then the Slime leaps onto it.';
+  slime.blurb = "Teaching boss. Slam hits hard but doesn't move, so step away; Plop marks the furthest hero's hex with a crosshair, then the Slime leaps onto it, so nobody is safe far away.";
   slime.cards = [
-    { n: 'Slam', e: 2, count: 2, tg: 'closest', rg: 1, t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
+    { n: 'Slam', e: 2, count: 2, tg: 'closest', rg: 1, t: "The Slime doesn't move. Deal 6 damage to the closest character next to it; nobody next to it, it misses.", ops: [['dmg', 6, 'target']] },
+    { n: 'Slither', e: 1, count: 1, tg: 'closest', rg: 1, t: 'Move up to 2 toward the closest character. Deal 3 damage.', ops: [['move', 2, 'toward'], ['dmg', 3, 'target']] },
     { n: 'Plop', e: 2, count: 2, tg: 'furthest', leapReveal: 'furthest', t: "On reveal, a crosshair marks the furthest character's hex. The Slime leaps onto it: a character still there takes 6 and is pushed 1; characters next to where it lands take 2.", ops: [['leap', 6, 2]] },
     { n: 'Acid Spray', e: 3, count: 1, shuffle: true, tg: 'closest', rg: 3, t: 'Deal 3 damage to the closest character and to every character next to them.', ops: [['dmg', 3, 'tAdj']] }
   ];
@@ -120,9 +123,41 @@
   ];
   /* the phone game's Rules sheet (ui.js RULES) for the reworked bosses */
   S.v5rules = {
-    slime: { sum: 'The first boss. It faces the hero it attacks and moves toward them.', pts: ['Slam moves it up to 2 toward the closest hero and hits for 4.', 'Plop puts a crosshair on the furthest hero\'s hex. When it acts, the Slime leaps there: still on it, you take 6 and are pushed 1. Next to it, 2.', 'Acid Spray also hits everyone next to the target, so spread out.', 'Attacks from its rear (the green side) are where the Rogue shines.'] },
+    slime: { sum: 'The first boss. It faces the hero it attacks.', pts: ["Slam hits the closest hero next to it for 6, but the Slime doesn't move. Step away and it misses.", 'Slither moves it up to 2 toward the closest hero and hits for 3.', 'Plop puts a crosshair on the furthest hero\'s hex. When it acts, the Slime leaps there: still on it, you take 6 and are pushed 1. Next to it, 2.', 'Acid Spray also hits everyone next to the target, so spread out.', 'Attacks from its rear (the green side) are where the Rogue shines.'] },
     red_knight: { sum: 'A charging knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Charge marks the line to the furthest hero: everyone on it takes 5 and he ends next to the target.', 'After Charge he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
   };
-  /* the other Tier 1 bosses keep their v4.7 cards until reworked; Health raised for 4-die hands (first guess) */
-  ['purple_mage', 'green_troll', 'orange_monk', 'yellow_bandit', 'blue_golem'].forEach(function (id) { boss(id).hp = 40; });
+  /* the other Tier 1 bosses (drafts approved by the user 2026-12-06); Health 40 is a first guess for 4-die hands */
+  S.statusText.counter = 'Counter Stance: a hero who hits him from his front takes 2';
+  function rework(id, o) { var b = boss(id); b.facing = true; for (var k in o) b[k] = o[k]; }
+  rework('purple_mage', { hp: 40, blurb: 'A caster who strikes from range. Step out of the marked Beam, spread out for Burst, and chase him after a Blip.', cards: [
+    { n: 'Beam', e: 2, count: 2, tg: 'ldd', rg: 4, mark: 'line', t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 6 damage to the first character on it.', ops: [['markfirst', 6]] },
+    { n: 'Burst', e: 2, count: 3, tg: 'closest', rg: 4, t: 'Deal 4 damage to the closest character and every character next to them.', ops: [['dmg', 4, 'tAdj']] },
+    { n: 'Blip', e: 1, count: 2, tg: 'furthest', opening: 2, t: 'Teleport next to the furthest character, then deal 1 damage to every adjacent character. Opening 2: his rear takes +2 next round.', ops: [['tpadj'], ['dmg', 1, 'adjB']] },
+    { n: 'Pull', e: 3, count: 1, shuffle: true, tg: 'all', t: 'Push every character 1 toward him. A character who hits him or terrain takes 5.', ops: [['pull']] } ] });
+  rework('green_troll', { hp: 40, blurb: 'A tough troll who heals. Hit him from behind while he regenerates, and step away from Stink.', cards: [
+    { n: 'Rock Throw', e: 2, count: 2, tg: 'furthest', rg: 4, t: 'Deal 1 damage. That character cannot use yellow dice next round.', ops: [['dmg', 1, 'target'], ['cflag', 'noYellowNext']] },
+    { n: 'Bonk', e: 2, count: 3, tg: 'ldd', rg: 1, t: 'Move up to 2 toward whoever dealt damage last. Deal 5 damage.', ops: [['move', 2, 'toward'], ['dmg', 5, 'target']] },
+    { n: 'Stink', e: 2, count: 2, tg: 'adjacent', t: 'Deal 2 damage to every adjacent character. If any are hit, Stink stays and is recast with the next boss ability.', ops: [['stink']] },
+    { n: 'Regeneration', e: 1, count: 1, shuffle: true, tg: 'self', t: 'Until his next ability he heals 2 each time he takes damage, except from hits from his rear.', ops: [['bstatus', 'regen']] } ] });
+  rework('orange_monk', { hp: 40, blurb: 'A fast fighter with flurries of small hits. Armor beats many small hits; attack from his rear in Counter Stance.', cards: [
+    { n: 'Flurry', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move up to 2 toward the closest character. Deal 3 damage twice.', ops: [['move', 2, 'toward'], ['dmg', 3, 'target', 2]] },
+    { n: 'Palm Strike', e: 2, count: 2, tg: 'ldd', rg: 1, t: 'Move up to 2 toward whoever dealt damage last. Deal 3 damage and push them 1 away.', ops: [['move', 2, 'toward'], ['dmg', 3, 'target'], ['push', 1]] },
+    { n: 'Open Stance', e: 1, count: 2, tg: 'adjacent', t: 'Deal 3 damage to every adjacent character. Until his next ability he takes 1 extra damage from each hit.', ops: [['dmg', 3, 'adjB'], ['bstatus', 'open']] },
+    { n: 'Counter Stance', e: 2, count: 1, tg: 'closest', t: 'He turns to face the closest character. Until his next ability, a hero who hits him from his front takes 2.', ops: [['bstatus', 'counter']] },
+    { n: 'Hundred Fists', e: 3, count: 1, shuffle: true, tg: 'lowest', rg: 1, t: 'Move up to 3 toward the character with the lowest Health. Deal 1 damage 5 times.', ops: [['move', 3, 'toward'], ['dmg', 1, 'target', 5]] } ] });
+  rework('yellow_bandit', { hp: 40, blurb: 'A slippery bandit who darts in and out. Chase him, and protect the hero the crosshair marks.', cards: [
+    { n: 'Lunge', e: 2, count: 3, tg: 'furthest', rg: 1, t: 'Move up to 4 toward the furthest character. Deal 4 damage, +1 if he moved 3 or more.', ops: [['move', 4, 'toward'], ['lunge', 4]] },
+    { n: 'Hit and Run', e: 2, count: 2, tg: 'closest', rg: 1, t: 'Deal 3 damage to the closest character, then move up to 3 away from them.', ops: [['dmg', 3, 'target'], ['move', 3, 'away']] },
+    { n: 'Throwing Knives', e: 1, count: 2, tg: 'ldd', rg: 3, t: 'Deal 2 damage to whoever dealt damage last, then move up to 2 away from them.', ops: [['dmg', 2, 'target'], ['move', 2, 'away']] },
+    { n: 'Ambush', e: 3, count: 1, shuffle: true, tg: 'lowest', leapReveal: 'lowest', opening: 2, t: "On reveal, a crosshair marks the hex of the character with the lowest Health. He appears on it: a character still there takes 6 and is pushed 1; characters next to him take 2. Opening 2: his rear takes +2 next round.", ops: [['leap', 6, 2]] } ] });
+  rework('blue_golem', { hp: 40, blurb: 'A slow stone golem with a shield. Get behind the Bulwark, and stay out of reach for Avalanche.', cards: [
+    { n: 'Stone Fist', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move up to 1 toward the closest character. Deal 5 damage.', ops: [['move', 1, 'toward'], ['dmg', 5, 'target']] },
+    { n: 'Bulwark', e: 2, count: 2, tg: 'adjacent', t: 'Deal 1 damage to every adjacent character. Until his next ability, hits from his front deal 2 less; hits from his rear are full.', ops: [['dmg', 1, 'adjB'], ['bstatus', 'bulwark']] },
+    { n: 'Grind', e: 1, count: 2, tg: 'ldd', rg: 1, t: 'Deal 3 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 3, 'target'], ['grind']] },
+    { n: 'Avalanche', e: 3, count: 1, shuffle: true, tg: 'all', t: 'Deal 5 damage to characters next to him and 2 to everyone else.', ops: [['dmg', 5, 'adjB'], ['dmg', 2, 'others']] } ] });
+  S.v5rules.purple_mage = { sum: 'A caster who strikes from range. He faces his target.', pts: ['Beam marks a line toward whoever dealt damage last. The first hero on it takes 6, so step out of the line.', 'Burst hits the closest hero and everyone next to them for 4. Spread out.', 'Blip teleports him next to the furthest hero. Afterwards he is Exposed: his rear takes +2 next round.', 'Pull drags everyone 1 toward him; hitting him or terrain costs 5.'] };
+  S.v5rules.green_troll = { sum: 'A tough troll who heals himself.', pts: ["Rock Throw hits the furthest hero; they can't use yellow dice next round.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 5.', 'Stink hurts everyone next to him and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'] };
+  S.v5rules.orange_monk = { sum: 'A fast fighter with flurries of small hits.', pts: ['Flurry and Palm Strike move him up to 2. Armor takes something off every small hit.', 'Open Stance hits everyone next to him, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Attack from his rear.', 'Hundred Fists rushes the hero with the lowest Health: 1 damage five times.'] };
+  S.v5rules.yellow_bandit = { sum: 'A slippery bandit who darts in and out.', pts: ['Lunge jumps up to 4 at the furthest hero.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 6. Afterwards his rear takes +2 next round.'] };
+  S.v5rules.blue_golem = { sum: 'A slow stone golem with a shield.', pts: ['Stone Fist moves him 1 and hits the closest hero for 5.', 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', 'Grind sends 2 of the target\'s dice from their pool to the discard.', 'Avalanche hits everyone next to him for 5 and everyone else for 2.'] };
 })();

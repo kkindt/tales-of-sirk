@@ -12,7 +12,7 @@ stillAll();
 var V5 = !!S.v5;      // v5.0 rules (branch v5): 4 dice + Intellect, combo costs, class passives and [12!] actives, no Power / Speed / backgrounds
 var SAVE_KEY = V5 ? 'sirk-v5-campaign-v1' : 'sirk-campaign-v1';
 var COMBO_DICE = null;      // the dice that paid a combo cost (v5), read once by runFx
-function baseActs(c) { return ['strike', 'swift_step'].concat(V5 && c && c.cls === 'Cleric' && A.give_die ? ['give_die'] : []); }
+function baseActs(c) { return ['strike', 'swift_step'].concat(V5 && c && c.cls === 'Cleric' && A.give_die ? ['give_die'] : []).concat(V5 && c && c.cls === 'Mage' && A.hold_die ? ['hold_die'] : []); }
 function bgName(c) { var b = S.backgrounds[c.bg]; return V5 && b && b.n ? b.n : c.bg; }
 function pipOf(pc, aid) { return V5 && pc && pc.pips ? pc.pips[aid] || null : null; }
 var DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
@@ -432,12 +432,10 @@ function reveal() {
 function endRound() {
   F.chars.forEach(function (c) {
     var keep = [];
-    if (V5 && c.hp > 0) {
-      if (c.cls === 'Mage' && c.hand.length) { var srt = c.hand.slice().sort(function (x, y) { return y.v - x.v; }); keep = srt.slice(0, 2); log('', c.name + ' keeps ' + keep.map(dieTxt).join(' + ') + ' for next round (Mage passive).'); }
-      var left = c.hand.filter(function (d) { return keep.indexOf(d) < 0; });
-      var bs = c.cd.bg || (c.cd.bg = { val: 0, dice: [] });
-      if (left.length && bs.val < cdNeed('bg', c)) { left.forEach(function (d) { bs.val += d.v; bs.dice.push(d.c); }); c.hand = keep.slice();      // leftover dice are parked on the class active
-        log('', c.name + ' parks ' + left.map(dieTxt).join(' + ') + ' on ' + bgName(c) + ' (' + bs.val + '/' + cdNeed('bg', c) + ').'); }
+    if (V5 && c.hp > 0 && c.cls === 'Mage') {      // Mage passive: the dice she chose to hold (up to 2) stay for next round
+      keep = c.hand.filter(function (d) { return d.held; }).slice(0, 2);
+      keep.forEach(function (d) { d.held = false; });
+      if (keep.length) log('', c.name + ' keeps ' + keep.map(dieTxt).join(' + ') + ' for next round (Mage passive).');
     }
     c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c); }); c.hand = keep;
     c.apUsed = false; c.nextR = 0; c.zeroE = false;
@@ -478,7 +476,7 @@ function canUse(ci, aid) {
   if (c.noYellow && dice.some(function (d) { return d.c === 'Y'; })) return 'No yellow dice this round (Rock Throw).';
   if (!costOk(a, dice, c, aid)) return 'That die does not meet ' + costTxt(a) + '.';
   if (c.energy < e && !(c.free && a.type !== 'Cons') && !(c.zeroE && a.type !== 'Cons') && !(dice[0] && dice[0].freeE)) return 'Not enough Energy.';
-  if (V5 && e === 0 && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
+  if (V5 && e === 0 && !a.fx.passive && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
   if (a.fx.once && c.once[aid]) return 'Once per round.';
   if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
   if (a.type === 'Cons' && !(c.cons[aid] > 0)) return 'None left in the stack.';
@@ -493,7 +491,7 @@ function useAction(ci, aid) {
   var free = c.free && a.type !== 'Cons'; if (free) c.free = false;
   var freeE = !free && d0.freeE; if (freeE) log('', '  Steadier Aim: this die spends no Energy.');
   if (!free && !freeE && c.zeroE && a.type !== 'Cons' && (a.e == null ? 1 : a.e) > 0) { freeE = true; c.zeroE = false; log('', '  Shadow Dance: this action costs 0 Energy.'); }
-  if (V5 && a.e === 0) c.once['e0_' + aid] = true;
+  if (V5 && a.e === 0 && !a.fx.passive) c.once['e0_' + aid] = true;
   var refund = !free && !freeE && ((a.fx.refund1 && d0.v === 1) || (a.fx.refundB && (d0.c === 'B' || d0.c === 'W')));      // Capstones: a [1] (Tide Leviathan) or a blue die (Stonehide Behemoth) refunds the Energy
   if (!free && !freeE && !refund) c.energy -= a.e == null ? 1 : a.e;
   if (refund) log('', '  Paid with ' + (a.fx.refundB ? 'a blue die' : 'a [1]') + ': the Energy is refunded.');
@@ -609,15 +607,17 @@ function hitEnemy(ci, n, src, add, pierce) {
   if (bondOn() && n > 0) { n = Math.floor(n / 2); note += ' (Bond: the twins are ' + (F.boss.def.twins.bond === 1 ? 'next to each other' : 'within ' + F.boss.def.twins.bond) + ', halved)'; }
   if (hardened() && pierce) note += ' (ignores Hardened)';
   else if (hardened()) { c.raw += n; var ap = Math.floor(c.raw / 2) - c.app; c.app += ap; n = ap; note += ' (Hardened: halved)'; }
+  var bz = V5 && b.def.facing && b.face != null ? zone(c.pos, b.pos, b.face) : null;
   if (b.status.open) { n += 1; note += ' (+1 Open Stance)'; }
-  if (b.status.bulwark) { n = Math.max(0, n - 2); note += ' (-2 Bulwark)'; }
+  if (b.status.bulwark && (!bz || bz === 'front')) { n = Math.max(0, n - 2); note += ' (-2 Bulwark' + (bz ? ', from his front' : '') + ')'; }
+  if (b.status.counter && bz === 'front' && n > 0 && c.hp > 0) { c.hp -= 2; c.hurt = true; note += ' (Counter Stance: ' + c.name + ' takes 2)'; }
   if (F.bastion && F.bastion.hp > 0 && n > 0) { var ab = Math.min(n, F.bastion.hp); F.bastion.hp -= ab; n -= ab; note += ' (the Bastion absorbs ' + ab + (F.bastion.hp > 0 ? ', ' + F.bastion.hp + ' left' : ': it shatters') + ')'; }
   if (b.def.plating && n > 0) {      // Plating: each plate takes 1 off every hit; a hit of crack or more (before Plating) cracks a plate
     var raw0 = n; if (F.plates) { n = Math.max(0, n - F.plates); note += ' (Plating ' + F.plates + ': -' + Math.min(raw0, F.plates) + ')'; }
     if (F.plates > 0 && raw0 >= b.def.plating.crack) { F.plates--; note += ', and it cracks a plate (' + F.plates + ' left)'; }
   }
   b.hp -= n; c.dealt = (c.dealt || 0) + Math.max(0, n);
-  if (n > 0) { F.ldd = ci; if (b.status.regen && b.hp > 0) { b.hp = Math.min(b.max, b.hp + 2); note += ', it heals 2'; } }
+  if (n > 0) { F.ldd = ci; if (b.status.regen && b.hp > 0) { if (bz === 'rear') note += ' (from his rear: no Regeneration)'; else { b.hp = Math.min(b.max, b.hp + 2); note += ', it heals 2'; } } }
   log('', '  ' + src + ' deals ' + n + note + '. ' + b.def.n + ' is at ' + Math.max(0, b.hp) + '.');
   checkStage();
   if (b.hp <= 0 && F.phase !== 'won') bossDown();
@@ -717,7 +717,7 @@ function runFx(ci, aid, v, col, die) {
   if (fx.nx) { var nb = fx.nx[0] + (isR ? fx.nx[1] : 0) + (isY ? fx.nx[2] : 0); c.next += nb; log('', '  Next attack this round: +' + c.next + '.'); }
   if (fx.nxRng) { c.nextR = (c.nextR || 0) + fx.nxRng; log('', '  Next ranged attack this round: +' + c.nextR + '.'); }
   if (fx.sp === 'roar') {      // Bracing Roar: 2 Armor per character within 2, the boss included (up to 4), +1 blue
-    var near = (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length;
+    var near = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length;      // the Warrior, the boss and each ally within 2
     var ra = Math.min(fx.arCap || 99, fx.arPer * near) + (isB ? (fx.b || 0) : 0) + (pipTo === 'ar' ? 1 : 0);
     c.armor += ra; log('', '  Bracing Roar: ' + near + ' within 2, ' + c.name + ' gains ' + ra + ' Armor this round.'); warriorShare(ci, ra);
     if (isB) c.bcols.B = 1;
@@ -848,6 +848,12 @@ function special(ci, aid, fx, v, col, die) {
       break;
     case 'twinstep': break;
     case 'roar': case 'twinprayer': break;      // done in runFx
+    case 'hold': {      // Mage passive: mark up to 2 dice to keep for next round (they can still be spent this round)
+      var hd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0]; if (!hd) break;
+      if (hd.held) { hd.held = false; log('', '  ' + c.name + ' lets go of ' + dieTxt(hd) + '.'); break; }
+      var nh = c.hand.filter(function (x) { return x.held; }).length;
+      if (nh >= 2) { toast('The Mage can keep at most 2 dice. Tap a held die with Hold to let it go.'); break; }
+      hd.held = true; log('', '  ' + c.name + ' will keep ' + dieTxt(hd) + ' for next round (if unspent).'); break; }
     case 'draw1': { var hn1 = c.hand.length; draw(c, 1); log('', '  ' + c.name + (c.hand.length > hn1 ? ' draws ' + dieTxt(c.hand[c.hand.length - 1]) : ' has no die left to draw') + '.'); break; }
     case 'give': {      // Cleric passive: once per round, give an ally one of your dice
       var gd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0], to = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0; });
@@ -1343,6 +1349,10 @@ function buildPlan(card, ti, extra) {
         else { pos[x] = nh; steps.push({ k: 'cmove', ci: x, to: nh, text: F.chars[x].name + ' is blown 1 hex ' + WINDN[F.wind] + '.' }); }
       });
     }
+    else if (kind === 'markfirst' && F.marks) {      // v5 Beam: the first character along the marked line takes it
+      var mf = al.filter(function (x) { return F.marks.hex[key(pos[x])]; }).sort(function (x, y) { return dist(pos[x], bp) - dist(pos[y], bp); })[0];
+      if (mf != null) hit(mf, op[1]); else steps.push({ k: 'note', text: 'Nobody stands on the marked line.' });
+    }
     else if (kind === 'marks' && (replay ? F.lmarks : F.marks)) al.forEach(function (x) {
       var M = replay ? F.lmarks : F.marks;
       if (!M.hex[key(pos[x])]) return;
@@ -1777,6 +1787,12 @@ function attackReach(ci, h) {         // worth about a round of attacks if the c
   if (ok && !F.twin && c.acts.some(function (id) { return A[id].fx.behind; }) && dist(h, F.boss.pos) === 1 && onRearLine(h)) pull = Math.max(pull, 5);      // Move before: directly behind
   if (ok && F.twin && c.acts.some(function (id) { return A[id].fx.behind; }) && dist(h, F.boss.pos) === 1 && onRearLine(h)) pull = Math.max(pull, 5);
   var op = F.exposed && !c.openUsed && ok && zone(h, F.boss.pos, F.boss.face) === 'rear' ? F.exposed.n * 0.9 : 0;
+  if (V5 && ok && F.boss.def.facing && F.boss.face != null) {      // v5: the boss's rear pays (Rogue passive, Bulwark, Regeneration, Counter Stance); his front costs
+    var zh = zone(h, F.boss.pos, F.boss.face), rb = 0;
+    if (zh === 'rear') { if (c.cls === 'Rogue') rb += 1.5; if (F.boss.status.bulwark) rb += 3; if (F.boss.status.regen) rb += 3; }
+    if (zh === 'front' && F.boss.status.counter) rb -= 3;
+    op += rb;
+  }
   return (ok ? 6 : -1 * Math.abs(d - lo)) + pull + op;
 }
 function forceScore(i) { var old = F.force; F.force = i; var v = forecast().score; F.force = old; return v; }
@@ -1793,7 +1809,9 @@ function botWantsBg(ci) {
   var c = F.chars[ci], sp = S.backgrounds[c.bg].sp;
   if (sp === 'v5_blood') return c.hp > 8 && c.energy >= 1;
   if (sp === 'v5_challenge') return true;
-  if (sp === 'v5_hunt' || sp === 'v5_over' || sp === 'v5_shadow') return c.energy >= 1;
+  if (sp === 'v5_shadow') return c.energy >= 1 && c.hand.length >= 2;
+  if (sp === 'v5_over') return c.energy >= 1 && c.hand.length > c.energy;
+  if (sp === 'v5_hunt') return c.energy >= 1 && c.hand.length >= 1;
   if (sp === 'v5_sanct') return F.chars.some(function (o, i) { return o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2) && o.max - o.hp >= 3; });
   if (sp === 'bg_berserk') return c.hp > 10 && c.energy >= 1 && c.hand.length > 0;
   if (sp === 'bg_target') return /closest|furthest|ldd/.test(F.card.tg) && F.force == null;
@@ -1839,11 +1857,33 @@ function botValue(ci, aid, dice, reckless, base) {
   if (fx.sp === 'taunt' && (F.boss.def.tier < 4 || reckless || c.taunt)) return 0;
   if (fx.keep || fx.sp === 'split' || fx.sp === 'reroll1' || fx.sp === 'salvage' || fx.sp === 'slow') return 0;
   var isR = col === 'R' || col === 'W', isY = col === 'Y' || col === 'W', isB = col === 'B' || col === 'W', t = tgt();
+  var v5d = 0;      // v5: combo colours, Smith pip, Dice Difference, class passives
+  if (V5) {
+    if (dice.length > 1) dice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });
+    var pc5 = C && C.party ? C.party[c.pi] : null, pc5c = pipOf(pc5, aid), pip5 = pc5c && dice.some(function (d) { return d.c === pc5c || d.c === 'W'; }) ? 1 : 0;
+    if (fx.sp === 'roar') { var nr = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length; fx.ar = Math.min(fx.arCap, fx.arPer * nr) + pip5; }
+    if (fx.sp === 'twinprayer') { var ally3 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 3 && o.max - o.hp >= 2; }); fx.hl = fx.hlSelf + pip5 + (ally3 ? fx.hlAlly + (isB ? fx.b : 0) : 0); }
+    if (fx.ar && fx.sp !== 'roar' && pip5) fx.ar += 1; if (fx.hl && fx.sp !== 'twinprayer' && pip5) fx.hl += 1;
+    if (fx.mvFirst && fx.drg && dist(c.pos, t ? t.pos : F.boss.pos) - (fx.mv || 0) > fx.drg[1]) { delete fx.d; delete fx.dv; }      // a move-then-hit that can't reach: no hit
+    if (fx.d != null || fx.dv) {
+      var rng5 = !!(a.rg && a.rg[0] >= 2), tp5 = t ? t.pos : F.boss.pos;
+      v5d += pip5;
+      if (fx.perDiff && dice.length >= 2) v5d += fx.perDiff * Math.abs(dice[0].v - dice[1].v);
+      if (rng5 && c.nextR) v5d += c.nextR;
+      if (c.cls === 'Archer' && rng5) v5d += Math.max(0, dist(c.pos, tp5) - 3);
+      if (c.cls === 'Rogue' && !c.apUsed && (c.moved || fx.mvFirst)) v5d += !t && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? 2 : 1;
+      if (c.cls === 'Barbarian' && c.hurtLast && !c.apUsed) v5d += 1;
+      if (!t && F.boss.def.facing && F.boss.face != null) { var z5 = zone(c.pos, F.boss.pos, F.boss.face);
+        if (F.boss.status.bulwark && z5 === 'front') v5d -= 2;
+        if (F.boss.status.regen && z5 !== 'rear') v5d -= 2;
+        if (F.boss.status.counter && z5 === 'front' && !reckless) v5d -= 3; }
+    }
+  }
   if (fx.omniB != null) { if (!isR) delete fx.d; if (isB) { fx.hl = fx.omniB; fx.b = 0; } if (isY) { fx.mv = fx.omniY; fx.y = 0; } }
   if (fx.sp === 'shatter') return 7;
   if (fx.sp === 'seize') { if (reckless || !F.orb || F.orb.holder != null) return 0; var dmgActs = c.acts.filter(function (id) { var x = A[id]; return (x.fx.d != null || x.fx.dv) && x.type !== 'Wep'; }).length; return 9 + 2 * alive().length - 1.2 * F.boss.def.orbBurn.base - (dmgActs ? 0 : 5); }      // full damage for the team, less the burn and the lost Weapons
   if (fx.d != null || fx.dv) {
-    var per = (fx.d || 0) + (fx.dv ? v : 0) + (isR && !fx.flat ? (fx.r || 0) : 0) + (fx.flat ? 0 : c.power);
+    var per = (fx.d || 0) + (fx.dv ? v : 0) + (isR && !fx.flat ? (fx.r || 0) : 0) + (fx.flat ? 0 : c.power) + v5d;
     if (fx.still && !c.moved) per += fx.still; if (fx.moved && c.moved) per += fx.moved[0];
     if (!fx.flat) per += (isY ? (fx.yd || 0) : 0) + (isB ? (fx.bd || 0) : 0);
     if (fx.ally && F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1; })) per += fx.ally;
@@ -1875,6 +1915,7 @@ function botValue(ci, aid, dice, reckless, base) {
     val += d;
   }
   if (fx.nx && c.energy - e >= 1 && c.hand.length > dice.length) val += fx.nx[0] * 0.7;
+  if (fx.nxRng && c.energy - e >= 1 && c.hand.length > dice.length && c.acts.some(function (id) { return A[id].rg && A[id].rg[0] >= 2; })) val += fx.nxRng * 0.7;
   if (fx.peg && c.energy - e >= 1 && c.hand.length > dice.length) val += (fx.peg[0] + (isY ? fx.peg[1] : 0)) * 0.8;
   if (c.peg && !fx.peg && (fx.d != null || fx.dv || fx.ar || fx.hl)) val += c.peg * 0.9;
   if (!reckless) {
@@ -1917,7 +1958,7 @@ function botHint(ci) {      // what the careful bot would do next with this hero
       if (c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) out = { kind: 'resolve', aid: 'bg' };
       if (!out && c.energy > 0 && c.hand.length) {
         var base = forecast(), pairs = c.hand.map(function (d) { return [d]; }), ens = [null].concat(F.adds.map(function (x, i) { return i; }));
-        c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && d1.v === d2.v) pairs.push([d1, d2]); }); });
+        c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); });
         pairs.forEach(function (dice) {
           F.sel.dice = dice.map(function (d) { return d.id; });
           ids.forEach(function (aid) {
@@ -1925,7 +1966,7 @@ function botHint(ci) {      // what the careful bot would do next with this hero
             ens.forEach(function (en) {
               if (en != null && !(A[aid].fx.d != null || A[aid].fx.dv)) return;
               F.sel.en = en; if (canUse(ci, aid)) return;
-              var val = botValue(ci, aid, dice, false, base) / Math.max(1, (A[aid].e == null ? 1 : A[aid].e)) - (dice.length - 1) * 1.5;
+              var val = botValue(ci, aid, dice, false, base) / Math.max(1, (A[aid].e == null ? 1 : A[aid].e)) - (dice.length - 1) * (V5 ? 0.6 : 1.5);      // v5: with 4 dice a spare die is worth about 0.55
               if (val > 0.4 && (!best || val > best.val)) best = { val: val, aid: aid, ids: F.sel.dice.slice(), en: en };
             });
           });
@@ -1968,7 +2009,7 @@ function botChar(ci, reckless) {
     ids.forEach(function (aid) { if (isCd(A[aid]) && c.cd[aid] && c.cd[aid].val >= cdNeed(aid, c) && c.energy >= 1) full = aid; });
     if (!reckless && c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) { F.sel.en = null; resolveCd(ci, 'bg'); botSettle(ci, reckless); }      // free: use it when it helps
     var pairs = c.hand.map(function (d) { return [d]; });
-    c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && d1.v === d2.v) pairs.push([d1, d2]); }); });
+    c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); });
     var ens = [null].concat(F.adds.map(function (x, i) { return i; }));
     pairs.forEach(function (dice) {
       F.sel.dice = dice.map(function (d) { return d.id; });
@@ -1978,7 +2019,7 @@ function botChar(ci, reckless) {
           if (en != null && !(A[aid].fx.d != null || A[aid].fx.dv)) return;
           F.sel.en = en;
           if (canUse(ci, aid)) return;
-          var val = botValue(ci, aid, dice, reckless, base) / Math.max(1, (A[aid].e == null ? 1 : A[aid].e)) - (dice.length - 1) * 1.5;
+          var val = botValue(ci, aid, dice, reckless, base) / Math.max(1, (A[aid].e == null ? 1 : A[aid].e)) - (dice.length - 1) * (V5 ? 0.6 : 1.5);      // v5: with 4 dice a spare die is worth about 0.55
           if (A[aid].fx.refund1 && dice[0].v === 1) val += 2.5;
           if (A[aid].fx.refundB && (dice[0].c === 'B' || dice[0].c === 'W')) val += 2.5;      // a blue die refunds the Energy      // a [1] refunds the Energy: about another action
           if (val > 0.4 && (!best || val > best.val)) best = { val: val, aid: aid, ids: F.sel.dice.slice(), en: en };
@@ -2035,9 +2076,12 @@ function botChar(ci, reckless) {
   F.sel.dice = []; F.sel.en = null;
   if (F.orb && F.orb.holder === ci && F.phase === 'act') { var nob = F.boss.def.orbBurn.base + F.boss.def.orbBurn.step * F.orb.streak; if (nob >= 9 || c.hp <= nob + 8) { F.orb.pos = c.pos.slice(); F.orb.holder = null; F.orb.streak = 0; F.orb.last = ci; log('', c.name + ' puts the Orb down.'); } }      // the bot puts it down before the burn grows too big
   if (!reckless && F.phase === 'act' && c.hp > 0 && c.twinMark && !occupied(c.twinMark, ci) && threatAt(ci, c.twinMark) < threatAt(ci, c.pos) - 1) { c.pos = c.twinMark.slice(); c.twinMark = null; log('', c.name + ' steps back to the Twinned Step marker.'); }
+  if (V5 && F.phase === 'act' && c.hp > 0 && c.cls === 'Mage' && c.hand.length) {      // the Mage bot holds her 2 most useful leftover dice for next round
+    c.hand.slice().sort(function (x, y) { return botDieWorth(ci, y) - botDieWorth(ci, x); }).slice(0, 2).forEach(function (d) { d.held = true; });
+  }
   if (F.phase === 'act' && c.hp > 0 && c.hand.length) {          // leftover dice go on a Countdown
     var cdid = c.acts.filter(function (id) { return isCd(A[id]); })[0] || (reckless ? null : 'bg');
-    if (cdid) { F.sel.dice = c.hand.filter(function (d) { return !(c.noYellow && d.c === 'Y'); }).map(function (d) { return d.id; }); if (F.sel.dice.length) park(ci, cdid); F.sel.dice = []; }
+    if (cdid) { F.sel.dice = c.hand.filter(function (d) { return !(c.noYellow && d.c === 'Y') && !d.held; }).map(function (d) { return d.id; }); if (F.sel.dice.length) park(ci, cdid); F.sel.dice = []; }
   }
 }
 function botFight(bid, reckless) {     // one whole fight, no screen; returns the result

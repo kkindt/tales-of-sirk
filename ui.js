@@ -871,7 +871,7 @@ function diceHtml(F) {
   if (!sv || sv.F !== F || sv.r !== F.round) sv = seen[sk] = { F: F, r: F.round, ids: {} };
   var nNew = 0;
   s += '<div class="dice">' + (c.hand.length ? c.hand.map(function (d) { var fresh = !sv.ids[d.id] && F.phase === 'act'; sv.ids[d.id] = 1; if (fresh) nNew++;
-    return '<button class="die ' + d.c + (F.sel.dice.indexOf(d.id) >= 0 ? ' sel' : '') + (c.noYellow && d.c === 'Y' ? ' off' : '') + (fresh ? ' roll' : '') + (hintOn(F) && (U.hint.ids || []).indexOf(d.id) >= 0 ? ' hint' : '') + '" style="' + (fresh ? 'animation-delay:' + (nNew - 1) * 70 + 'ms' : '') + '" data-do="die" data-a="' + d.id + '" data-v="' + d.v + '" aria-label="' + d.c + ' die showing ' + d.v + '"><span class="dv">' + d.v + '</span><small>' + (DLAB[d.c] || d.c) + '</small></button>'; }).join('') : '<span class="small muted">' + (F.phase === 'reveal' ? 'Dice are rolled when the boss card is revealed.' : 'No dice in hand.') + '</span>') + '</div>';
+    return '<button class="die ' + d.c + (d.held ? ' held' : '') + (F.sel.dice.indexOf(d.id) >= 0 ? ' sel' : '') + (c.noYellow && d.c === 'Y' ? ' off' : '') + (fresh ? ' roll' : '') + (hintOn(F) && (U.hint.ids || []).indexOf(d.id) >= 0 ? ' hint' : '') + '" style="' + (fresh ? 'animation-delay:' + (nNew - 1) * 70 + 'ms' : '') + '" data-do="die" data-a="' + d.id + '" data-v="' + d.v + '" aria-label="' + d.c + ' die showing ' + d.v + '"><span class="dv">' + d.v + '</span><small>' + (DLAB[d.c] || d.c) + '</small></button>'; }).join('') : '<span class="small muted">' + (F.phase === 'reveal' ? 'Dice are rolled when the boss card is revealed.' : 'No dice in hand.') + '</span>') + '</div>';
   if (nNew) U.rolled = nNew;
   return s;
 }
