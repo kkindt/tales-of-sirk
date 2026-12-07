@@ -132,7 +132,9 @@
   S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return S.classes[cls].start.map(function (id) { return t > 1 && UP[t][id] ? UP[t][id] : id; }); };
 
   /* ---------- Town Hub: the Smith replaces the Fighter's Guild; the Training Gym is cut (decided 2026-12-03) ---------- */
-  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed'; });      // the General Store sells a random action of a chosen Tier: General Gear, Trinkets, Findables (no Gold cards)
+  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });      // the General Store sells a random action of Tier 3 or 5 (General Gear, Trinkets); Tiers 2 and 4 come from Smith upgrades (user, 2026-12-06)
+  /* the v4.7 Findable abilities were a parking place for unused ideas: out of the game (user, 2026-12-06) */
+  ['shadowstep', 'quick_shoes', 'blue_shoes'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
   S.smith = { colors: ['R', 'Y', 'B'] };      /* one pip per action: +1 colour bonus of the player's choice; cost = the action's Gold value (proposed) */
 
   /* ---------- bosses: Tier 0-1 reworks (draft 2026-12-06, Vision doc) ---------- */
