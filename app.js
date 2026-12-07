@@ -1670,7 +1670,7 @@ function lootPool(pc, b) {
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== pc.cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push(id); });           // Boss Tier drops are twice as likely (three times from a Tier 5 boss, 2026-11-22); Capstones only for their class
   if (b.tier >= 1) Object.keys(A).forEach(function (id) {
     var a = A[id];
-    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(id);
+    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + goldOf(id) : id);      // v5: a Gold card worth it
   });
   return pool;
 }
@@ -1681,6 +1681,7 @@ function spendCons() {                             // copies drunk in a counted 
   });
 }
 function drawCons(b) {                              // the consumable draw: Tonic 1/2, Remedy 1/3, Curio 1/6
+  if (V5) { var p5 = Object.keys(A).filter(function (id) { return (A[id].fam === 'Remedy' || A[id].fam === 'Curio') && !A[id].v4only; }); return p5[rnd(p5.length)]; }      // v5: no Tonics; each Remedy and Curio equally likely
   var r = rnd(6), fam = r < 3 ? 'Tonic' : r < 5 ? 'Remedy' : 'Curio', t = Math.min(5, Math.max(1, b.tier + rnd(2)));
   var pool = Object.keys(A).filter(function (id) { var a = A[id]; return a.fam === fam && (fam !== 'Tonic' || a.tier === t); });
   if (!pool.length) pool = Object.keys(A).filter(function (id) { return A[id].fam === fam && (fam !== 'Tonic' || A[id].tier <= t); });
@@ -2646,7 +2647,8 @@ document.addEventListener('change', function (e) {
     var id = el.dataset.id, a = A[id];
     if (el.checked && pc.inv.indexOf(id) < 0) takeFromStash(pc, id, isCons(id) ? (S.stackCap || 4) : 1);      // from the shared stash; save() puts it back if it can't be brought
     if (el.checked) {
-      if (a.type === 'Cons') { if (pc.load.some(isCons) && pc.load.indexOf(id) < 0) toast('A character brings one Consumable stack: untick the other first.'); else if (pc.load.indexOf(id) < 0) pc.load.push(id); }
+      if (a.type === 'Gold') toast('Gold cards are traded in at the Town Hub; they are never brought into a fight.');
+      else if (a.type === 'Cons') { if (pc.load.some(isCons) && pc.load.indexOf(id) < 0) toast('A character brings one Consumable stack: untick the other first.'); else if (pc.load.indexOf(id) < 0) pc.load.push(id); }
       else if (regular(pc.load).length >= slots()) toast('A character brings at most ' + slots() + ' actions, plus one Consumable stack.');
       else if (a.type === 'Trinket' && pc.load.some(function (x) { return A[x].type === 'Trinket'; })) toast('A character can bring at most 1 Trinket.');
       else if (a.cap && a.cls !== 'all' && a.cls !== pc.cls) toast(a.n + ' is a Capstone for the ' + a.cls + ' only.');
@@ -2666,7 +2668,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
     hardened: hardened, bondOn: bondOn, tgt: tgt, tgTxt: tgTxt, planHtml: planHtml, drumTotal: drumTotal, orbPos: orbPos, stats: stats, slots: slots, regular: regular,
     isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
     rangeTxt: rangeTxt, tierTxt: tierTxt, goldOf: goldOf, trimPlace: trimPlace, placeOk: placeOk, placeTxt: placeTxt, tool: tool, hexLine: hexLine, faceOpts: faceOpts,
-    save: save, newCampaign: newCampaign, V5: V5, bgName: bgName, baseActs: baseActs, pipOf: pipOf,
+    save: save, newCampaign: newCampaign, lootPool: lootPool, drawCons: drawCons, V5: V5, bgName: bgName, baseActs: baseActs, pipOf: pipOf,
     useSave: function (k) { SAVE_KEY = k; C = load(); if (!C.losses) C.losses = {}; tidy(); F = null; V = 'camp'; LOOT = null; PICK = null; },
     leave: function () { F = null; V = 'camp'; LOOT = null; },
     setPick: function (id) { PICK = id; }, botPlace: function () { AUTO = true; try { botPlace(); } finally { AUTO = false; } } },

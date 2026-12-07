@@ -92,13 +92,22 @@
    'adamant_dagger', 'adamant_shiv', 'adamant_sword', 'adamant_shield', 'ironwood_bow', 'quick_shot_3', 'ironwood_staff', 'arcane_blast_3', 'runed_tome', 'healing_light_3', 'adamant_maul', 'bash_3',
    'feather_anklet', 'might_ring'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
 
+  /* Consumables (decided 2026-12-06): the Tonics are cut; potions (Apothecary), Remedies and Curios stay */
+  Object.keys(A).forEach(function (id) { if (A[id].fam === 'Tonic') A[id].v4only = true; });
+  /* Gold cards (decided 2026-12-06): every random drop that isn't one of the boss's own drops is a Gold card worth that
+     drop's value. Traded in at the Town Hub like an action; never equipped. One card per value. */
+  S.goldCards = [];
+  Object.keys(S.gold).forEach(function (t) { var v = S.gold[t]; if (!v || A['gold_' + v]) return;
+    A['gold_' + v] = { n: v + ' Gold', type: 'Gold', cls: 'gold', tier: +t, c: 'any', e: 0, t: 'A Gold card worth ' + v + ' Gold. Trade it in at the Town Hub like an action. It is never brought into a fight.', fx: {} };
+    S.goldCards.push('gold_' + v); });
+
   /* Testing kits ("Fight with Tier N kits"): the starting kit with its General Gear at the Tier below or equal (1, 3, 5) */
   var UP = { 3: { iron_dagger: 'mithril_dagger', iron_shiv: 'mithril_shiv', iron_sword: 'mithril_sword', iron_shield: 'mithril_shield', oak_bow: 'yew_bow', quick_shot: 'quick_shot_2', oak_staff: 'yew_staff', arcane_blast: 'arcane_blast_2', old_tome: 'gilded_tome', healing_light: 'healing_light_2', iron_maul: 'mithril_maul', bash: 'bash_2', dashing_shoes: 'fleet_boots' },
              5: { iron_dagger: 'starmetal_dagger', iron_shiv: 'starmetal_shiv', iron_sword: 'starmetal_sword', iron_shield: 'starmetal_shield', oak_bow: 'elderwood_bow', quick_shot: 'quick_shot_4', oak_staff: 'elderwood_staff', arcane_blast: 'arcane_blast_4', old_tome: 'ancient_tome', healing_light: 'healing_light_4', iron_maul: 'starmetal_maul', bash: 'bash_4', dashing_shoes: 'fleet_boots' } };
   S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return S.classes[cls].start.map(function (id) { return t > 1 && UP[t][id] ? UP[t][id] : id; }); };
 
   /* ---------- Town Hub: the Smith replaces the Fighter's Guild; the Training Gym is cut (decided 2026-12-03) ---------- */
-  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });
+  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed'; });      // the General Store sells a random action of a chosen Tier: General Gear, Trinkets, Findables (no Gold cards)
   S.smith = { colors: ['R', 'Y', 'B'] };      /* one pip per action: +1 colour bonus of the player's choice; cost = the action's Gold value (proposed) */
 
   /* ---------- bosses: Tier 0-1 reworks (draft 2026-12-06, Vision doc) ---------- */

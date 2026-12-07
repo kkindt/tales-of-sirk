@@ -429,6 +429,7 @@ function heroFields(pc, i, c) {
 function selHtml(kind, i, opts, cur) { return '<select id="' + kind + '-' + i + '" data-camp="' + kind + '" data-i="' + i + '" aria-label="' + (kind === 'cls' ? 'Class' : 'Background') + '">' + opts.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
 /* ---------- Camp: the party overview, then one hero's status screen ---------- */
 var TYPEC = { Wep: ['#b0392d', 'Weapon'], Item: ['#2f6fca', 'Item'], Skill: ['#2f7a38', 'Skill'], Trinket: ['#9a6a00', 'Trinket'], Cons: ['#6a3f9a', 'Consumable'], cap: ['#c79a2a', 'Capstone'] };
+TYPEC.Gold = ['#b8860b', 'Gold'];
 function typeOf(a) { return a.cap ? TYPEC.cap : TYPEC[a.type] || ['#555', a.type]; }
 function statChips(pc) {
   var t = X.stats(pc);
@@ -502,7 +503,7 @@ function heroHtml(pc, i) {
 }
 function slotSheet(pc) {
   var k = U.slot, cur = slotCur(pc, k), cons = k === 'cons', st = X.stash(), cnt = {}, order = [];
-  st.forEach(function (id) { if (!A[id] || X.isCons(id) !== cons || id === cur) return; if (!cnt[id]) { cnt[id] = 0; order.push(id); } cnt[id]++; });
+  st.forEach(function (id) { if (!A[id] || A[id].type === 'Gold' || X.isCons(id) !== cons || id === cur) return; if (!cnt[id]) { cnt[id] = 0; order.push(id); } cnt[id]++; });
   order.sort(function (x, y) { return A[y].tier - A[x].tier || A[x].n.localeCompare(A[y].n); });
   var s = '<div class="veil"><div class="sheet"><div class="row spread"><h2>' + (cons ? 'Consumable stack' : 'Action ' + (+k + 1)) + '</h2><button class="mini" data-do="uisheet">Close</button></div>';
   if (U.slotErr) s += '<p class="small" style="color:#b3352a">' + esc(U.slotErr) + '</p>';
