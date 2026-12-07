@@ -11,6 +11,7 @@ function need(f) { var p = path.join(ROOT, f); if (!fs.existsSync(p)) { console.
 need('data.js'); need('bench.js');
 if (process.env.V5) { need('v5data.js'); global.SIRKBENCH.loadout = function (cls, t) { return global.SIRK.v5kit(cls, t); }; }      // V5=1: the v5.0 rules and data (branch v5); kits are the v5 starting kits at Tier 1 / 3 / 5
 var S = global.SIRK, A = S.actions, B = global.SIRKBENCH;
+if (process.env.DMUL) S.dmgMul = +process.env.DMUL;
 if (process.env.BOV) { var BOV = JSON.parse(process.env.BOV); S.bosses.forEach(function (b) { var o = BOV[b.id]; if (!o) return; for (var k in o) if (k !== 'cards') b[k] = o[k]; if (o.cards) b.cards.forEach(function (c) { var p = o.cards[c.n]; if (p) for (var k2 in p) c[k2] = p[k2]; }); }); }      // sweeps: BOV='{"storm_herald":{"hp":56,"cards":{"Rolling Thunder":{"ops":[["ring",16,1,1]]}}}}'
 if (process.env.HAND) S.hand = process.env.HAND === 'max' ? 'max' : +process.env.HAND;      // dice drawn per round: HAND=3 flat 3 + Int, HAND=max at least 3 (else the card's Energy)
 

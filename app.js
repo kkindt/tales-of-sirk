@@ -1149,7 +1149,7 @@ function buildPlan(card, ti, extra) {
     st.lose = true; st.blown = { to: pos[x].slice(), bump: bump };
   }
   function inRg() { return ti != null && (card.rg == null || dist(bp, pos[ti]) <= card.rg); }
-  function hit(i, amt, times, tag) { if (fallen[i]) return; if (F.chars[i].dodge) { if (!dodged[i]) { dodged[i] = 1; steps.push({ k: 'note', text: F.chars[i].name + ' dodges (Observation Haki): no damage or effects from the boss this round.' }); } return; } if (tag !== 'block' && tag !== 'crush') lastHit.push(i); if (bdef.drums && tag !== 'bomb') amt += drumBonus(); if (bdef.crushed && F.chars[i].crushed && tag !== 'block' && tag !== 'crush') amt += bdef.crushed * F.chars[i].crushed; if (bdef.empower && F.emp && tag !== 'block' && tag !== 'beam') amt += bdef.empower * F.emp; if (bdef.rockRage && tag !== 'block' && tag !== 'beam') amt += bdef.rockRage * F.adds.filter(function (a) { return a.rock; }).length;
+  function hit(i, amt, times, tag) { if (fallen[i]) return; if (S.dmgMul) amt = Math.round(amt * S.dmgMul);      /* balance sweeps only (cli DMUL) */ if (F.chars[i].dodge) { if (!dodged[i]) { dodged[i] = 1; steps.push({ k: 'note', text: F.chars[i].name + ' dodges (Observation Haki): no damage or effects from the boss this round.' }); } return; } if (tag !== 'block' && tag !== 'crush') lastHit.push(i); if (bdef.drums && tag !== 'bomb') amt += drumBonus(); if (bdef.crushed && F.chars[i].crushed && tag !== 'block' && tag !== 'crush') amt += bdef.crushed * F.chars[i].crushed; if (bdef.empower && F.emp && tag !== 'block' && tag !== 'beam') amt += bdef.empower * F.emp; if (bdef.rockRage && tag !== 'block' && tag !== 'beam') amt += bdef.rockRage * F.adds.filter(function (a) { return a.rock; }).length;
     steps.push({ k: 'hit', ci: i, amt: amt, times: times || 1, on: true, stink: tag === 'stink', tag: tag || '' }); }
   function turn() {                        // a single-target card: after moving, the boss turns to face its target
     if (!bdef.facing || turned || ti == null || F.noTurn || F.back) return;
@@ -1227,7 +1227,7 @@ function buildPlan(card, ti, extra) {
         if (who === 'all' || (who === 'adjB' && d === 1) || (who === 'others' && d > 1) || (who === 'adjFront' && d === 1 && fc != null && zone(pos[x], bp, fc) === 'front')) hit(x, amt, times);
       });
     } else if (kind === 'stink') {
-      al.forEach(function (x) { if (dist(pos[x], bp) === 1) hit(x, 2, 1, 'stink'); });
+      al.forEach(function (x) { if (dist(pos[x], bp) === 1) hit(x, bdef.stinkDmg || 2, 1, 'stink'); });
       steps.push({ k: 'stinkcast' });
     } else if (kind === 'push' && ti != null && inRg()) {
       var to = null; nbs(pos[ti]).forEach(function (h) { if (!to && !occ(h) && !same(h, bp) && dist(h, bp) > dist(pos[ti], bp)) to = h; });
@@ -1236,7 +1236,7 @@ function buildPlan(card, ti, extra) {
       al.slice().sort(function (x, y) { return dist(pos[x], bp) - dist(pos[y], bp); }).forEach(function (x) {
         var to2 = null; nbs(pos[x]).forEach(function (h) { if (!to2 && !occ(h) && !same(h, bp) && dist(h, bp) < dist(pos[x], bp)) to2 = h; });
         if (F.chars[x].noPush) { steps.push({ k: 'note', text: F.chars[x].name + " can't be moved this round." }); return; }
-        if (dist(pos[x], bp) === 1 || !to2) hit(x, 5, 1);
+        if (dist(pos[x], bp) === 1 || !to2) hit(x, bdef.pullDmg || 5, 1);
         else { pos[x] = to2; steps.push({ k: 'cmove', ci: x, to: to2, text: F.chars[x].name + ' is pulled 1 closer.' }); }
       });
     } else if (kind === 'bstatus') steps.push({ k: 'bstatus', key: op[1], text: S.statusText[op[1]] + '.' });
