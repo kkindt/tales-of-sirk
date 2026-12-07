@@ -26,7 +26,23 @@ var D = {      // the v4.7 drops in bench terms (Tier 1.5: Giant Slime; Tier 2.5
   bandit_boots: { t: 2.5, n: 'Bandit Boots', c: 'any', mv: 3, y: 1, nx: 2 },
   ambush: { t: 2.5, n: 'Ambush', c: 'cd_6', mv: 4, nx: 3 },
   blip: { t: 2.5, n: 'Blip', c: 'odd', mv: 3, flat: true },
-  golem_fist: { t: 2.5, n: 'Golem Fist', c: 'even', d: 3, arMix: 1, b: 1 }
+  golem_fist: { t: 2.5, n: 'Golem Fist', c: 'even', d: 3, arMix: 1, b: 1 },
+  // Tier 2 bosses (Tier 3.5 drops; v4.7 numbers). Linger = resolves again next round: x1.8 as in v4.7 bench.js
+  storm_rod: { t: 3.5, n: 'Storm Rod', c: 'even', d: 3, times: 1.8, ranged: 4 },
+  thunder_gauntlet: { t: 3.5, n: 'Thunder Gauntlet', c: 'lte3', dv: 1, d: 1, times: 1.8 },
+  rolling_thunder: { t: 3.5, n: 'Rolling Thunder', c: 'any', d: 2, times: 1.8 },
+  roc_talon: { t: 3.5, n: 'Roc Talon', c: 'any', d: 2, r: 2, mv: 1, y: 1 },
+  wind_bow: { t: 3.5, n: 'Wind Bow', c: 'odd', d: 4, mv: 1, y: 1, ranged: 4 },
+  tailwind: { t: 3.5, n: 'Tailwind', c: 'any', mv: 3, y: 1, nx: 3, nxR: 1 },
+  ember_blade: { t: 3.5, n: 'Ember Blade', c: 'any', d: 2, r: 2, movedB: 3 },
+  flare_wand: { t: 3.5, n: 'Flare Wand', c: 'any', d: 2, r: 1, movedB: 3, ranged: 4 },
+  flame_burst: { t: 3.5, n: 'Flame Burst', c: 'any', d: 3, r: 2, ranged: 2 },
+  siege_hammer: { t: 3.5, n: 'Siege Hammer', c: 'gte5', dv: 1, r: 2 },
+  boulder_sling: { t: 3.5, n: 'Boulder Sling', c: 'even', d: 5, r: 1, ranged: 4 },
+  shoulder_charge: { t: 3.5, n: 'Shoulder Charge', c: 'any', mv: 2, y: 1, nx: 3 },
+  boar_spear: { t: 3.5, n: 'Boar Spear', c: 'even', d: 4, r: 2, ranged: 2 },
+  hunting_bow: { t: 3.5, n: 'Hunting Bow', c: 'odd', d: 4, r: 1, ranged: 4 },
+  tusk_charge: { t: 3.5, n: 'Tusk Charge', c: 'any', mv: 3, y: 1, mvFirst: true, d: 2, r: 1 }
 };
 var DEF = {
   gelatin_guard: { t: 1.5, n: 'Gelatin Guard', c: 'any', ar: 1, b: 1 },
@@ -34,7 +50,12 @@ var DEF = {
   troll_hide: { t: 2.5, n: 'Troll Hide', c: 'any', ar: 2, b: 1, ifv: { v: 4, ar: 6 } },
   regrowth: { t: 2.5, n: 'Regrowth', c: 'any', hl: 3, b: 1, ifv: { v: 4, hl: 6 } },
   golem_core: { t: 2.5, n: 'Golem Core', c: 'any', ar: 3, b: 1, note: '2(+B), +2 with 4+ dice in the discard: about 3' },
-  bulwark: { t: 2.5, n: 'Bulwark', c: 'gte4', ar: 4, b: 1, note: '+2 Armor to each adjacent ally' }
+  bulwark: { t: 2.5, n: 'Bulwark', c: 'gte4', ar: 4, b: 1, note: '+2 Armor to each adjacent ally' },
+  static_cloak: { t: 3.5, n: 'Static Cloak', c: 'any', ar: 3.6, b: 1, note: '2(+B), Linger (x1.8)' },
+  feather_cloak: { t: 3.5, n: 'Feather Cloak', c: 'any', ar: 4, b: 1, note: '+ no pushes' },
+  fireproof_cloak: { t: 3.5, n: 'Fireproof Cloak', c: 'any', ar: 4, b: 1, note: '+ immune to marked hexes' },
+  stone_buckler: { t: 3.5, n: 'Stone Buckler', c: 'any', ar: 4, b: 1, note: '+2 Armor to each adjacent ally' },
+  thick_hide: { t: 3.5, n: 'Thick Hide', c: 'any', ar: 4, b: 1, note: '3(+B) +1 per adjacent enemy: about 4' }
 };
 if (process.env.OVD) { var ov = JSON.parse(process.env.OVD); for (var k in ov) { var tgt = D[k] || DEF[k]; for (var f in ov[k]) tgt[f] = ov[k][f]; } }
 var CL = Object.keys(B.KIT), CO = { n: N, active: false };

@@ -158,6 +158,51 @@
     { n: 'Charge', e: 3, count: 1, shuffle: true, tg: 'furthest', mark: 'line', md: 5, opening: 2, t: 'On reveal, the line toward the furthest character is marked. He charges: 5 damage to everyone on the line, and he ends next to the target. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['tpadj']] }
   ];
   /* the phone game's Rules sheet (ui.js RULES) for the reworked bosses */
+
+
+  /* Tier 2 Boss Tier drops (Tier 3.5) on the v5 curve (proposed 2026-12-07, tools/v5drops.js; 1.00 = on the curve) */
+  patch('storm_rod', { t: 'Deal 2(+R) damage. Linger.', fx: { d: 2, r: 1, linger: true } });      // 1.10 (was 3: 1.90)
+  patch('thunder_gauntlet', { t: 'Deal [?](+R) damage. Linger.', fx: { dv: 1, r: 1, linger: true } });      // 1.08 (was [?]+1: 1.69)
+  patch('static_cloak', { t: 'Gain 1(+B) Armor this round. Linger.', fx: { ar: 1, b: 1, linger: true } });      // 0.84 (was 2(+B): 1.41)
+  patch('rolling_thunder', { t: 'Deal 2(+R) damage to every enemy adjacent to you. Linger.', fx: { d: 2, r: 1, aoe: 1, linger: true } });      // 1.24 on one enemy (was 2: 0.60)
+  patch('wind_bow', { t: 'Deal 3 damage, then move up to 1(+Y).', fx: { d: 3, mv: 1, y: 1 } });      // 1.21 (was 4: 1.94)
+  patch('feather_cloak', { t: "Gain 3(+B) Armor this round. The wind and pushes can't move you this round.", fx: { ar: 3, b: 1, noPush: true } });      // 1.22 (was 4(+B): 1.53)
+  patch('tailwind', { t: 'Move up to 3(+Y). Your next attack this round deals +2(+R) damage.', fx: { mv: 3, y: 1, nx: [2, 1, 0] } });      // 1.00 (was +3(+R): 1.47)
+  patch('ember_blade', { t: 'Deal 2(+2R) damage. If you moved this round, deal 2 more.', fx: { d: 2, r: 2, moved: [2, 0] } });      // 1.17 (was +3: 1.67)
+  patch('flare_wand', { t: 'Deal 2(+R) damage. If you moved this round, deal 2 more.', fx: { d: 2, r: 1, moved: [2, 0] } });      // 1.07 (was +3: 1.62)
+  patch('fireproof_cloak', { t: 'Gain 3(+B) Armor this round. You take no damage from marked hexes this round.', fx: { ar: 3, b: 1, fireproof: true } });      // 1.22 (was 4(+B))
+  patch('flame_burst', { t: 'Deal 3(+R) damage to every enemy within 2 of you.', fx: { d: 3, r: 1, aoe: 2 } });      // 0.79 on one enemy (was 3(+2R): 1.28)
+  patch('siege_hammer', { t: 'Deal [?] damage.', fx: { dv: 1 } });      // 1.20 (was [?](+2R): 1.62)
+  patch('boulder_sling', { t: 'Deal 4(+R) damage.', fx: { d: 4, r: 1 } });      // 1.12 (was 5(+R): 1.90)
+  patch('stone_buckler', { t: 'Gain 3(+B) Armor this round. Each ally adjacent to you gains 1 Armor this round.', fx: { ar: 3, b: 1, allyAr: 1 } });      // as Bulwark (was 4(+B), allies +2)
+  patch('shoulder_charge', { t: 'Move up to 2(+Y) to a hex adjacent to an ally. Your next attack this round deals +2(+R) damage.', fx: { mv: 2, y: 1, nx: [2, 1, 0] } });      // 1.00 (was +3: 1.21)
+  patch('boar_spear', { t: 'Deal 4(+R) damage.', fx: { d: 4, r: 1 } });      // 1.12 (was 4(+2R): 1.45)
+  patch('hunting_bow', { t: 'Deal 3(+2R) damage.', fx: { d: 3, r: 2 } });      // 0.93 (was 4(+R): 1.23)
+  patch('thick_hide', { t: 'Gain 2(+B) Armor this round, plus 1 for each enemy adjacent to you.', fx: { ar: 2, b: 1, arAdjEnemy: 1 } });      // about 1.2 (was 3(+B) +1 each)
+  patch('tusk_charge', { t: 'Move up to 3(+Y) in a straight line. Deal 1(+2R) damage to every enemy you pass or end next to.', fx: { mv: 3, y: 1, mvFirst: true, d: 1, r: 2, aoe: 1 } });      // 1.21 (was 2(+R): 1.38)
+  /* ---------- Tier 2 bosses: v5 Facing and Openings (draft 2026-12-07); Health and hits retuned for 4-die hands with the v5 bot ---------- */
+  function t2(id, o, cards) { var b = boss(id); b.facing = true; for (var k in o) b[k] = o[k]; b.cards.forEach(function (c) { var p = cards[c.n]; if (p) for (var k2 in p) c[k2] = p[k2]; }); }
+  t2('storm_herald', { hp: 60, ringHeal: 4, blurb: 'Delayed attack. Never moves, but turns to face the closest hero. Its storm strikes in rings and most cards Linger, so you face this ring and the last one. It heals 4 for each hero its rings hit. Thunderstorm leaves its rear open.' }, {
+    'Lightning Bolt': { faceRev: 'closest', t: 'Deal 10 damage to every character 3 or more hexes from the Storm Herald.', ops: [['ring', 10, 3, 9]] },
+    'Rolling Thunder': { faceRev: 'closest', t: 'Deal 16 damage to every character adjacent to the Storm Herald. Linger.', ops: [['ring', 16, 1, 1]] },
+    'Static Field': { faceRev: 'closest', t: 'Deal 9 damage to every character 2 or 3 hexes from the Storm Herald. Linger.', ops: [['ring', 9, 2, 3]] },
+    Thunderstorm: { faceRev: 'closest', opening: 2, t: 'Deal 9 damage to all characters. Linger. Opening 2: its rear takes +2 next round.', ops: [['ring', 9, 0, 9]] } });
+  t2('gale_roc', { hp: 78, blurb: 'Windy arena. Every attack hits much harder on heroes downwind of it, and they are Blown away: pushed 2 with the wind and 1 less Energy next round. After a Dive its rear is open.' }, {
+    'Gale Feathers': { faceRev: 'closest' }, Gust: { faceRev: 'closest' }, Tempest: { faceRev: 'closest' },
+    Dive: { opening: 2, t: 'Move up to 4 towards the target. Deal 3 damage, or 10 if the target is downwind. Opening 2: its rear takes +2 next round.' } });
+  t2('cinder_wyrm', { hp: 76, blurb: 'Damage areas. Never moves, but turns to face its target. Each card marks hexes with fire when it is revealed; step out before it resolves. A hero hit by marked hexes is Scorched: 1 fewer die next round. Inferno leaves its rear open.' }, {
+    'Flame Line': { md: 9, t: 'When revealed: mark a line of hexes from the Cinder Wyrm through the target to the arena edge. Deal 5 damage. Marked hexes deal 9 damage.', ops: [['dmg', 5, 'target'], ['marks']] },
+    'Ring of Fire': { md: 9, t: 'When revealed: mark every hex adjacent to the Cinder Wyrm. Deal 3 damage. Marked hexes deal 9 damage.', ops: [['dmg', 3, 'target'], ['marks']] },
+    Meteor: { md: 8, t: "When revealed: mark the target's hex and every hex adjacent to it. Deal 3 damage. Marked hexes deal 8 damage.", ops: [['dmg', 3, 'target'], ['marks']] },
+    Inferno: { md: 10, faceRev: 'closest', opening: 2, t: 'When revealed: mark every hex that is not adjacent to the Cinder Wyrm. Deal 5 damage. Marked hexes deal 10 damage. Opening 2: its rear takes +2 next round.', ops: [['dmg', 5, 'all'], ['marks']] } });
+  t2('siege_ogre', { hp: 54, blurb: 'Split damage. Does not move, but turns to face its target. Smash and Earthshaker are split between the target and everyone next to it, and a lone target takes double; Ground Pound hits everyone next to its target. Earthshaker leaves its rear open.' }, {
+    'Ground Pound': { t: 'Deal 9 damage to the target and every character adjacent to it.', ops: [['dmg', 9, 'tAdj']] },
+    Earthshaker: { opening: 2, t: 'Deal 14 split damage. Alone, the target takes 28. Opening 2: its rear takes +2 next round.' } });
+  t2('tusk_matriarch', { hp: 38, herd: 3, blurb: 'Summons. She starts with 3 boars and Call the Herd brings 3 more. While any boar lives she is Hardened (half damage from attacks). Boars have 5 Health, move 1 and deal 3 to the closest hero after her ability. Tusk Sweep only hits her front; after a Charge her rear is open.' }, {
+    Gore: { t: 'Move up to 2 toward the closest character. Deal 9 damage.', ops: [['move', 2, 'toward'], ['dmg', 9, 'target']] },
+    'Tusk Sweep': { t: 'Deal 8 damage to each adjacent character in her front. Her rear is safe.', ops: [['dmg', 8, 'adjFront']] },
+    Charge: { opening: 2, t: 'Move up to 4 towards the target. Deal 5 damage. Opening 2: her rear takes +2 next round.' } });
+
   S.v5rules = {
     slime: { sum: 'The first boss. It faces the hero it attacks.', pts: ["Slam hits the closest hero next to it for 6, but the Slime doesn't move. Step away and it misses.", 'Slither moves it up to 2 toward the closest hero and hits for 3.', 'Plop puts a crosshair on the furthest hero\'s hex. When it acts, the Slime leaps there: still on it, you take 6 and are pushed 1. Next to it, 2.', 'Acid Spray also hits everyone next to the target, so spread out.', 'Attacks from its rear (the green side) are where the Rogue shines.'] },
     red_knight: { sum: 'A charging knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Charge marks the line to the furthest hero: everyone on it takes 5 and he ends next to the target.', 'After Charge he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
@@ -196,4 +241,9 @@
   S.v5rules.orange_monk = { sum: 'A fast fighter with flurries of small hits.', pts: ['Flurry and Palm Strike move him up to 2. Armor takes something off every small hit.', 'Open Stance hits everyone next to him, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Attack from his rear.', 'Hundred Fists rushes the hero with the lowest Health: 1 damage five times.'] };
   S.v5rules.yellow_bandit = { sum: 'A slippery bandit who darts in and out.', pts: ['Lunge jumps up to 4 at the furthest hero.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 6. Afterwards his rear takes +2 next round.'] };
   S.v5rules.blue_golem = { sum: 'A slow stone golem with a shield.', pts: ['Stone Fist moves him 1 and hits the closest hero for 5.', 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', 'Grind sends 2 of the target\'s dice from their pool to the discard.', 'Avalanche hits everyone next to him for 5 and everyone else for 2.'] };
+  S.v5rules.storm_herald = { sum: 'A storm caller who never moves, but turns to face the closest hero.', pts: ['Each card hits a ring: next to it, 2 to 3 hexes away, or 3 and further.', "Most cards Linger: last round's ring strikes again. Find a ring that is safe from both.", 'It heals 4 for every hero its rings hit.', 'Thunderstorm leaves it Exposed: hit its rear for +2 next round.'] };
+  S.v5rules.gale_roc = { sum: 'A giant bird in a windy arena.', pts: ['The wind blows one way. Shaded hexes are downwind of the Roc.', 'Every attack hits much harder on heroes downwind.', 'Downwind heroes are Blown away: pushed 2 with the wind and 1 less Energy next round.', 'After a Dive it is Exposed: hit its rear for +2 next round.'] };
+  S.v5rules.cinder_wyrm = { sum: 'A fire wyrm who never moves, but turns to face its target.', pts: ['When a card is revealed, it marks hexes with fire. Step out before it acts.', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.', 'Inferno burns everything not next to it, then leaves it Exposed: get behind it.'] };
+  S.v5rules.siege_ogre = { sum: 'A huge ogre whose blows are shared. It never moves, but turns to face its target.', pts: ['Smash and Earthshaker are split damage: the target and everyone next to them share it. Alone, the target takes double.', 'Ground Pound hits the furthest hero and everyone next to them: spread out again.', 'Earthshaker leaves it Exposed: hit its rear for +2 next round.'] };
+  S.v5rules.tusk_matriarch = { sum: 'A boar queen who calls her herd.', pts: ['She starts with 3 boars. Call the Herd brings 3 more. While any boar lives, she takes half damage.', 'Boars have 5 Health. After her ability each moves 1 and hits the closest hero for 3.', 'Tusk Sweep only hits her front. After a Charge she is Exposed: hit her rear for +2.', 'Tap a boar on the board to aim at it.'] };
 })();
