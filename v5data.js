@@ -92,6 +92,31 @@
    'adamant_dagger', 'adamant_shiv', 'adamant_sword', 'adamant_shield', 'ironwood_bow', 'quick_shot_3', 'ironwood_staff', 'arcane_blast_3', 'runed_tome', 'healing_light_3', 'adamant_maul', 'bash_3',
    'feather_anklet', 'might_ring'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
 
+  /* Tier 0-1 Boss Tier drops retuned to the v5 curve (2026-12-06, tools/v5drops.js; proposed): each within about 0.15 of
+     a Tier 1.5 (Slime) or Tier 2.5 item for the three classes it suits best; defensive ones at 0.588 x the Tier's hit */
+  patch('gelatin_guard', { t: 'Gain 2(+B) Armor this round.', fx: { ar: 2, b: 1 } });
+  patch('goo_toss', { t: 'Deal 2(+2R) damage.', fx: { d: 2, r: 2 } });
+  patch('knights_greatsword', { t: 'Deal 5(+R) damage.', fx: { d: 5, r: 1 } });
+  patch('knights_plate', { t: 'Gain 3(+B) Armor this round. Equipped: +4 Health.', fx: { ar: 3, b: 1, eq: { hp: 4 } } });
+  patch('charge', { t: 'Move up to 3(+Y) in a straight line to a hex adjacent to an enemy. Deal 2(+R) damage to it.', fx: { mv: 3, y: 1, mvFirst: true, d: 2, r: 1, drg: [1, 1] } });
+  patch('sweep', { t: 'Deal 4(+R) damage to every enemy adjacent to you. Take 1 damage.', fx: { d: 4, r: 1, self: 1, aoe: 1 } });
+  patch('amethyst_staff', { t: 'Deal 2(+R) damage. Chain. If you have not moved this round, deal 1 more.', fx: { d: 2, r: 1, chain: true, still: 1 } });
+  patch('void_orb', { t: 'Store. Deal 2(+R) damage and gain 2(+B) Armor this round.', fx: { d: 2, r: 1, ar: 2, b: 1 } });
+  patch('beam', { t: 'Store. Deal 4(+2R) damage in a line towards the target. The first character or enemy in the line takes it, allies included.', fx: { d: 4, r: 2 } });
+  patch('blip', { t: 'Teleport to an empty hex up to 3 away. This does not count as moving.' });
+  patch('troll_club', { t: 'Deal 1 damage. If a [6] was used, deal 4(+R) instead.', fx: { d: 1, ifv: { v: 6, d: 4, r: 1 } } });
+  patch('troll_hide', { t: 'Gain 1(+B) Armor this round. If a [4] was used, gain 4(+B) instead.', fx: { ar: 1, b: 1, ifv: { v: 4, ar: 4 } } });
+  patch('regrowth', { t: 'Heal yourself or an ally within 1-3 for 2(+B). If a [4] was used, heal 3(+B) instead.', fx: { hl: 2, b: 1, hrg: 3, ifv: { v: 4, hl: 3 } } });
+  patch('monks_knuckles', { t: 'Deal 2(+2R) damage, then move 1(+Y). Chain.', fx: { d: 2, r: 2, mv: 1, y: 1, chain: true } });
+  patch('hand_wraps', { t: 'Move up to 2(+Y). Your next attack this round deals +2 damage. You take 1 extra damage from the boss ability this round.', fx: { mv: 2, y: 1, nx: [2, 0, 0], vuln: 1 } });
+  patch('hundred_fists', { t: 'Deal 1 damage 5 times.', fx: { d: 1, times: 5 } });
+  patch('hooked_dagger', { t: 'Deal [?](+2R) damage. If you moved this round, deal 1(+Y) more.', fx: { dv: 1, r: 2, moved: [1, 1] } });
+  patch('bandit_boots', { t: 'Move up to 3(+Y). Your next attack this round deals +1(+R) damage.', fx: { mv: 3, y: 1, nx: [1, 1, 0] } });
+  patch('hit_and_run', { t: 'Deal 2(+2R) damage, then move up to 1(+Y).', fx: { d: 2, r: 2, mv: 1, y: 1 } });
+  patch('ambush', { t: 'Teleport to an empty hex adjacent to an enemy within 4. Your next attack this round deals +2 damage.', fx: { sp: 'teleport', tp: 4, nx: [2, 0, 0], adjBoss: true } });
+  patch('golem_core', { t: 'Gain 1(+B) Armor this round. If you have 4 or more dice in your discard, gain 2 more.', fx: { ar: 1, b: 1, arDiscard: [4, 2] } });
+  patch('bulwark', { t: 'Gain 3(+B) Armor this round. Each ally adjacent to you gains 1 Armor this round.', fx: { ar: 3, b: 1, allyAr: 1 } });
+
   /* Consumables (decided 2026-12-06): the Tonics are cut; potions (Apothecary), Remedies and Curios stay */
   Object.keys(A).forEach(function (id) { if (A[id].fam === 'Tonic') A[id].v4only = true; });
   /* Gold cards (decided 2026-12-06): every random drop that isn't one of the boss's own drops is a Gold card worth that

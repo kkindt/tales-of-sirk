@@ -25,7 +25,8 @@ var TOOK_HIT = 0.6;      // Barbarian: chance he took damage last round (two pla
 var ALLY_ADJ = 0.5;      // Warrior: chance an ally is adjacent when he gains Armor
 var CHARS_NEAR = 2;      // Bracing Roar: characters within 2 (the boss + one ally)
 var BOSS_MOVED = process.env.BM ? +process.env.BM : 0.5;   // chance a round starts with the boss out of reach: a melee attack (Range 1) needs 1 hex of movement first
-var DIE_VALUE = process.env.DV ? +process.env.DV : null;    // value of one extra die to an average kit for a round (measured: dieValue)
+var DIE_VALUE = process.env.DV ? +process.env.DV : null;
+var ARMIX = 0.6;         // drops: a point of Armor on an attack is worth this much score (a boss hit lands most rounds; about 60% of it counts)    // value of one extra die to an average kit for a round (measured: dieValue)
 
 function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function Pool(rand) { this.rand = rand; this.pool = 'RRRRRYYYYYBBBBB'.split(''); this.discard = []; }
@@ -64,6 +65,12 @@ var COST = {
   diff5: function (h, f) { return subsets(f, 2).filter(function (s) { return Math.abs(h[s[0]].v - h[s[1]].v) === 5; }); },
   evenpair: function (h, f) { return subsets(f, 2).filter(function (s) { return !(h[s[0]].v % 2) && !(h[s[1]].v % 2); }); }
 };
+/* sums for Store and Countdown costs (drops; 2026-12-06): 'sum2_N' two dice that sum to N or more (Store: park one, pay with the other);
+   'cd_N' one or two dice that sum to N or more (a Countdown filled in one turn) */
+[6, 7, 8, 9, 10, 11, 12].forEach(function (N) {
+  COST['sum2_' + N] = function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v + h[s[1]].v >= N; }); };
+  COST['cd_' + N] = function (h, f) { return subsets(f, 1).concat(subsets(f, 2)).filter(function (s) { return s.reduce(function (t, i) { return t + h[i].v; }, 0) >= N; }); };
+});
 
 /* ---------- actions (v5 data, Tier 1 starting kits; numbers are the ones under test) ----------
    d flat damage · dv + the cost die's value · perDie per cost die · perDiff per point between the two dice · r red bonus
@@ -164,10 +171,15 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         var hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
         var step = (a.mv || 0) + (Y && !a.flat ? (a.y || 0) : 0);
         if (step && a.mvFirst) { mv += step; moved = true; }
+        if (a.ifv && dice[0].v === a.ifv.v) { var a0 = a; a = {}; for (var kk in a0) a[kk] = a0[kk]; for (var kv in a0.ifv) a[kv] = a0.ifv[kv]; }      // 'if a [N] was used'
         var isAtk = a.d != null || a.dv || a.perDie || a.perDiff;
         if (isAtk && !a.ranged && !a.flatOk && mv < need) return;      // melee: the boss moved, step in first
         if (isAtk) {
           var per = (a.d || 0) + (a.dv ? dice[0].v : 0) + (a.perDie ? a.perDie * dice.length : 0) + (a.perDiff ? a.perDiff * Math.abs(dice[0].v - dice[1].v) : 0) + (R && !a.flat ? (a.r || 0) : 0);
+          if (a.still && !moved) per += a.still;
+          if (a.movedB && moved) per += a.movedB + (Y ? (a.movedY || 0) : 0);
+          if (a.grow && a.chain && st.chainN) per += a.grow * st.chainN;
+          per *= (a.times || 1);
           if (!a.flat) {
             per += nx; nx = 0;
             if (a.ranged) { per += nxr; nxr = 0; if (P.perHex && !(P.hexOnce && st.hexUsed)) { per += P.perHex * Math.max(0, Math.min(a.ranged, DIST + (away ? 1 : 0)) - (P.hexFrom || 2)); hexUsed = true; } }
@@ -176,6 +188,8 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
           }
           dmg += per;
         }
+        if (a.selfDmg) dmg -= a.selfDmg * SELF_HP;      // damage you take: half a point each
+        if (a.arMix) dmg += ARMIX * (a.arMix + (dice.some(function (x) { return x.c === 'B'; }) ? (a.b || 0) : 0));      // the Armor part of an attack
         if (a.nx) nx += a.nx + (R ? (a.nxR || 0) : 0);
         if (a.nxRanged) nxr += a.nxRanged;
         if (a.away) away = true;
@@ -183,7 +197,7 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         var used2 = used; s.forEach(function (i) { used2 |= 1 << i; });
         var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
         var uses = st.uses.slice(); uses.push(id);
-        rec(h2, used2, en - e, { free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, uses: uses, drawn: drawn });
+        rec(h2, used2, en - e, { free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn });
       });
     });
   }
@@ -237,11 +251,12 @@ function guardRun(id, opts) {
     if (k % 5 === 0) pool = new Pool(rand);
     var hand = pool.draw(HAND), free = hand.map(function (x, i) { return i; }), bestV = 0;
     COST[a.c](hand, free).forEach(function (s) {
-      var Bl = s.some(function (i) { return hand[i].c === 'B'; }), v = 0;
+      var Bl = s.some(function (i) { return hand[i].c === 'B'; }), v = 0, a0 = a;
+      if (a0.ifv && hand[s[0]].v === a0.ifv.v) { a = {}; for (var k1 in a0) a[k1] = a0[k1]; for (var k2 in a0.ifv) a[k2] = a0.ifv[k2]; }
       if (a.ar) v = Math.min(hit, a.ar + (Bl ? a.b || 0 : 0));
       if (a.arPer) v = Math.min(hit, a.arPer * CHARS_NEAR + (Bl ? a.b || 0 : 0));
       if (a.hl) v = Math.min(hit, a.hl + (Bl ? a.b || 0 : 0)) + (a.hlAlly ? Math.min(hit, a.hlAlly + (Bl ? a.b || 0 : 0)) : 0);
-      bestV = Math.max(bestV, v);
+      bestV = Math.max(bestV, v); a = a0;
     });
     tot += bestV; pool.discard = pool.discard.concat(hand.map(function (x) { return x.c; }));
   }
