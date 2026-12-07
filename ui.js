@@ -522,7 +522,7 @@ var GEAR = {      // what each region is balanced for (rulebook 9.1)
 };
 var PLACES = [      // the Town Hub map: each place opens its own menu
   ['General Store', 'GS', '#8a6a3a', 'Trade in actions for a random action of a chosen Tier.'],
-  (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring: +1 bonus when it is paid with the color you choose. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
+  (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring with a pip: its color bonus grows by 1, on the same part the bonus already adds to (damage, Armor, healing or movement), when it is paid with the color you choose. A bonus counts once per action, however many dice of that color pay for it. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
   ["Mage's Guild", 'MG', '#3949ab', '+1 Intellect for good: one more die each round.'],
   (window.SIRK && window.SIRK.v5) ? null : ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
   ["Brawler's Pit", 'BP', '#7a3a2a', '+10 Health for good.'],

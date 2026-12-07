@@ -718,7 +718,8 @@ function runFx(ci, aid, v, col, die) {
   if (fx.nxRng) { c.nextR = (c.nextR || 0) + fx.nxRng; log('', '  Next ranged attack this round: +' + c.nextR + '.'); }
   if (fx.sp === 'roar') {      // Bracing Roar: 2 Armor per character within 2, the boss included (up to 4), +1 blue
     var near = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length;      // the Warrior, the boss and each ally within 2
-    var ra = Math.min(fx.arCap || 99, fx.arPer * near) + (isB ? (fx.b || 0) : 0) + (pipTo === 'ar' ? 1 : 0);
+    near = Math.min(fx.nCap || 99, near);      // counts up to 4 characters, so up to 8(+B)
+    var ra = fx.arPer * near + (isB ? (fx.b || 0) : 0) + (pipTo === 'ar' ? 1 : 0);
     c.armor += ra; log('', '  Bracing Roar: ' + near + ' within 2, ' + c.name + ' gains ' + ra + ' Armor this round.'); warriorShare(ci, ra);
     if (isB) c.bcols.B = 1;
   }
@@ -1861,7 +1862,7 @@ function botValue(ci, aid, dice, reckless, base) {
   if (V5) {
     if (dice.length > 1) dice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });
     var pc5 = C && C.party ? C.party[c.pi] : null, pc5c = pipOf(pc5, aid), pip5 = pc5c && dice.some(function (d) { return d.c === pc5c || d.c === 'W'; }) ? 1 : 0;
-    if (fx.sp === 'roar') { var nr = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length; fx.ar = Math.min(fx.arCap, fx.arPer * nr) + pip5; }
+    if (fx.sp === 'roar') { var nr = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length; fx.ar = fx.arPer * Math.min(fx.nCap || 99, nr) + pip5; }
     if (fx.sp === 'twinprayer') { var ally3 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 3 && o.max - o.hp >= 2; }); fx.hl = fx.hlSelf + pip5 + (ally3 ? fx.hlAlly + (isB ? fx.b : 0) : 0); }
     if (fx.ar && fx.sp !== 'roar' && pip5) fx.ar += 1; if (fx.hl && fx.sp !== 'twinprayer' && pip5) fx.hl += 1;
     if (fx.mvFirst && fx.drg && dist(c.pos, t ? t.pos : F.boss.pos) - (fx.mv || 0) > fx.drg[1]) { delete fx.d; delete fx.dv; }      // a move-then-hit that can't reach: no hit

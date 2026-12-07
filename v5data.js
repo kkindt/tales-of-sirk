@@ -47,7 +47,7 @@
 
   /* ---------- Tier 1 combo pieces ---------- */
   act('twin_fangs',   { n: 'Twin Fangs', type: 'Skill', cls: 'Rogue', tier: 1, c: 'doubles', t: 'Move up to 2, then deal 1(+R) damage to an enemy next to you.', fx: { mv: 2, mvFirst: true, d: 1, r: 1, drg: [1, 1] } });
-  act('bracing_roar', { n: 'Bracing Roar', type: 'Skill', cls: 'Warrior', tier: 1, c: 'pair7', t: 'Gain 2 Armor this round for each character within 2, you and the boss included (up to 4), +1 with a blue die.', fx: { sp: 'roar', arPer: 2, arCap: 4, b: 1 } });
+  act('bracing_roar', { n: 'Bracing Roar', type: 'Skill', cls: 'Warrior', tier: 1, c: 'pair7', t: 'Gain 2(+B) Armor this round for each character within 2, you and the boss included (up to 4 characters).', fx: { sp: 'roar', arPer: 2, nCap: 4, b: 1 } });
   act('disengage',    { n: 'Disengage', type: 'Skill', cls: 'Archer', tier: 1, c: 'even', t: 'Move up to 3, ending further from the boss. Your next ranged attack this round deals +2 damage.', fx: { mv: 3, nxRng: 2 } });
   act('prism_shard',  { n: 'Prism Shard', type: 'Skill', cls: 'Mage', tier: 1, c: 'straight2', rg: [2, 4], t: 'Deal 3(+R) damage, then draw and roll 1 die.', fx: { d: 3, r: 1, sp: 'draw1' } });
   act('twin_prayer',  { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', tier: 1, c: 'evenpair', t: 'Heal yourself for 2(+B) and an ally within 1-3 for 1(+B).', fx: { sp: 'twinprayer', hlSelf: 2, hlAlly: 1, b: 1 } });
