@@ -164,7 +164,7 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
     var free = []; for (var i = 0; i < h.length; i++) if (!(used >> i & 1)) free.push(i);
     if (!free.length) return;
     acts.forEach(function (pair) {
-      var id = pair[0], a = pair[1], e = st.free ? 0 : (a.e || 1); if (e > en) return;
+      var id = pair[0], a = pair[1], e = st.free || (a.repFree && st.rep && st.rep[id]) ? 0 : (a.e || 1); if (e > en) return;
       COST[a.c](h, free).forEach(function (s) {
         var dice = s.map(function (i) { return h[i]; }), R = dice.some(function (x) { return x.c === 'R'; }), Y = dice.some(function (x) { return x.c === 'Y'; });
         if (a.chain && st.chain != null && dice[0].v !== (a.chainUp ? st.chain + 1 : st.chain)) return;
@@ -194,10 +194,11 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         if (a.nxRanged) nxr += a.nxRanged;
         if (a.away) away = true;
         if (step && !a.mvFirst) { mv += step; moved = true; }
-        var used2 = used; s.forEach(function (i) { used2 |= 1 << i; });
+        var used2 = used; s.forEach(function (i, j) { if (!(a.refund && j === 0)) used2 |= 1 << i; });      // refund: one die goes back to your hand
+        var rep = st.rep; if (a.repFree) { rep = {}; for (var rk in st.rep || {}) rep[rk] = 1; rep[id] = 1; }
         var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
         var uses = st.uses.slice(); uses.push(id);
-        rec(h2, used2, en - e, { free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn });
+        rec(h2, used2, en - e, { free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn, rep: rep });
       });
     });
   }

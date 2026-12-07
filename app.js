@@ -475,7 +475,7 @@ function canUse(ci, aid) {
   if (COMBO_N[a.c] ? (a.c === 'straight3' ? dice.length < 3 : dice.length !== COMBO_N[a.c]) : dice.length !== 1) return COMBO_N[a.c] ? 'Select ' + (a.c === 'straight3' ? '3 or more' : COMBO_N[a.c]) + ' dice for ' + costTxt(a) + '.' : 'Select one die to pay the cost.';
   if (c.noYellow && dice.some(function (d) { return d.c === 'Y'; })) return 'No yellow dice this round (Rock Throw).';
   if (!costOk(a, dice, c, aid)) return 'That die does not meet ' + costTxt(a) + '.';
-  if (c.energy < e && !(c.free && a.type !== 'Cons') && !(c.zeroE && a.type !== 'Cons') && !(dice[0] && dice[0].freeE)) return 'Not enough Energy.';
+  if (c.energy < e && !(c.free && a.type !== 'Cons') && !(c.zeroE && a.type !== 'Cons') && !(dice[0] && dice[0].freeE) && !(a.fx.repFree && c.once['rf_' + aid])) return 'Not enough Energy.';
   if (V5 && e === 0 && !a.fx.passive && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
   if (a.fx.once && c.once[aid]) return 'Once per round.';
   if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
@@ -490,6 +490,7 @@ function useAction(ci, aid) {
   var c = F.chars[ci], a = A[aid], dice = selDice(c), d0 = dice[0];
   var free = c.free && a.type !== 'Cons'; if (free) c.free = false;
   var freeE = !free && d0.freeE; if (freeE) log('', '  Steadier Aim: this die spends no Energy.');
+  var repFree = !free && !freeE && a.fx.repFree && c.once['rf_' + aid]; if (repFree) { freeE = true; log('', '  ' + a.n + ': later uses this round cost 0 Energy.'); }
   if (!free && !freeE && c.zeroE && a.type !== 'Cons' && (a.e == null ? 1 : a.e) > 0) { freeE = true; c.zeroE = false; log('', '  Shadow Dance: this action costs 0 Energy.'); }
   if (V5 && a.e === 0 && !a.fx.passive) c.once['e0_' + aid] = true;
   var refund = !free && !freeE && ((a.fx.refund1 && d0.v === 1) || (a.fx.refundB && (d0.c === 'B' || d0.c === 'W')));      // Capstones: a [1] (Tide Leviathan) or a blue die (Stonehide Behemoth) refunds the Energy
@@ -498,9 +499,11 @@ function useAction(ci, aid) {
   log('', c.name + ' uses ' + a.n + ' with ' + dice.map(dieTxt).join(' + ') + (free ? ' (Blank Scroll: no Energy, the die stays)' : '') + '.');
   if (free) { /* the die stays in hand */ }
   else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); c.lingers.push({ aid: aid, v: d0.v, c: d0.c }); F.sel.dice = []; }
+  else if (a.fx.back1 && dice.length > 1) { spend(c, dice.slice(1)); F.sel.dice = []; log('', '  ' + dieTxt(d0) + ' goes back to ' + c.name + "'s hand."); }      // v5 Hundred Fists: one of the dice returns
   else if (!a.fx.keep) { spend(c, dice); F.sel.dice = []; }
   c.rep = !!(a.fx.chain && c.chain[aid] != null);      // Prayer Beads: this use repeats a Chain
   if (a.fx.chain) c.chain[aid] = d0.v;
+  if (a.fx.repFree) c.once['rf_' + aid] = true;
   if (a.fx.once) c.once[aid] = true;
   if (a.fx.perRound) c.once[aid] = (c.once[aid] || 0) + 1;
   if (a.fx.fightOnce) { c.fonce = c.fonce || {}; c.fonce[aid] = true; }

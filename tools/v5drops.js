@@ -19,7 +19,7 @@ var D = {      // the v4.7 drops in bench terms (Tier 1.5: Giant Slime; Tier 2.5
   rock_toss: { t: 2.5, n: 'Rock Toss', c: 'any', d: 1, ranged: 4 },
   monks_knuckles: { t: 2.5, n: "Monk's Knuckles", c: 'any', d: 2, r: 1, mv: 1, y: 1, chain: true },
   flurry: { t: 2.5, n: 'Flurry', c: 'any', d: 3, r: 1, chain: true, grow: 1 },
-  hundred_fists: { t: 2.5, n: 'Hundred Fists', c: 'doubles', d: 2, times: 4, selfDmg: 1 },
+  hundred_fists: { t: 2.5, n: 'Hundred Fists', c: 'doubles', d: 2, r: 1, refund: 1, repFree: true },      // v5 (user, 2026-12-07)
   hooked_dagger: { t: 2.5, n: 'Hooked Dagger', c: 'lte3', dv: 1, d: 1, r: 2, movedB: 1, movedY: 1 },
   hit_and_run: { t: 2.5, n: 'Hit and Run', c: 'odd', d: 3, r: 1, mv: 1, y: 1 },
   hand_wraps: { t: 2.5, n: 'Hand Wraps', c: 'any', mv: 2, y: 1, nx: 3, nxR: 1, selfDmg: 1 },

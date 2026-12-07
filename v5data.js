@@ -109,7 +109,7 @@
   patch('regrowth', { t: 'Heal yourself or an ally within 1-3 for 2(+B). If a [4] was used, heal 3(+B) instead.', fx: { hl: 2, b: 1, hrg: 3, ifv: { v: 4, hl: 3 } } });
   patch('monks_knuckles', { t: 'Deal 2(+2R) damage, then move 1(+Y). Chain.', fx: { d: 2, r: 2, mv: 1, y: 1, chain: true } });
   patch('hand_wraps', { t: 'Move up to 2(+Y). Your next attack this round deals +2 damage. You take 1 extra damage from the boss ability this round.', fx: { mv: 2, y: 1, nx: [2, 0, 0], vuln: 1 } });
-  patch('hundred_fists', { t: 'Deal 1 damage 5 times.', fx: { d: 1, times: 5 } });
+  patch('hundred_fists', { t: 'Deal 2(+2R) damage. One of the two dice goes back to your hand, and later uses of this action cost 0 Energy this round.', fx: { d: 2, r: 2, back1: true, repFree: true } });      // user 2026-12-07; 2(+2R) lands on the curve (2(+R) measured 0.54)
   patch('hooked_dagger', { t: 'Deal [?](+2R) damage. If you moved this round, deal 1(+Y) more.', fx: { dv: 1, r: 2, moved: [1, 1] } });
   patch('bandit_boots', { t: 'Move up to 3(+Y). Your next attack this round deals +1(+R) damage.', fx: { mv: 3, y: 1, nx: [1, 1, 0] } });
   patch('hit_and_run', { t: 'Deal 2(+2R) damage, then move up to 1(+Y).', fx: { d: 2, r: 2, mv: 1, y: 1 } });
