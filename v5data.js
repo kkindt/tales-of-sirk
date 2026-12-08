@@ -287,10 +287,10 @@
   S.v5rules.orange_monk = { sum: 'A fast fighter. His front and his stances are deadly.', pts: ["Flurry moves him up to 2 and hits the closest hero twice for 5, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 20. Stand behind him.', 'Open Stance hits everyone next to him for 17, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 2 damage 5 times.'] };
   S.v5rules.yellow_bandit = { sum: 'A slippery bandit who darts in and out.', pts: ['Lunge marks a line toward the furthest hero: 22 to everyone on it as he dashes down it.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 22. Afterwards his rear takes +2.'] };
   S.v5rules.blue_golem = { sum: 'A slow stone golem with a shield.', pts: ["Stone Fist marks the closest hero's hex and every hex next to it: 21 there. Step out.", 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', "Grind hits for 7 and sends 2 of the target's dice from their pool to the discard.", 'Avalanche hits everyone next to him for 22 and everyone else for 1. Back off.'] };
-  S.v5rules.storm_herald.pts[2] = 'Its rings are deadly (18-30) but Thunderstorm, which hits everyone, is small (6). It heals 4 for every hero its rings hit.';
-  S.v5rules.gale_roc.pts[1] = 'Every attack is small upwind but deadly downwind (20-29).';
-  S.v5rules.cinder_wyrm.pts[0] = 'When a card is revealed, it marks hexes with fire (18-21 damage). Step out before it acts.';
-  S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 20. After a Charge she is Exposed: hit her rear for +2.';
+  S.v5rules.storm_herald.pts[2] = 'Its rings hit hard (16-18) but Thunderstorm, which hits everyone, is small (6). It heals 4 for every hero its rings hit.';
+  S.v5rules.gale_roc.pts[1] = 'Every attack is small upwind but hits hard downwind (16-18).';
+  S.v5rules.cinder_wyrm.pts[0] = 'When a card is revealed, it marks hexes with fire (16-18 damage). Step out before it acts.';
+  S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 17. After a Charge she is Exposed: hit her rear for +2.';
   /* ---------- Tier 1 pass 3 (user 2026-12-08): too brutal. A hero should drop after about three mistakes, not one:
      two dodgeable hits plus one hit you can't dodge is about 20 (a hero's Health). Dodgeable hits about 8, the rest about 4. ---------- */
   t2('red_knight', {}, {
@@ -321,12 +321,45 @@
     'Stone Fist': { md: 8, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 8 damage. He does not move." },
     Grind: { t: 'Deal 4 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 4, 'target'], ['grind']] },
     Avalanche: { t: 'Deal 9 damage to characters next to him and 1 to everyone else.', ops: [['dmg', 9, 'adjB'], ['dmg', 1, 'others']] } });
-  S.v5rules.red_knight.pts = ['Slice moves him up to 2 toward the closest hero and hits for 4.', 'Thrust and Charge mark a line on reveal: step off it or take 8-9. Thrust stays put; Charge rushes him down the line. After Charge his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 8. Stand behind him.'];
-  S.v5rules.purple_mage.pts = ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 8.', "Burst marks the closest hero's hex and every hex next to it: 7 there. Spread out and step off.", 'Blip teleports him next to the furthest hero (2 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 5.'];
-  S.v5rules.green_troll.pts = ["Rock Throw marks the furthest hero's hex and the hexes around it: 7 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 5.', 'Stink hits everyone next to him for 3 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'];
-  S.v5rules.orange_monk.pts = ["Flurry moves him up to 2 and hits the closest hero twice for 2, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 8. Stand behind him.', 'Open Stance hits everyone next to him for 7, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 1 damage 5 times.'];
-  S.v5rules.yellow_bandit.pts = ['Lunge marks a line toward the furthest hero: 8 to everyone on it as he dashes down it.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 9. Afterwards his rear takes +2.'];
-  S.v5rules.blue_golem.pts = ["Stone Fist marks the closest hero's hex and every hex next to it: 8 there. Step out.", 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', "Grind hits for 4 and sends 2 of the target's dice from their pool to the discard.", 'Avalanche hits everyone next to him for 9 and everyone else for 1. Back off.'];
+  S.v5rules.red_knight.pts = ['Slice moves him up to 2 toward the closest hero and hits for 4.', 'Thrust and Charge mark a line on reveal: step off it or take 11-12. Thrust stays put; Charge rushes him down the line. After Charge his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 11. Stand behind him.'];
+  S.v5rules.purple_mage.pts = ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 11.', "Burst marks the closest hero's hex and every hex next to it: 10 there. Spread out and step off.", 'Blip teleports him next to the furthest hero (2 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 5.'];
+  S.v5rules.green_troll.pts = ["Rock Throw marks the furthest hero's hex and the hexes around it: 10 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 5.', 'Stink hits everyone next to him for 3 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'];
+  S.v5rules.orange_monk.pts = ["Flurry moves him up to 2 and hits the closest hero twice for 2, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 11. Stand behind him.', 'Open Stance hits everyone next to him for 10, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 1 damage 5 times.'];
+  S.v5rules.yellow_bandit.pts = ['Lunge marks a line toward the furthest hero: 11 to everyone on it as he dashes down it.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 12. Afterwards his rear takes +2.'];
+  S.v5rules.blue_golem.pts = ["Stone Fist marks the closest hero's hex and every hex next to it: 11 there. Step out.", 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', "Grind hits for 4 and sends 2 of the target's dice from their pool to the discard.", 'Avalanche hits everyone next to him for 12 and everyone else for 1. Back off.'];
+  /* ---------- Mistakes ladder (user 2026-12-08): Tier 1 two dodgeable hits drop a hero (about 11 each); Tier 2 one dodgeable hit
+     almost drops a hero (16-18 of 20 Health); Tier 3 one drops a hero unless Health was boosted; Tier 4+ one drops any hero without
+     a lot of Armor and support. Hits you can't dodge stay about 4-5. ---------- */
+  function setHit(id, card, n, val, txtFrom, txtTo) { var b = boss(id), c = b.cards.filter(function (x) { return x.n === card; })[0]; if (val.md != null) c.md = val.md; if (val.ops) c.ops = val.ops; if (txtFrom) c.t = c.t.replace(txtFrom, txtTo); }
+  setHit('red_knight', 'Thrust', 0, { md: 11 }, '8 damage', '11 damage');
+  setHit('red_knight', 'Sweep', 0, { ops: [['dmg', 11, 'adjFront']] }, '8 damage', '11 damage');
+  setHit('red_knight', 'Charge', 0, { md: 12 }, '9 damage', '12 damage');
+  setHit('purple_mage', 'Beam', 0, { ops: [['markfirst', 11]] }, '8 damage', '11 damage');
+  setHit('purple_mage', 'Burst', 0, { md: 10 }, 'take 7', 'take 10');
+  setHit('green_troll', 'Rock Throw', 0, { md: 10 }, 'take 7', 'take 10');
+  setHit('orange_monk', 'Palm Strike', 0, { ops: [['dmg', 11, 'adjFront']] }, '8 damage', '11 damage');
+  setHit('orange_monk', 'Open Stance', 0, { ops: [['dmg', 10, 'adjB'], ['bstatus', 'open']] }, '7 damage', '10 damage');
+  setHit('yellow_bandit', 'Lunge', 0, { md: 11 }, '8 damage', '11 damage');
+  setHit('yellow_bandit', 'Ambush', 0, { ops: [['leap', 12, 2]] }, 'takes 9', 'takes 12');
+  setHit('blue_golem', 'Stone Fist', 0, { md: 11 }, 'take 8', 'take 11');
+  setHit('blue_golem', 'Avalanche', 0, { ops: [['dmg', 12, 'adjB'], ['dmg', 1, 'others']] }, '9 damage', '12 damage');
+  setHit('storm_herald', 'Lightning Bolt', 0, { ops: [['ring', 17, 3, 9]] }, '20 damage', '17 damage');
+  setHit('storm_herald', 'Rolling Thunder', 0, { ops: [['ring', 18, 1, 1]] }, '30 damage', '18 damage');
+  setHit('storm_herald', 'Static Field', 0, { ops: [['ring', 16, 2, 3]] }, '18 damage', '16 damage');
+  setHit('gale_roc', 'Gale Feathers', 0, { ops: [['wind', 2, 16]] }, 'or 23', 'or 16');
+  setHit('gale_roc', 'Gust', 0, { ops: [['wind', 2, 17], ['blow']] }, 'or 26', 'or 17');
+  setHit('gale_roc', 'Tempest', 0, { ops: [['wind', 3, 18], ['blow']] }, 'or 29', 'or 18');
+  setHit('gale_roc', 'Dive', 0, { ops: [['move', 4, 'toward'], ['dive', 5, 16]] }, 'or 20', 'or 16');
+  setHit('cinder_wyrm', 'Flame Line', 0, { md: 17 }, 'deal 20', 'deal 17');
+  setHit('cinder_wyrm', 'Ring of Fire', 0, { md: 17 }, 'deal 20', 'deal 17');
+  setHit('cinder_wyrm', 'Meteor', 0, { md: 16 }, 'deal 18', 'deal 16');
+  setHit('cinder_wyrm', 'Inferno', 0, { md: 18 }, 'deal 21', 'deal 18');
+  setHit('siege_ogre', 'Smash', 0, { ops: [['split', 9]] }, 'Deal 10 split damage. Alone, the target takes 20.', 'Deal 9 split damage. Alone, the target takes 18.');
+  setHit('siege_ogre', 'Ground Pound', 0, { ops: [['dmg', 12, 'tAdj']] });      // 16 took careful pairs to 58%: grouping for Smash, they both ate it
+  setHit('siege_ogre', 'Earthshaker', 0, { ops: [['split', 9]] }, 'Deal 14 split damage. Alone, the target takes 28.', 'Deal 9 split damage. Alone, the target takes 18.');
+  setHit('tusk_matriarch', 'Tusk Sweep', 0, { ops: [['dmg', 17, 'adjFront']] }, '20 damage', '17 damage');
+  setHit('tusk_matriarch', 'Gore', 0, { ops: [['move', 2, 'toward'], ['dmg', 6, 'target']] }, '9 damage', '6 damage');
+  S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 2;
   S.v5closed = function (b) { return !!b && b.tier > S.v5open; };
