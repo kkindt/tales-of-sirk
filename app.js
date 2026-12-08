@@ -1251,6 +1251,11 @@ function buildPlan(card, ti, extra) {
     else if (kind === 'grind' && ti != null && inRg()) steps.push({ k: 'grind', ci: ti, text: F.chars[ti].name + ' moves 2 dice from pool to discard.' });
     else if (kind === 'note') steps.push({ k: 'note', text: op[1] });
     else if (kind === 'ring') al.forEach(function (x) { var d = dist(pos[x], bp); if (d >= op[2] && d <= op[3]) hit(x, op[1], 1, 'ring'); });
+    else if (kind === 'quake' && ti != null) {      // v5 Earthshaker: hits the target and spreads through every hero touching it; each takes the hit once, plus once more for each hit hero next to them
+      var grp = [ti], qi = 0;
+      while (qi < grp.length) { var gq = grp[qi++]; al.forEach(function (x) { if (grp.indexOf(x) < 0 && !fallen[x] && dist(pos[x], pos[gq]) === 1) grp.push(x); }); }
+      grp.forEach(function (x) { var nq = 1 + grp.filter(function (y) { return y !== x && dist(pos[y], pos[x]) === 1; }).length; hit(x, op[1], nq); });
+    }
     else if (kind === 'split' && ti != null) {
       if (!inRg()) { steps.push({ k: 'note', text: F.chars[ti].name + ' is out of Range: no damage.' }); return; }
       var spl = sb(op[1]), near = al.filter(function (x) { return x !== ti && dist(pos[x], pos[ti]) === 1 && !F.chars[x].dodge; });      // a dodging character doesn't share a split

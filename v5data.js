@@ -359,6 +359,10 @@
   setHit('siege_ogre', 'Earthshaker', 0, { ops: [['split', 9]] }, 'Deal 14 split damage. Alone, the target takes 28.', 'Deal 9 split damage. Alone, the target takes 18.');
   setHit('tusk_matriarch', 'Tusk Sweep', 0, { ops: [['dmg', 17, 'adjFront']] }, '20 damage', '17 damage');
   setHit('tusk_matriarch', 'Gore', 0, { ops: [['move', 2, 'toward'], ['dmg', 6, 'target']] }, '9 damage', '6 damage');
+  setHit('siege_ogre', 'Earthshaker', 0, { ops: [['quake', 8]] });      // user 2026-12-08: spread, not split
+  boss('siege_ogre').cards.filter(function (c) { return c.n === 'Earthshaker'; })[0].t = 'Deal 8 damage to the target. The quake spreads through every character touching it: each takes 8, plus 8 more for each other hit character next to them. Spread out! Opening 2: its rear takes +2 next round.';
+  boss('siege_ogre').blurb = 'Split and spread. Does not move, but turns to face its target. Smash is split between the target and everyone next to it (a lone target takes double), so group up; Earthshaker spreads through every hero touching its target and hits harder for each neighbor, so spread out. Earthshaker leaves its rear open.';
+  S.v5rules.siege_ogre = { sum: 'A huge ogre. It never moves, but turns to face its target.', pts: ['Smash is split: the target and everyone next to them share it. Alone, the target takes 18. Group up.', 'Earthshaker spreads through every hero touching its target: 8 each, plus 8 per hit neighbor. Spread out!', 'Ground Pound hits the furthest hero and everyone next to them for 12.', 'Earthshaker leaves it Exposed: hit its rear for +2 next round.'] };
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 2;
