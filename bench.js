@@ -192,7 +192,7 @@ function guardOf(id) {
   return function (d, discard) {
     if (a.c === 'doubles' || isCd(a) || !costOk(a, d.v)) return 0;
     var fx = fxOf(a, d.v), B = d.c === 'B', g = 0;
-    if (fx.ar) { g = fx.ar + (B ? (fx.b || 0) : 0); if (fx.arDiscard && discard >= fx.arDiscard[0]) g += fx.arDiscard[1]; if (fx.arPerDiscard) g += Math.min(fx.arPerDiscard[1], fx.arPerDiscard[0] * discard); }
+    if (fx.ar) { g = fx.ar + (B ? (fx.b || 0) : 0); if (fx.arDiscard && discard >= fx.arDiscard[0]) g += fx.arDiscard[1]; if (fx.arPerDiscard) g += Math.min(fx.arPerDiscard[1], Math.floor(fx.arPerDiscard[0] * discard)); }
     if (fx.aar) g = fx.aar + (B ? (fx.b || 0) : 0);
     if (fx.hl) g = Math.max(g, fx.hl + (fx.hlv ? d.v : 0) + (B ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, discard) : 0));
     return g;
@@ -238,7 +238,7 @@ function partsOf(id) {
   return function (d, discard) {
     if (a.c === 'doubles' || isCd(a) || !costOk(a, d.v)) return { ar: 0, hl: 0 };
     var fx = fxOf(a, d.v), Bl = d.c === 'B', ar = 0, hl = 0;
-    if (fx.ar) { ar = fx.ar + (Bl ? (fx.b || 0) : 0); if (fx.arDiscard && discard >= fx.arDiscard[0]) ar += fx.arDiscard[1]; if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], fx.arPerDiscard[0] * discard); }
+    if (fx.ar) { ar = fx.ar + (Bl ? (fx.b || 0) : 0); if (fx.arDiscard && discard >= fx.arDiscard[0]) ar += fx.arDiscard[1]; if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], Math.floor(fx.arPerDiscard[0] * discard)); }
     if (fx.aar) ar = fx.aar + (Bl ? (fx.b || 0) : 0);
     if (fx.hl) hl = fx.hl + (fx.hlv ? d.v : 0) + (Bl ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, discard) : 0);      // Die discard: heal per die in the discard
     return { ar: ar, hl: hl };

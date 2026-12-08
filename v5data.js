@@ -364,7 +364,7 @@
   boss('siege_ogre').blurb = 'Split and spread. Does not move, but turns to face its target. Smash is split between the target and everyone next to it (a lone target takes double), so group up; Earthshaker spreads through every hero touching its target and hits harder for each neighbor, so spread out. Earthshaker leaves its rear open.';
   S.v5rules.siege_ogre = { sum: 'A huge ogre. It never moves, but turns to face its target.', pts: ['Smash is split: the target and everyone next to them share it. Alone, the target takes 18. Group up.', 'Earthshaker spreads through every hero touching its target: 8 each, plus 8 per hit neighbor. Spread out!', 'Ground Pound hits the furthest hero and everyone next to them for 12.', 'Earthshaker leaves it Exposed: hit its rear for +2 next round.'] };
   /* Tier 3 Boss Tier drops (Tier 4.5) on the v5 curve (proposed 2026-12-08, tools/v5drops.js). v4.7 damage drops measured 1.3-3.4x.
-     Armor and healing drops are kept: under the mistakes ladder they are the Armor a hero needs by Tier 4 (the drop test caps them at a chip hit). */
+     Armor drops lowered below (user 2026-12-08); Cauterizing Sigil kept. */
   patch('runic_blade', { t: "Deal 3(+2R) damage. Mark the target's hex: at the end of the round, an enemy still on it takes 3 more.", fx: { d: 3, r: 2, stay: 3 } });      // 0.94
   patch('rune_staff', { t: "Deal 3(+2R) damage. Mark the target's hex: at the end of the round, an enemy still on it takes 3 more.", fx: { d: 3, r: 2, stay: 3 } });      // about 1.1 (was 7(+2R): 2.66)
   patch('rune_step', { t: 'Teleport to an empty hex up to 3 away. Your next attack this round deals +4 damage.', fx: { sp: 'teleport', tp: 3, nx: [4, 0, 0] } });      // 0.87 (was +6: 1.46)
@@ -379,6 +379,12 @@
   patch('shard_knife', { t: 'Deal 5(+R) damage. Chain.', fx: { d: 5, r: 1, chain: true } });      // about 0.92 (was 7(+R): 1.70)
   patch('prism_lance', { t: 'Deal 6(+4R) damage.', fx: { d: 6, r: 4 } });      // about 1.0 (was 9(+15R): 2.87)
   patch('shatterpoint', { t: 'Your next attack this round deals +7 damage and ignores Hardened.', fx: { sp: 'pierce', nx: [7, 0, 0] } });      // about 0.87 (was +9: 1.36)
+  /* Tier 3 Armor drops lowered (user 2026-12-08) to sit with the Warrior and Cleric support lines; to compare against the v5 Pool actions later */
+  patch('juggernaut_plate', { t: 'Gain 5(+B) Armor this round.', fx: { ar: 5, b: 1 } });      // was 9(+B)
+  patch('star_aegis', { t: 'Gain 4(+B) Armor this round. If you soak this round, you are not Starstruck.', fx: { ar: 4, b: 1, noStar: true } });      // was 8(+B)
+  patch('warding_rune', { t: 'Gain 3(+B) Armor this round. Linger.', fx: { ar: 3, b: 1, linger: true } });      // was 7(+6B)
+  patch('mirror_shard', { t: 'You or an ally within 1-3 gains 4(+B) Armor this round.', fx: { sp: 'allyArmor', aar: 4, b: 1 } });      // was 6(+8B)
+  patch('obsidian_plate', { t: 'Gain 1(+B) Armor this round, +1 for every 2 dice in your discard (up to +4).', fx: { ar: 1, b: 1, arPerDiscard: [0.5, 4] } });      // was 2(+B), +1 per die up to +8
   /* ---------- Tier 3 bosses for v5 (draft 2026-12-08): Facing and an Opening; mistakes ladder: a dodgeable hit (22-24) drops a 20-Health hero
      unless Health was boosted (one Brawler's Pit: +10); hits that can't be dodged about 4-5. Measured with Tier 3 gear, +10 Health, no potions. ---------- */
   t2('rune_warden', { hp: 70, blurb: 'Damage areas and delayed attack. Never moves, but turns to face the closest hero. Every card marks hexes and Lingers, so the runes explode again at the end of the next round: find a hex clear of both layers. The runes are deadly. It heals 3 for each hero its marked hexes hit. Doom Sigil leaves its rear open.' }, {

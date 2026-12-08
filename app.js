@@ -701,7 +701,7 @@ function runFx(ci, aid, v, col, die) {
     var ar = fx.ar + (isB ? (fx.b || 0) : 0);
     if (fx.arDiscard && c.discard.length >= fx.arDiscard[0]) ar += fx.arDiscard[1];
     if (fx.arAdjEnemy) ar += fx.arAdjEnemy * enemiesNear(c, 1);
-    if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], fx.arPerDiscard[0] * c.discard.length);
+    if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], Math.floor(fx.arPerDiscard[0] * c.discard.length));
     c.armor += ar * mult + peg; log('', '  ' + c.name + ' gains ' + (ar * mult + peg) + ' Armor this round.');
     warriorShare(ci, ar * mult + peg);
     if (fx.allyAr) F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) >= 1 && dist(o.pos, c.pos) <= (fx.allyRg || 1)) { o.armor += fx.allyAr; log('', '  ' + o.name + ' gains ' + fx.allyAr + ' Armor.'); } });

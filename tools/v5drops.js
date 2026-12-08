@@ -71,12 +71,12 @@ var DEF = {
   fireproof_cloak: { t: 3.5, n: 'Fireproof Cloak', c: 'any', ar: 4, b: 1, note: '+ immune to marked hexes' },
   stone_buckler: { t: 3.5, n: 'Stone Buckler', c: 'any', ar: 4, b: 1, note: '+2 Armor to each adjacent ally' },
   thick_hide: { t: 3.5, n: 'Thick Hide', c: 'any', ar: 4, b: 1, note: '3(+B) +1 per adjacent enemy: about 4' },
-  warding_rune: { t: 4.5, n: 'Warding Rune', c: 'gte5', ar: 12.6, b: 10.8, note: '7(+6B), Linger (x1.8)' },
-  obsidian_plate: { t: 4.5, n: 'Obsidian Plate', c: 'any', ar: 7, b: 1, note: '2(+B) +1 per discard die (up to 8): about 7' },
-  star_aegis: { t: 4.5, n: 'Star Aegis', c: 'lte3', ar: 8, b: 1, note: '+ no Starstruck' },
+  warding_rune: { t: 4.5, n: 'Warding Rune', c: 'gte5', ar: 5.4, b: 1.8, note: '3(+B), Linger (x1.8)' },
+  obsidian_plate: { t: 4.5, n: 'Obsidian Plate', c: 'any', ar: 3.5, b: 1, note: '1(+B) +1 per 2 discard dice (up to 4): about 3.5' },
+  star_aegis: { t: 4.5, n: 'Star Aegis', c: 'lte3', ar: 4, b: 1, note: '+ no Starstruck' },
   cauterizing_sigil: { t: 4.5, n: 'Cauterizing Sigil', c: 'gte3', hl: 6.5, b: 1, note: '[?]+3(+B), range 3, target Scorched' },
-  juggernaut_plate: { t: 4.5, n: 'Juggernaut Plate', c: 'odd', ar: 9, b: 1 },
-  mirror_shard: { t: 4.5, n: 'Mirror Shard', c: 'gte4', ar: 6, b: 8, note: 'or an ally within 3' }
+  juggernaut_plate: { t: 4.5, n: 'Juggernaut Plate', c: 'odd', ar: 5, b: 1 },
+  mirror_shard: { t: 4.5, n: 'Mirror Shard', c: 'gte4', ar: 4, b: 1, note: 'or an ally within 3' }
 };
 if (process.env.OVD) { var ov = JSON.parse(process.env.OVD); for (var k in ov) { var tgt = D[k] || DEF[k]; for (var f in ov[k]) tgt[f] = ov[k][f]; } }
 var CL = Object.keys(B.KIT), CO = { n: N, active: false };
