@@ -291,6 +291,42 @@
   S.v5rules.gale_roc.pts[1] = 'Every attack is small upwind but deadly downwind (20-29).';
   S.v5rules.cinder_wyrm.pts[0] = 'When a card is revealed, it marks hexes with fire (18-21 damage). Step out before it acts.';
   S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 20. After a Charge she is Exposed: hit her rear for +2.';
+  /* ---------- Tier 1 pass 3 (user 2026-12-08): too brutal. A hero should drop after about three mistakes, not one:
+     two dodgeable hits plus one hit you can't dodge is about 20 (a hero's Health). Dodgeable hits about 8, the rest about 4. ---------- */
+  t2('red_knight', {}, {
+    Slice: { t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
+    Thrust: { md: 8, t: 'On reveal, the line toward the closest character is marked. He thrusts along it: 8 damage to everyone on the line. He does not move.' },
+    Sweep: { t: 'Deal 8 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 8, 'adjFront']] },
+    Charge: { md: 9, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 9 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.' } });
+  t2('purple_mage', { pullDmg: 5 }, {
+    Beam: { t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 8 damage to the first character on it.', ops: [['markfirst', 8]] },
+    Burst: { md: 7, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 7 damage." },
+    Blip: { t: 'Teleport next to the furthest character, then deal 2 damage to every adjacent character. Opening 2: his rear takes +2 next round.', ops: [['tpadj'], ['dmg', 2, 'adjB']] },
+    Pull: { t: 'Push every character 1 toward him. A character who hits him or terrain takes 5.' } });
+  t2('green_troll', { stinkDmg: 3 }, {
+    'Rock Throw': { md: 7, t: "On reveal, the furthest character's hex and every hex next to it are marked. Marked hexes take 7 damage, and the target can't use yellow dice next round." },
+    Bonk: { t: 'Move up to 2 toward whoever dealt damage last. Deal 5 damage.', ops: [['move', 2, 'toward'], ['dmg', 5, 'target']] },
+    Stink: { t: 'Deal 3 damage to every adjacent character. If any are hit, Stink stays and is recast with the next boss ability.' } });
+  t2('orange_monk', {}, {
+    Flurry: { t: "Move up to 2 toward the closest character. Deal 2 damage twice, or three times if he didn't need to move.", ops: [['move', 2, 'toward'], ['dmg', 2, 'target', 2, 'still', 3]] },
+    'Palm Strike': { t: 'Deal 8 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 8, 'adjFront']] },
+    'Open Stance': { t: 'Deal 7 damage to every adjacent character. Until his next ability he takes 1 extra damage from each hit.', ops: [['dmg', 7, 'adjB'], ['bstatus', 'open']] },
+    'Hundred Fists': { t: 'Move up to 3 toward the character with the lowest Health. Deal 1 damage 5 times.', ops: [['move', 3, 'toward'], ['dmg', 1, 'target', 5]] } });
+  t2('yellow_bandit', {}, {
+    Lunge: { md: 8, t: 'On reveal, the line toward the furthest character is marked. He dashes down it: 8 damage to everyone on the line, and he stops on the last free hex before where the target stood.' },
+    'Hit and Run': { t: 'Deal 4 damage to the closest character, then move up to 3 away from them.', ops: [['dmg', 4, 'target'], ['move', 3, 'away']] },
+    'Throwing Knives': { t: 'Deal 2 damage to whoever dealt damage last, then move up to 2 away from them.', ops: [['dmg', 2, 'target'], ['move', 2, 'away']] },
+    Ambush: { t: 'On reveal, a crosshair marks the hex of the character with the lowest Health. He appears on it: a character still there takes 9 and is pushed 1; characters next to him take 2. Opening 2: his rear takes +2 next round.', ops: [['leap', 9, 2]] } });
+  t2('blue_golem', {}, {
+    'Stone Fist': { md: 8, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 8 damage. He does not move." },
+    Grind: { t: 'Deal 4 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 4, 'target'], ['grind']] },
+    Avalanche: { t: 'Deal 9 damage to characters next to him and 1 to everyone else.', ops: [['dmg', 9, 'adjB'], ['dmg', 1, 'others']] } });
+  S.v5rules.red_knight.pts = ['Slice moves him up to 2 toward the closest hero and hits for 4.', 'Thrust and Charge mark a line on reveal: step off it or take 8-9. Thrust stays put; Charge rushes him down the line. After Charge his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 8. Stand behind him.'];
+  S.v5rules.purple_mage.pts = ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 8.', "Burst marks the closest hero's hex and every hex next to it: 7 there. Spread out and step off.", 'Blip teleports him next to the furthest hero (2 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 5.'];
+  S.v5rules.green_troll.pts = ["Rock Throw marks the furthest hero's hex and the hexes around it: 7 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 5.', 'Stink hits everyone next to him for 3 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'];
+  S.v5rules.orange_monk.pts = ["Flurry moves him up to 2 and hits the closest hero twice for 2, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 8. Stand behind him.', 'Open Stance hits everyone next to him for 7, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 1 damage 5 times.'];
+  S.v5rules.yellow_bandit.pts = ['Lunge marks a line toward the furthest hero: 8 to everyone on it as he dashes down it.', 'Hit and Run and Throwing Knives strike, then he backs away. Chase him.', 'Ambush puts a crosshair on the lowest-Health hero. Step off it: whoever stays takes 9. Afterwards his rear takes +2.'];
+  S.v5rules.blue_golem.pts = ["Stone Fist marks the closest hero's hex and every hex next to it: 8 there. Step out.", 'Bulwark: hits from his front deal 2 less until his next ability. Get behind him.', "Grind hits for 4 and sends 2 of the target's dice from their pool to the discard.", 'Avalanche hits everyone next to him for 9 and everyone else for 1. Back off.'];
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 2;
   S.v5closed = function (b) { return !!b && b.tier > S.v5open; };
