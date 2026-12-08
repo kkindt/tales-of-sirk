@@ -42,7 +42,22 @@ var D = {      // the v4.7 drops in bench terms (Tier 1.5: Giant Slime; Tier 2.5
   shoulder_charge: { t: 3.5, n: 'Shoulder Charge', c: 'any', mv: 2, y: 1, nx: 3 },
   boar_spear: { t: 3.5, n: 'Boar Spear', c: 'even', d: 4, r: 2, ranged: 2 },
   hunting_bow: { t: 3.5, n: 'Hunting Bow', c: 'odd', d: 4, r: 1, ranged: 4 },
-  tusk_charge: { t: 3.5, n: 'Tusk Charge', c: 'any', mv: 3, y: 1, mvFirst: true, d: 2, r: 1 }
+  tusk_charge: { t: 3.5, n: 'Tusk Charge', c: 'any', mv: 3, y: 1, mvFirst: true, d: 2, r: 1 },
+  // Tier 3 bosses (Tier 4.5 drops; v4.7 numbers). 'stay' marks count as about +2; 'if the target moves' as half
+  runic_blade: { t: 4.5, n: 'Runic Blade', c: 'gte5', d: 6, r: 2 },
+  rune_staff: { t: 4.5, n: 'Rune Staff', c: 'doubles', d: 9, r: 2, ranged: 4 },
+  rune_step: { t: 4.5, n: 'Rune Step', c: 'cd_7', mv: 3, nx: 6 },
+  magma_maul: { t: 4.5, n: 'Magma Maul', c: 'eq6', d: 9, r: 15 },
+  fire_bolt: { t: 4.5, n: 'Fire Bolt', c: 'cd_8', d: 7, ranged: 4 },
+  molten_burst: { t: 4.5, n: 'Molten Burst', c: 'doubles', d: 11, r: 2, ranged: 2 },
+  meteor_fist: { t: 4.5, n: 'Meteor Fist', c: 'lte2', d: 5, r: 10 },
+  star_bow: { t: 4.5, n: 'Star Bow', c: 'sum2_10', d: 6, r: 10, ranged: 4 },
+  nova: { t: 4.5, n: 'Nova', c: 'cd_12', d: 11, ranged: 2 },
+  branding_iron: { t: 4.5, n: 'Branding Iron', c: 'odd', d: 7.5 },
+  eruption_strike: { t: 4.5, n: 'Eruption Strike', c: 'cd_11', d: 10 },
+  shard_knife: { t: 4.5, n: 'Shard Knife', c: 'lte3', d: 7, r: 1, chain: true },
+  prism_lance: { t: 4.5, n: 'Prism Lance', c: 'eq6', d: 9, r: 15, ranged: 4 },
+  shatterpoint: { t: 4.5, n: 'Shatterpoint', c: 'cd_8', nx: 9 }
 };
 var DEF = {
   gelatin_guard: { t: 1.5, n: 'Gelatin Guard', c: 'any', ar: 1, b: 1 },
@@ -55,7 +70,13 @@ var DEF = {
   feather_cloak: { t: 3.5, n: 'Feather Cloak', c: 'any', ar: 4, b: 1, note: '+ no pushes' },
   fireproof_cloak: { t: 3.5, n: 'Fireproof Cloak', c: 'any', ar: 4, b: 1, note: '+ immune to marked hexes' },
   stone_buckler: { t: 3.5, n: 'Stone Buckler', c: 'any', ar: 4, b: 1, note: '+2 Armor to each adjacent ally' },
-  thick_hide: { t: 3.5, n: 'Thick Hide', c: 'any', ar: 4, b: 1, note: '3(+B) +1 per adjacent enemy: about 4' }
+  thick_hide: { t: 3.5, n: 'Thick Hide', c: 'any', ar: 4, b: 1, note: '3(+B) +1 per adjacent enemy: about 4' },
+  warding_rune: { t: 4.5, n: 'Warding Rune', c: 'gte5', ar: 12.6, b: 10.8, note: '7(+6B), Linger (x1.8)' },
+  obsidian_plate: { t: 4.5, n: 'Obsidian Plate', c: 'any', ar: 7, b: 1, note: '2(+B) +1 per discard die (up to 8): about 7' },
+  star_aegis: { t: 4.5, n: 'Star Aegis', c: 'lte3', ar: 8, b: 1, note: '+ no Starstruck' },
+  cauterizing_sigil: { t: 4.5, n: 'Cauterizing Sigil', c: 'gte3', hl: 6.5, b: 1, note: '[?]+3(+B), range 3, target Scorched' },
+  juggernaut_plate: { t: 4.5, n: 'Juggernaut Plate', c: 'odd', ar: 9, b: 1 },
+  mirror_shard: { t: 4.5, n: 'Mirror Shard', c: 'gte4', ar: 6, b: 8, note: 'or an ally within 3' }
 };
 if (process.env.OVD) { var ov = JSON.parse(process.env.OVD); for (var k in ov) { var tgt = D[k] || DEF[k]; for (var f in ov[k]) tgt[f] = ov[k][f]; } }
 var CL = Object.keys(B.KIT), CO = { n: N, active: false };

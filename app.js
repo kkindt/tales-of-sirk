@@ -794,7 +794,7 @@ function special(ci, aid, fx, v, col, die) {
       else F.mode = { k: 'shatter', ci: ci };
       break;
     case 'eruption':
-      var ed = dist(c.pos, (tgt() ? tgt().pos : F.boss.pos)), ev = { 1: 10, 2: 7, 3: 4 }[ed] || 0;
+      var ed = dist(c.pos, (tgt() ? tgt().pos : F.boss.pos)), ev = (V5 ? { 1: 11, 2: 8, 3: 5 } : { 1: 10, 2: 7, 3: 4 })[ed] || 0;      // v5: on the curve (2026-12-08)
       hitEnemy(ci, ev + c.next, A[aid].n, tgt(), c.pierce); c.next = 0; c.pierce = false; break;
     case 'pierce': c.pierce = true; log('', '  It also ignores Hardened.'); break;
     case 'allyArmor':
@@ -1388,7 +1388,7 @@ function buildPlan(card, ti, extra) {
     }
     else if (kind === 'firecheck') {
       al.forEach(function (x) { if (fsim[key(pos[x])] && !F.chars[x].fireTonic) hit(x, op[1], 1, 'fire'); });
-      if (fsim[key(bp)]) bossFire(op[1], 'stands on a fire token');
+      if (fsim[key(bp)]) bossFire(op[2] != null ? op[2] : op[1], 'stands on a fire token');      // v5: op[2] = what the fire does to the boss
     }
     else if (kind === 'fireline' && ti != null) { var fl = [bp.slice()].concat(farLine(bp, pos[ti])); fl.forEach(function (h) { fsim[key(h)] = 1; }); steps.push({ k: 'fire', hexes: fl, text: 'Fire tokens along the line through ' + F.chars[ti].name + '.' }); }
     else if (kind === 'firebrand' && ti != null) {
@@ -1402,7 +1402,7 @@ function buildPlan(card, ti, extra) {
       function nearFire(h) { return fh.some(function (f) { return dist(f, h) <= 1; }); }
       steps.push({ k: 'note', text: 'Every fire token explodes.' });
       al.forEach(function (x) { if (nearFire(pos[x]) && !F.chars[x].fireTonic) hit(x, op[1], 1, 'fire'); });
-      if (nearFire(bp)) bossFire(op[1], 'is caught in the blast');
+      if (nearFire(bp)) bossFire(op[2] != null ? op[2] : op[1], 'is caught in the blast');
       fsim = {}; steps.push({ k: 'fireclear' });
     }
     else if (kind === 'pulse') F.pillars.forEach(function (p) { al.forEach(function (x) { if (dist(pos[x], p) === 1) hit(x, op[1], 1, 'pillar'); }); });

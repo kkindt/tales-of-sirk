@@ -118,7 +118,7 @@ else if (cmd === 'bot') {
     var p = s.split(':'), cls = p[0].charAt(0).toUpperCase() + p[0].slice(1).toLowerCase(), bg = p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1).toLowerCase() : (process.env.V5 ? cls : 'Ranger');
     if (!S.classes[cls] || !S.backgrounds[bg]) { console.log('Unknown class or background in "' + s + '". Classes: ' + CLASSES.join(', ') + '. Backgrounds: ' + Object.keys(S.backgrounds).join(', ')); process.exit(1); }
     var load = B.loadout(cls, gear).concat(extra.filter(function (x) { return !A[x].cap || A[x].cls === cls || A[x].cls === 'all'; }));      // Capstones only on their class
-    return withPips(withPotions({ name: cls, cls: cls, bg: bg, inv: load.slice(), load: load.slice(), mods: { hp: 0, power: 0, armor: 0, speed: 0, int: 0 }, pool: (flags.pool ? String(flags.pool).split('/')[si] || 'RRRRRYYYYYBBBBB' : 'RRRRRYYYYYBBBBB').split(''), bought: {} }, gear, num('potions', S.potionAssume || 0)));
+    return withPips(withPotions({ name: cls, cls: cls, bg: bg, inv: load.slice(), load: load.slice(), mods: { hp: num('hpboost', 0), power: 0, armor: 0, speed: 0, int: 0 }, pool: (flags.pool ? String(flags.pool).split('/')[si] || 'RRRRRYYYYYBBBBB' : 'RRRRRYYYYYBBBBB').split(''), bought: {} }, gear, num('potions', S.potionAssume || 0)));
   }); }
   function run(extra, reckless) { C.party = party(extra); Math.random = B.rng(num('seed', 1) + (reckless ? 1000 : 0)); var r = global.SIRKAPP.bot(boss.id, n, reckless); r.noise = Math.sqrt(Math.max(r.win * (1 - r.win), 0.01) / n) * 200; return r; }
   function line(label, r) { console.log('  ' + pad(label, 38) + pad(Math.round(r.win * 100) + '% wins', 11) + '(give or take ' + Math.round(r.noise) + ')   ' + f1(r.rounds) + ' rounds per fight'); }
@@ -145,7 +145,7 @@ else if (cmd === 'roster') {        // every class pair against one boss, carefu
   var rb = findBoss(pos[0]); if (flags.hp) rb.hp = +flags.hp; var rg = Math.min(5, Math.max(1, num('gear', rb.tier))), rn = num('n', 40), RC = global.SIRKAPP.state().C;
   var RBG = { Rogue: 'Thief', Warrior: 'Berserker', Archer: 'Ranger', Mage: 'Mystic', Cleric: 'Mystic', Barbarian: 'Berserker' };
   var rpots = num('potions', S.potionAssume || 0);
-  function rpc(cls) { var load = B.loadout(cls, rg); return withPips(withPotions({ name: cls, cls: cls, bg: RBG[cls], inv: load.slice(), load: load.slice(), mods: { hp: 0, power: 0, armor: 0, speed: 0, int: 0 }, pool: 'RRRRRYYYYYBBBBB'.split(''), bought: {} }, rg, rpots)); }
+  function rpc(cls) { var load = B.loadout(cls, rg); return withPips(withPotions({ name: cls, cls: cls, bg: RBG[cls], inv: load.slice(), load: load.slice(), mods: { hp: num('hpboost', 0), power: 0, armor: 0, speed: 0, int: 0 }, pool: 'RRRRRYYYYYBBBBB'.split(''), bought: {} }, rg, rpots)); }
   var tot = [0, 0], rows = [], rds = 0, byc = {};
   console.log(rb.n + ' (Tier ' + rb.tier + ', Health ' + rb.hp + (rb.two ? ' for two' : '') + '), Tier ' + rg + ' loadouts, every class pair, ' + rn + ' fights each per bot, ' + rpots + ' ' + (flags.cons ? A[findAction(flags.cons)].n : A[potionFor(rg)] ? A[potionFor(rg)].n : 'potion') + (rpots === 1 ? '' : 's') + ' each. Backgrounds: ' + CLASSES.map(function (c) { return c + ' ' + RBG[c]; }).join(', ') + '.');
   for (var ri = 0; ri < CLASSES.length; ri++) for (var rj = ri + 1; rj < CLASSES.length; rj++) {
