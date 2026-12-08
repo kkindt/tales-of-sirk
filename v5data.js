@@ -291,4 +291,7 @@
   S.v5rules.gale_roc.pts[1] = 'Every attack is small upwind but deadly downwind (20-29).';
   S.v5rules.cinder_wyrm.pts[0] = 'When a card is revealed, it marks hexes with fire (18-21 damage). Step out before it acts.';
   S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 20. After a Charge she is Exposed: hit her rear for +2.';
+  /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
+  S.v5open = 2;
+  S.v5closed = function (b) { return !!b && b.tier > S.v5open; };
 })();

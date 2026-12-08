@@ -165,6 +165,7 @@ function comboOk(k, dice) {
 var STARTS = [[-4, 0], [4, 0], [0, -4], [0, 4]];
 function startFight(bid) {
   var b = S.bosses.filter(function (x) { return x.id === bid; })[0], n = C.party.length;
+  if (V5 && S.v5closed && S.v5closed(b) && !AUTO && !(typeof process !== 'undefined' && process.env && process.env.V5)) { toast(b.n + ' is not in v5.0 yet.'); return false; }
   var max = bossHp(b, n);
   F = { boss: { def: b, hp: max, max: max, pos: [0, 0], status: {}, stink: false, face: null }, deck: [], card: null, round: 0, phase: 'reveal',
         chars: [], ldd: null, sel: { ci: 0, dice: [], en: null }, mode: null, log: [], plan: null, dieId: 1, target: null,
@@ -2391,6 +2392,7 @@ function campHtml() {
   if (C.party.length < 4) s += '<div><button data-do="addchar">Add a character</button></div>';
   s += '<div class="panel"><h2>Choose a boss</h2><div class="bosses">';
   S.bosses.forEach(function (b) {
+    if (V5 && S.v5closed && S.v5closed(b) && !AUTO) return;      // Tiers not yet updated for v5 are hidden from the Playtest Table
     var hp = bossHp(b, C.party.length);
     s += '<button class="bossbtn' + (PICK === b.id ? ' sel' : '') + '" style="border-left-color:' + b.color + '" data-do="pick" data-a="' + b.id + '"><b>' + esc(b.n) + '</b><span class="small muted">Tier ' + b.tier + ' · Health ' + hp + '</span>' +
       '<span class="small muted">Won ' + (C.wins[b.id] || 0) + ' · lost ' + ((C.losses || {})[b.id] || 0) + '</span></button>';

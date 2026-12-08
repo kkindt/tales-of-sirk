@@ -131,7 +131,9 @@ function roleTxt(cls) { return ROLES[cls] ? ROLES[cls][1] : ''; }
 function st() { return APP.state(); }
 function C() { return st().C; }
 function tiers() { var t = []; S.bosses.forEach(function (b) { if (t.indexOf(b.tier) < 0) t.push(b.tier); }); return t.sort(function (a, b) { return a - b; }); }
+function v5closed(t) { return !!(X.V5 && S.v5open != null && t > S.v5open); }      // a Tier not yet updated for v5
 function unlocked(t) {
+  if (v5closed(t)) return false;
   if (U.mode !== 'camp') return true;
   var ts = tiers(), i = ts.indexOf(t); if (i <= 0) return true;
   var prev = ts[i - 1], w = C().wins || {};
@@ -149,10 +151,10 @@ function kitTier(t) { return Math.max(1, Math.min(5, t)); }
 /* ---------- handlers (added to the engine's table, so its click and change listeners call them) ---------- */
 H.uimode = function (m) { U.mode = m; X.useSave(MODES[m].key); U.screen = 'world'; U.sheet = null; try { localStorage.setItem('sirk-app-mode', m); } catch (e) { /* no storage */ } };
 H.uiscreen = function (s) { U.screen = s; U.sheet = null; U.townLoc = null; U.hero = null; if (s === 'title') U.titleSub = null; window.scrollTo(0, 0); };
-H.uiboss = function (id) { U.boss = id; X.setPick(id); U.sheet = 'boss'; };
+H.uiboss = function (id) { var bb = S.bosses.filter(function (x) { return x.id === id; })[0]; if (bb && v5closed(bb.tier)) { U.sheet = 'v5locked'; return; } U.boss = id; X.setPick(id); U.sheet = 'boss'; };
 H.uisheet = function (s) { U.sheet = s || null; };
 H.uigo = function (id, kit) {
-  var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+  var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b || v5closed(b.tier)) return;
   if (kit === '1') C().party.forEach(function (pc) {      // the Tier's test kit plus 2 of its healing potions (same kits as the Playtest Table)
     var t = kitTier(b.tier), kit = X.V5 && S.v5kit ? S.v5kit(pc.cls, t) : window.SIRKBENCH.loadout(pc.cls, t), pot = POTION[t];
     kit.forEach(function (id) { if (pc.inv.indexOf(id) < 0) pc.inv.push(id); });
@@ -384,12 +386,12 @@ function mapHtml() {
   L.bands.forEach(function (bd, i) {
     var reg = REG[bd.t] || ['Tier ' + bd.t], open = unlocked(bd.t), top = 100 * (bd.y0 + 8) / H;
     if (i) s += '<div class="mgear" style="top:' + (100 * (bd.y0 - 4) / H) + '%"><span>' + esc(GEAR[bd.t] || '') + '</span></div>';
-    s += '<div class="mplaque' + (open ? '' : ' lockd') + '" style="top:' + (top + 0.6) + '%"><b>' + esc(reg[0]) + '</b><span>' + (bd.t === 6 ? 'Final' : 'Tier ' + bd.t) + (open ? '' : ' · 🔒 beat a Tier ' + (bd.t - 1) + ' boss') + '</span></div>';
+    s += '<div class="mplaque' + (open ? '' : ' lockd') + '" style="top:' + (top + 0.6) + '%"><b>' + esc(reg[0]) + '</b><span>' + (bd.t === 6 ? 'Final' : 'Tier ' + bd.t) + (open ? '' : v5closed(bd.t) ? ' · 🔒 not in v5.0 yet' : ' · 🔒 beat a Tier ' + (bd.t - 1) + ' boss') + '</span></div>';
     if (!open) s += '<div class="mfog" style="top:' + (100 * bd.y0 / H) + '%;height:' + (100 * (bd.y1 - bd.y0) / H) + '%"></div>';
   });
   L.nodes.forEach(function (n) {
     var b = n.b, open = unlocked(n.t), ini = initials(b.n);
-    s += '<button class="node mnode' + (b.id === front ? ' front' : '') + (open ? '' : ' lockd') + '" style="left:' + (100 * n.x / MAPW) + '%;top:' + (100 * n.y / H) + '%" data-do="' + (open ? 'uiboss' : 'uisheet') + '" data-a="' + (open ? b.id : 'locked') + '"' + (b.id === front ? ' id="mfront"' : '') + '>' +
+    s += '<button class="node mnode' + (b.id === front ? ' front' : '') + (open ? '' : ' lockd') + '" style="left:' + (100 * n.x / MAPW) + '%;top:' + (100 * n.y / H) + '%" data-do="' + (open ? 'uiboss' : 'uisheet') + '" data-a="' + (open ? b.id : v5closed(n.t) ? 'v5locked' : 'locked') + '"' + (b.id === front ? ' id="mfront"' : '') + '>' +
       '<span class="crest" style="background:' + b.color + '">' + esc(ini) + (w[b.id] ? '<span class="won">✓</span>' : '') + '</span><span class="nm">' + esc(b.n) + '</span></button>';
   });
   return s + '</div>';
@@ -403,6 +405,7 @@ function worldHtml() {
   if (U.sheet === 'boss') s += bossSheet();
   if (U.sheet === 'campl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Camp is locked</h2><p>Beat the Giant Slime to open the Camp, where your heroes equip what they find.</p><button data-do="uisheet">OK</button></div></div>';
   if (U.sheet === 'townl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Town Hub is locked</h2><p>Beat two different bosses to open the Town Hub (' + beaten() + ' of 2 so far).</p><button data-do="uisheet">OK</button></div></div>';
+  if (U.sheet === 'v5locked') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Not in v5.0 yet</h2><p>This Tier still has its v4.7 bosses. It opens for testing once it is reworked for v5.</p><button data-do="uisheet">OK</button></div></div>';
   if (U.sheet === 'locked') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Locked</h2><p>Beat a boss of the Tier before it to open this region.</p><button data-do="uisheet">OK</button></div></div>';
   return s;
 }
