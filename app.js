@@ -393,7 +393,7 @@ function reveal() {
     });
   }
   if (F.card.mark && F.phase === 'act') pickTarget(F.card, function (ti) {
-    F.rt = ti; F.marks = { hex: markHexes(F.card, ti), dmg: F.card.md };
+    F.rt = ti; F.marks = { hex: markHexes(F.card, ti), dmg: F.card.md, tpos: ti != null ? F.chars[ti].pos.slice() : null };
     log('', F.card.n + ' marks ' + Object.keys(F.marks.hex).length + ' hexes' + (ti != null ? ' (target: ' + F.chars[ti].name + ')' : '') + '.');
   });
   var card = F.card, bp = F.boss.pos;
@@ -1203,13 +1203,19 @@ function buildPlan(card, ti, extra) {
       steps.push({ k: 'bmove', to: bp.slice(), text: bdef.n + ' leaps onto the marked hex.' });
       al.forEach(function (x) { if (x !== crushed && dist(pos[x], bp) === 1) hit(x, op[2], 1); });
       if (bdef.facing && ti != null && !F.noTurn) { var lf = bestFace(bp, pos[ti], ti, pos); if (lf != null && lf !== fc) { fc = lf; turned = true; steps.push({ k: 'bface', f: fc, text: bdef.n + ' turns to face ' + F.chars[ti].name + '.' }); } }
+    } else if (kind === 'charge' && F.marks && F.marks.tpos) {      // v5: rush along the marked line and stop on its last free hex before where the target stood at reveal
+      var tpc = F.marks.tpos, lnh = Object.keys(F.marks.hex).map(unkey).filter(function (h) { return dist(h, bp) < dist(tpc, bp) || (dist(h, tpc) === 1 && dist(h, bp) <= dist(tpc, bp)); }).sort(function (a, b) { return dist(b, bp) - dist(a, bp); });
+      var endC = null; lnh.forEach(function (h) { if (!endC && !occ(h) && !same(h, bp) && !isPillar(h)) endC = h; });
+      if (endC) { var dC = dist(endC, bp); bp = endC; moved += dC; steps.push({ k: 'bmove', to: bp.slice(), text: F.boss.def.n + ' charges ' + dC + ' along the line.' }); }
     } else if (kind === 'tpadj' && ti != null) {
+
       var bestT = null;
       nbs(pos[ti]).forEach(function (h) { if (!occ(h) && !same(h, bp) && (!bestT || dist(h, bp) < dist(bestT, bp))) bestT = h; });
       if (dist(bp, pos[ti]) === 1) bestT = null;
       if (bestT) { bp = bestT; steps.push({ k: 'bmove', to: bp.slice(), text: F.boss.def.n + ' appears next to ' + F.chars[ti].name + '.' }); }
     } else if (kind === 'dmg' || kind === 'lunge') {
       var amt = op[1] + (kind === 'lunge' && moved >= 3 ? 1 : 0), who = kind === 'lunge' ? 'target' : op[2], times = op[3];
+      if (op[4] === 'still' && moved === 0) { times = op[5]; steps.push({ k: 'note', text: F.boss.def.n + " didn't need to move: " + op[5] + ' hits.' }); }      // v5: hits that grow when the boss hasn't moved
       if (who === 'target' || who === 'tAdj' || who === 'line') amt = sb(amt);
       if (who === 'target' || who === 'tAdj' || who === 'line') {
         if (ti == null) return;
