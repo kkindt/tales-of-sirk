@@ -458,7 +458,16 @@
   nd('called_shot', { n: 'Called Shot', type: 'Skill', tier: 4.5, c: 'any', t: 'This round, your attacks paid with a die showing the same number as this die deal +9 damage.', fx: { sp: 'called', callN: 9 } });      // 1.06 (Mage 1.68; hand test)
   // Class drop: Rally Cry replaces Taunt (the Warrior's Challenge active already works like Taunt; user 2026-12-09)
   nd('rally_cry', { n: 'Rally Cry', type: 'Skill', cls: 'Warrior', tier: 2, c: 'pair7', t: 'An ally within 3 gains 1 Energy this round.', fx: { sp: 'rallycry' } });
-  S.v5classDrops = { Rogue: 'slice_and_dice', Warrior: 'rally_cry', Archer: 'steady_aim', Mage: 'equilibrium', Cleric: 'divine_focus', Barbarian: 'rage' };
+  /* Class drops (user 2026-12-09): only the Tier 5 versions exist in v5, under the original names (Steady Aim, not Steadier Aim).
+     They drop from any Tier 4 or Tier 5 boss (for that hero's class) and the General Store's Tier 5 roll can sell them. */
+  ['slice_and_dice', 'taunt', 'steady_aim', 'equilibrium', 'divine_focus', 'rage', 'booming_taunt'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
+  patch('slice_and_dice_nice', { n: 'Slice and Dice', classDrop: true });
+  patch('steadier_aim', { n: 'Steady Aim', classDrop: true });
+  patch('balance', { n: 'Equilibrium', classDrop: true });
+  patch('divine_fervor', { n: 'Divine Focus', classDrop: true });
+  patch('rage_moar', { n: 'Rage', classDrop: true });
+  patch('rally_cry', { tier: 5, e: 0, classDrop: true, t: 'An ally within 3 gains 1 Energy this round. Costs no Energy.' });      // the Tier 5 version: free, like the other class drops (0-Energy actions once per round)
+  S.v5classDrops = { Rogue: 'slice_and_dice_nice', Warrior: 'rally_cry', Archer: 'steadier_aim', Mage: 'balance', Cleric: 'divine_fervor', Barbarian: 'rage_moar' };
   patch('obsidian_plate', { t: 'Gain 1(+B) Armor this round, +1 for every 2 dice in your discard (up to +4 Armor).' });
   /* Caps name what they cap (user 2026-12-09) */
   patch('ward_stone', { t: 'Equipped: gain 1 Armor for every die in your discard (up to +8 Armor).' });

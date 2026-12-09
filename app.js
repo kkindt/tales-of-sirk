@@ -1760,8 +1760,9 @@ function lootPool(pc, b) {
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== pc.cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push(id); });           // Boss Tier drops are twice as likely (three times from a Tier 5 boss, 2026-11-22); Capstones only for their class
   if (b.tier >= 1) Object.keys(A).forEach(function (id) {
     var a = A[id];
-    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + goldOf(id) : id);      // v5: a Gold card worth it
+    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !(V5 && a.classDrop) && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + goldOf(id) : id);      // v5: a Gold card worth it
   });
+  if (V5 && b.tier >= 4 && S.v5classDrops && S.v5classDrops[pc.cls]) pool.push(S.v5classDrops[pc.cls]);      // v5 class drops: any Tier 4 or 5 boss, for the hero's class (user 2026-12-09)
   return pool;
 }
 function spendCons() {                             // copies drunk in a counted fight are gone for good
