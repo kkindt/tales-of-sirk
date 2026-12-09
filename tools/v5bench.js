@@ -57,6 +57,7 @@ var COST = {
   triples: function (h, f) { return subsets(f, 3).filter(function (s) { return h[s[0]].v === h[s[1]].v && h[s[1]].v === h[s[2]].v; }); },
   pair7: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v + h[s[1]].v === 7; }); },
   pair11: function (h, f) { return subsets(f, 2).filter(function (s) { return h[s[0]].v + h[s[1]].v >= 11; }); },
+  sum15: function (h, f) { return subsets(f, 3).concat(subsets(f, 4)).filter(function (s) { return s.reduce(function (t, i) { return t + h[i].v; }, 0) >= 15; }); },      // [Sum 15+]: any 3 or 4 dice
   set13: function (h, f) { return subsets(f, 3).filter(function (s) { return h[s[0]].v + h[s[1]].v + h[s[2]].v >= 13; }); },
   straight2: function (h, f) { return subsets(f, 2).filter(function (s) { return Math.abs(h[s[0]].v - h[s[1]].v) === 1; }); },
   straight3: function (h, f) { return allSubsets(f).filter(function (s) { return straightOk(s.map(function (i) { return h[i].v; }), 3, true); }); },
@@ -180,6 +181,8 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         if (isAtk) {
           var per = (a.d || 0) + (a.dv ? dice[0].v : 0) + (a.perDie ? a.perDie * dice.length : 0) + (a.perDiff ? a.perDiff * Math.abs(dice[0].v - dice[1].v) : 0) + (R && !a.flat ? (a.r || 0) : 0);
           if (a.dump) per += a.dump * e;      // N per Energy spent
+          if (a.rearMul) per += (a.rearMul - 1) * ((a.d || 0) + (R && !a.flat ? a.r || 0 : 0)) * 0.3;      // from the boss's rear (30% of attacks)
+          if (a.perHex && a.ranged) per += a.perHex * Math.max(0, Math.min(a.ranged, DIST + (away ? 1 : 0)) - 2);      // per hex past 2
           if (a.perDisc) per += Math.min(a.discCap || 99, Math.floor(a.perDisc * DISC_NOW));      // per die in your discard
           if (a.perColor) per += a.perColor * ((cols & 1) + (cols >> 1 & 1) + (cols >> 2 & 1));      // per colour spent this round
           if (st.called && dice[0].v === st.called.v && !a.flat) per += st.called.n;      // Called Shot

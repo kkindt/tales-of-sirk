@@ -27,13 +27,23 @@ var D = {
   arcane_ladder: { t: 4.5, n: 'Arcane Ladder', c: 'straight4', r: 3, ranged: 4, k: [['d', 1]], lo: 6, hi: 30, text: 'Deal N(+3R).' },
   bloodied_cleave: { t: 4.5, n: 'Bloodied Cleave', c: 'odd', r: 3, k: [['d', 1.35]], lo: 2, hi: 9, text: 'Deal N(+3R); +N while you are at half Health or lower (35% of attacks assumed).' },
   prism_edge: { t: 4.5, n: 'Prism Edge', c: 'any', k: [['d', 1], ['perColor', 1]], lo: 1, hi: 6, text: 'Deal N, +N for each colour among the dice you spent this round.' },
-  called_shot: { t: 4.5, n: 'Called Shot', c: 'any', k: [['callN', 1]], lo: 1, hi: 8, text: 'This round, your attacks paid with a die of the same number as the cost die deal +N.' }
+  called_shot: { t: 4.5, n: 'Called Shot', c: 'any', k: [['callN', 1]], lo: 1, hi: 8, text: 'This round, your attacks paid with a die of the same number as the cost die deal +N.' },
+  // Tier 4 bosses (Tier 5.5 drops; mapping 2026-12-09)
+  shadow_pair: { t: 5.5, n: 'Shadow Pair', c: 'doubles', r: 4, rearMul: 2, k: [['d', 1]], lo: 4, hi: 16, text: "Deal N(+4R); double from the boss's rear (30% of attacks assumed)." },
+  arcane_surge: { t: 5.5, n: 'Arcane Surge', c: 'sum15', r: 4, ranged: 4, k: [['d', 1]], lo: 6, hi: 30, text: 'Pay with any 3 or 4 dice summing 15+: deal N(+4R).' },
+  earthsplitter: { t: 5.5, n: 'Earthsplitter', c: 'diff3', r: 4, k: [['dump', 1]], lo: 2, hi: 10, text: 'Spend all your remaining Energy: deal N per Energy (+4R) to every enemy within 1 (one enemy counted).' },
+  long_draw: { t: 5.5, n: 'Long Draw', c: 'eq6', r: 4, ranged: 5, k: [['d', 1], ['perHex', 1]], lo: 2, hi: 12, text: 'Deal N(+4R), plus N per hex past 2.' },
+  backstab: { t: 5.5, n: 'Backstab', c: 'lte3', r: 4, rearMul: 3, k: [['d', 1]], lo: 2, hi: 12, text: "Deal N(+4R); triple from the boss's rear (30% of attacks assumed)." },
+  sweeping_arc: { t: 5.5, n: 'Sweeping Arc', c: 'gte4', r: 4, k: [['d', 1]], lo: 3, hi: 14, text: 'Deal N(+4R) to every enemy within 1 (one enemy counted).' },
+  rally_banner: { t: 5.5, n: 'Rally Banner', c: 'gte4', r: 4, ranged: 4, k: [['d', 1]], lo: 3, hi: 14, text: 'Allies next to you deal +N(+4R) on their next attack this round (scored as one ally attack, as your own hit).' }
 };
 var DEF = {
   bulwark_stance: { t: 2.5, n: 'Bulwark Stance', c: 'gte4', arDv: 1, b: 1, k: [['arAdd', 1]], lo: -4, hi: 0, text: 'Gain [?]+N(+B) Armor (N may be negative).' },
   second_wind: { t: 2.5, n: 'Second Wind', c: 'diff3', hlPerDiff: 1, b: 1, dtimes: 1.8, k: [['hlPerDiff', 0.5]], lo: 1, hi: 4, text: 'Heal self N/2 per point of difference (+B). Linger (x1.8). N/2 means half a point per point.' },
   lockstep: { t: 2.5, n: 'Lockstep', c: 'pair11', b: 1, k: [['ar', 1]], lo: 1, hi: 8, text: 'You and every adjacent ally gain N(+B) Armor (only your own counted).' },
   sanctuary: { t: 3.5, n: 'Sanctuary', c: 'even', b: 1, dtimes: 0.9, k: [['hl', 1]], lo: 1, hi: 8, text: 'Linger. Heal N(+B) to every ally next to you (x1.8 Linger x 0.5 an ally is next to you).' },
+  last_stand: { t: 5.5, n: 'Last Stand', c: 'set13', b: 1, k: [['ar', 1]], lo: 2, hi: 12, text: 'Pay with three dice summing 13+: gain N(+B) Armor and Taunt.' },
+  bulwark_stance_2: { t: 5.5, n: 'Bulwark Stance (upgrade)', c: 'gte4', arDv: 1, b: 1, k: [['arAdd', 1]], lo: -2, hi: 3, text: 'Gain [?]+N(+B) Armor (the [?] step of the line).' },
   anchor_stance: { t: 3.5, n: 'Anchor Stance', c: 'even', b: 1, k: [['ar', 1]], lo: 1, hi: 8, text: "Gain N(+B) Armor. You can't be moved this round." }
 };
 function setN(d, N) { d.k.forEach(function (kv) { d[kv[0]] = N * kv[1]; }); }
