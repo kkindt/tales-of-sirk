@@ -414,6 +414,74 @@
     'Prism Wall': { faceRev: 'closest', t: 'Deal 3 damage. Then place a crystal pillar on an empty hex next to the Crystal Sovereign (players choose).', ops: [['dmg', 3, 'all'], ['pulse', 8], ['pillar', 1]] },
     'Shard Spire': { faceRev: 'closest', t: 'Deal 3 damage. Then place a crystal pillar on an empty hex 3 from the Crystal Sovereign (players choose).', ops: [['dmg', 3, 'all'], ['pulse', 8], ['pillar', 3]] },
     Resonance: { faceRev: 'closest', opening: 2, t: 'Deal 4 damage. The Crystal Sovereign heals 3 for each pillar standing. Then place one pillar next to it and one 3 hexes from it. Opening 2: her rear takes +2 next round.', ops: [['dmg', 4, 'all'], ['pulse', 8], ['pillarheal', 3], ['pillar', 1], ['pillar', 3]] } });
+  /* ---------- v5 theme actions replace Tier 0-3 boss drops (Drop mapping tab, user 2026-12-08/09; numbers from tools/v5newdrops.js,
+     1.00 = on the curve). A cap names what it caps: "(up to +4 damage)" (user 2026-12-09). ---------- */
+  function nd(id, o) { o.cls = o.cls || 'boss'; A[id] = o; }
+  // Tier 1 bosses (Tier 2.5 drops)
+  nd('rooted_strike', { n: 'Rooted Strike', type: 'Wep', tier: 2.5, c: ['gte', 5], rg: [1, 1], t: "Deal 2(+2R) damage, +2 if you haven't moved this round.", fx: { d: 2, r: 2, still: 2 } });      // 0.95
+  nd('bulwark_stance', { n: 'Bulwark Stance', type: 'Item', tier: 2.5, c: ['gte', 4], t: 'Gain half [?], rounded up (+B) Armor this round.', fx: { arHalfV: true, ar: 1, b: 1 } });      // x1.09
+  nd('counterweight', { n: 'Counterweight', type: 'Skill', tier: 2.5, c: 'any', t: "Once per round: set another die in your hand to 7 minus this die's value. This die stays in your hand.", fx: { sp: 'counterweight', keep: true, once: true } });
+  nd('quick_draw', { n: 'Quick Draw', type: 'Wep', tier: 2.5, c: 'any', rg: [1, 1], t: 'Deal 3(+R) damage. Draw a die.', fx: { d: 3, r: 1, sp: 'draw1' } });      // 1.11
+  nd('prism_cascade', { n: 'Prism Cascade', type: 'Skill', tier: 2.5, c: 'straight3', rg: [2, 4], t: 'Deal 2(+R) damage for each die in the straight.', fx: { d: 0, perDie: 2, r: 1 } });      // 0.97
+  nd('second_wind', { n: 'Second Wind', type: 'Skill', tier: 2.5, c: 'diff3', t: 'Heal yourself for half the difference between the two dice, rounded down (+B). Linger.', fx: { sp: 'secondwind', b: 1, linger: true } });      // x1.17
+  nd('pinning_shot', { n: 'Pinning Shot', type: 'Wep', tier: 2.5, c: ['eq', 5], rg: [2, 4], t: "Deal 4(+R) damage. The boss is Slowed: its moves this round are 2 shorter (never below 1).", fx: { d: 4, r: 1, sp: 'slow2' } });      // 0.98 (the Slow not counted)
+  nd('rhythm_band', { n: 'Rhythm Band', type: 'Trinket', tier: 2.5, t: 'Equipped: a Chain repeat may use a die one higher or lower than it needs.', fx: { eq: {}, rhythm: 1 } });
+  nd('needle', { n: 'Needle', type: 'Wep', tier: 2.5, c: ['eq', 1], rg: [1, 1], t: 'Deal 3(+R) damage, +3 if you moved this round.', fx: { d: 3, r: 1, moved: [3, 0] } });      // 1.09
+  nd('free_step', { n: 'Free Step', type: 'Item', tier: 2.5, c: ['eq', 1], e: 0, t: 'Move up to 2. Costs 0 Energy.', fx: { mv: 2 } });
+  nd('flurry_blade', { n: 'Flurry Blade', type: 'Wep', tier: 2.5, c: 'any', rg: [1, 1], t: 'Deal 3(+R) damage. Chain.', fx: { d: 3, r: 1, chain: true } });      // 0.85
+  nd('shadow_slip', { n: 'Shadow Slip', type: 'Skill', tier: 2.5, c: 'doubles', t: "Teleport to an empty hex in the boss's rear within 3.", fx: { sp: 'teleport', tp: 3, rearTp: true } });
+  nd('bone_pile', { n: 'Bone Pile', type: 'Wep', tier: 2.5, c: 'any', rg: [1, 1], t: 'Deal 1(+R) damage, +1 for every 2 dice in your discard (up to +4 damage).', fx: { d: 1, r: 1, dmgPerDisc: [0.5, 4] } });      // 0.98
+  nd('lockstep', { n: 'Lockstep', type: 'Skill', tier: 2.5, c: 'pair7', t: 'You and every ally next to you gain 3(+B) Armor this round.', fx: { ar: 3, b: 1, allyArSame: true } });      // x0.82 counting only you
+  // Tier 2 bosses (Tier 3.5 drops)
+  nd('resonance', { n: 'Resonance', type: 'Trinket', tier: 3.5, t: 'Equipped: when one of your Linger attacks resolves again, it deals +2 damage.', fx: { eq: {}, reson: 2 } });      // set by hand
+  nd('sanctuary', { n: 'Sanctuary', type: 'Skill', tier: 3.5, c: 'even', t: 'Heal every ally next to you for 3(+B). Linger.', fx: { sp: 'sanctuary', hlA: 3, b: 1, linger: true } });      // x1.06
+  nd('volley', { n: 'Volley', type: 'Wep', tier: 3.5, c: 'odd', rg: [3, 5], t: 'Deal 3(+2R) damage. Only from 3 hexes or more.', fx: { d: 3, r: 2 } });      // 0.93
+  nd('hunters_mark', { n: "Hunter's Mark", type: 'Wep', tier: 3.5, c: ['eq', 6], rg: [2, 4], t: 'Deal 5(+2R) damage. This round, your ranged attacks deal +1 for each hex past 2 to their target.', fx: { d: 5, r: 2, markHex: true } });      // 1.07
+  nd('grappling_hook', { n: 'Grappling Hook', type: 'Item', tier: 3.5, c: 'odd', t: 'Move an ally within 3 up to 2 hexes.', fx: { sp: 'grapple' } });
+  nd('reckless_charge', { n: 'Reckless Charge', type: 'Skill', tier: 3.5, c: 'diff3', t: 'Move up to the difference between the two dice, then deal 2(+R) damage to an enemy next to you.', fx: { mvDiff: true, mvFirst: true, d: 2, r: 1, drg: [1, 1] } });      // 0.87
+  nd('shared_strength', { n: 'Shared Strength', type: 'Skill', tier: 3.5, c: 'even', t: "An ally's next attack this round deals +3(+2R) damage.", fx: { sp: 'shared', sh: 3, shR: 2 } });      // 0.78 (scored as your own hit)
+  nd('splitting_maul', { n: 'Splitting Maul', type: 'Wep', tier: 3.5, c: 'diff5', rg: [1, 1], t: 'Pay with a [1] and a [6]: deal 10(+2R) damage to the boss, and 5 to every add next to it.', fx: { d: 10, r: 2, addsNear: 5 } });      // 1.00 (adds not counted)
+  nd('anchor_stance', { n: 'Anchor Stance', type: 'Item', tier: 3.5, c: 'even', t: "Gain 3(+B) Armor this round. You can't be moved this round.", fx: { ar: 3, b: 1, noPush: true } });      // x1.06
+  nd('intervene', { n: 'Intervene', type: 'Skill', tier: 3.5, c: 'pair7', t: 'Move up to 2, next to an ally. This round, boss abilities that target that ally alone target you instead.', fx: { mv: 2, sp: 'intervene' } });
+  nd('unbridled', { n: 'Unbridled', type: 'Wep', tier: 3.5, c: 'any', rg: [1, 1], t: 'Spend all your remaining Energy (this action included): deal 3 damage for each Energy spent (+2R).', fx: { d: 0, dumpE: 3, r: 2 } });      // 0.85
+  nd('iron_lungs', { n: 'Iron Lungs', type: 'Trinket', tier: 3.5, t: 'Equipped: when an action spends all your remaining Energy, gain 2 Armor this round for each Energy spent.', fx: { eq: {}, lungs: 2 } });      // set by hand
+  patch('ember_blade', { c: ['gte', 5], t: 'Deal 3(+2R) damage, +2 if you moved this round.', fx: { d: 3, r: 2, moved: [2, 0] } });      // 0.98 (was [Any] 2(+2R) +2: the high-die cousin of Needle)
+  // Tier 3 bosses (Tier 4.5 drops)
+  nd('wind_up_hammer', { n: 'Wind-Up Hammer', type: 'Wep', tier: 4.5, c: ['cd', 9], rg: [1, 1], t: 'Deal 7 damage.', fx: { d: 7 } });      // 0.96
+  nd('clockwork_charm', { n: 'Clockwork Charm', type: 'Trinket', tier: 4.5, t: 'Equipped: the first die you park on a Countdown each round counts +2.', fx: { eq: {}, hg: 2 } });
+  nd('charged_lance', { n: 'Charged Lance', type: 'Wep', tier: 4.5, c: ['gte', 5], store: true, rg: [1, 2], t: 'Store. Deal 3(+3R) damage.', fx: { d: 3, r: 3 } });      // 0.92
+  nd('ember_refrain', { n: 'Ember Refrain', type: 'Trinket', tier: 4.5, t: 'Equipped: when you Refresh your dice pool, deal 8 damage to the boss and to every add next to you.', fx: { eq: {}, refrain: 8 } });      // set by hand
+  nd('snake_eyes', { n: 'Snake Eyes', type: 'Wep', tier: 4.5, c: 'doubles2', rg: [1, 1], t: 'Deal 10(+3R) damage, then move up to 2.', fx: { d: 10, r: 3, mv: 2 } });      // 1.05
+  nd('arcane_ladder', { n: 'Arcane Ladder', type: 'Skill', tier: 4.5, c: 'straight4', rg: [2, 4], t: 'Deal 26(+3R) damage.', fx: { d: 26, r: 3 } });      // 1.01 (Mage 1.98; hand test)
+  nd('bloodied_cleave', { n: 'Bloodied Cleave', type: 'Wep', tier: 4.5, c: 'odd', rg: [1, 1], t: 'Deal 3(+3R) damage, +3 while you are at half Health or lower.', fx: { d: 3, r: 3, low: 3 } });      // 1.02
+  nd('prism_edge', { n: 'Prism Edge', type: 'Wep', tier: 4.5, c: 'any', rg: [1, 1], t: 'Deal 1 damage, +2 for each colour among the dice you have spent this round (this one included).', fx: { d: 1, perColor: 2 } });      // 0.98
+  nd('called_shot', { n: 'Called Shot', type: 'Skill', tier: 4.5, c: 'any', t: 'This round, your attacks paid with a die showing the same number as this die deal +9 damage.', fx: { sp: 'called', callN: 9 } });      // 1.06 (Mage 1.68; hand test)
+  // Class drop: Rally Cry replaces Taunt (the Warrior's Challenge active already works like Taunt; user 2026-12-09)
+  nd('rally_cry', { n: 'Rally Cry', type: 'Skill', cls: 'Warrior', tier: 2, c: 'pair7', t: 'An ally within 3 gains 1 Energy this round.', fx: { sp: 'rallycry' } });
+  S.v5classDrops = { Rogue: 'slice_and_dice', Warrior: 'rally_cry', Archer: 'steady_aim', Mage: 'equilibrium', Cleric: 'divine_focus', Barbarian: 'rage' };
+  patch('obsidian_plate', { t: 'Gain 1(+B) Armor this round, +1 for every 2 dice in your discard (up to +4 Armor).' });
+  /* Caps name what they cap (user 2026-12-09) */
+  patch('ward_stone', { t: 'Equipped: gain 1 Armor for every die in your discard (up to +8 Armor).' });
+  patch('hold_die', { t: "Mage passive: keep this die for next round if you don't spend it (up to 2 dice). Tap a held die again to let it go." });
+  var NEWDROPS = {
+    red_knight: ['rooted_strike', 'bulwark_stance', 'charge', 'counterweight'],
+    purple_mage: ['quick_draw', 'void_orb', 'prism_cascade', 'blip'],
+    green_troll: ['troll_club', 'troll_hide', 'second_wind', 'pinning_shot'],
+    orange_monk: ['monks_knuckles', 'hand_wraps', 'rhythm_band', 'hundred_fists'],
+    yellow_bandit: ['needle', 'free_step', 'flurry_blade', 'shadow_slip'],
+    blue_golem: ['bone_pile', 'golem_core', 'lockstep', 'salvage'],
+    storm_herald: ['resonance', 'thunder_gauntlet', 'sanctuary', 'rolling_thunder'],
+    gale_roc: ['volley', 'hunters_mark', 'feather_cloak', 'grappling_hook'],
+    cinder_wyrm: ['ember_blade', 'reckless_charge', 'fireproof_cloak', 'shared_strength'],
+    siege_ogre: ['splitting_maul', 'boulder_sling', 'anchor_stance', 'intervene'],
+    tusk_matriarch: ['unbridled', 'hunting_bow', 'iron_lungs', 'tusk_charge'],
+    rune_warden: ['runic_blade', 'wind_up_hammer', 'warding_rune', 'clockwork_charm'],
+    magma_colossus: ['charged_lance', 'ember_refrain', 'obsidian_plate', 'molten_burst'],
+    comet_caller: ['snake_eyes', 'star_bow', 'star_aegis', 'arcane_ladder'],
+    earth_juggernaut: ['branding_iron', 'cauterizing_sigil', 'juggernaut_plate', 'bloodied_cleave'],
+    crystal_sovereign: ['shard_knife', 'prism_edge', 'mirror_shard', 'called_shot']
+  };
+  for (var bid in NEWDROPS) { var bb = boss(bid), old = bb.drops.slice(); bb.drops = NEWDROPS[bid]; bb.v47drops = old; }
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 3;

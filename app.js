@@ -133,7 +133,7 @@ function costTxt(a) {
   if (!a.c) return 'passive';
   var c = a.c, s;
   if (c === 'any') s = '[Any]'; else if (c === 'even') s = '[Even]'; else if (c === 'odd') s = '[Odd]'; else if (c === 'doubles') s = '[Doubles]';
-  else if (COMBO_N[c]) s = { pair7: '[Pair 7]', evenpair: '[Even pair]', straight2: '[Straight 2]', straight3: '[Straight 3+]', diff3: '[Diff 3+]', triples: '[Triples]' }[c];
+  else if (COMBO_N[c]) s = { pair7: '[Pair 7]', evenpair: '[Even pair]', straight2: '[Straight 2]', straight3: '[Straight 3+]', diff3: '[Diff 3+]', triples: '[Triples]', doubles2: '[Doubles 2-]', straight4: '[Straight 4]', diff5: '[Diff 5]' }[c];
   else if (c[0] === 'eq') s = '[' + c[1] + ']'; else if (c[0] === 'lte') s = '[' + c[1] + '-]'; else if (c[0] === 'gte') s = '[' + c[1] + '+]'; else s = '[' + c[1] + '!]';
   return s;
 }
@@ -148,10 +148,13 @@ function rangeTxt(a) {
 }
 function isCd(a) { return a.c && a.c[0] === 'cd'; }
 /* combo costs (v5, Rulebook 3.3): how many dice each takes (straight3: 3 or more) */
-var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3 };
+var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3, doubles2: 2, straight4: 4, diff5: 2 };
 function comboOk(k, dice) {
   var v = dice.map(function (d) { return d.v; }).sort(function (x, y) { return x - y; });
   if (k === 'doubles') return v.length === 2 && v[0] === v[1];
+  if (k === 'doubles2') return v.length === 2 && v[0] === v[1] && v[0] <= 2;
+  if (k === 'diff5') return v.length === 2 && v[0] === 1 && v[1] === 6;
+  if (k === 'straight4') { if (v.length !== 4) return false; for (var j = 1; j < 4; j++) if (v[j] !== v[j - 1] + 1) return false; return true; }
   if (k === 'triples') return v.length === 3 && v[0] === v[2];
   if (k === 'pair7') return v.length === 2 && v[0] + v[1] === 7;
   if (k === 'evenpair') return v.length === 2 && v[0] % 2 === 0 && v[1] % 2 === 0;
@@ -182,7 +185,7 @@ function startFight(bid) {
       cons: (function () { var o = {}; pc.load.filter(isCons).forEach(function (id) { o[id] = stackOf(pc, id); }); return o; })(), drank: {},
       rosary: pc.load.reduce(function (t, id) { return t + (A[id].fx.rosary || 0); }, 0), eyeMax: pc.load.reduce(function (t, id) { return t + (A[id].fx.rerolls || 0); }, 0), eye: 0,
       fuse: pc.load.reduce(function (t, id) { return t + (A[id].fx.fuse || 0); }, 0),
-      t6: (function () { var o = { six: 0, chainB: 0, mom: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'anchor', 'hg', 'mend', 'nudge', 'setCost'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
+      t6: (function () { var o = { six: 0, chainB: 0, mom: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0, rhythm: 0, reson: 0, lungs: 0, refrain: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'anchor', 'hg', 'mend', 'nudge', 'setCost', 'rhythm', 'reson', 'lungs', 'refrain'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
   });
   if (b.twins) {      // Twin bosses: Sol at the boss's spot, Luna 2 hexes away (Bond is on from the start)
     var tn = C.party.length;
@@ -289,9 +292,19 @@ function occupied(h, exceptCi) {
 function roll(col) { var sd = S.specialDice && S.specialDice[col]; return sd ? sd.faces[rnd(6)] : 1 + rnd(6); }      // special dice (Gambler's Den) have their own faces
 function isSpecial(col) { return !!(S.specialDice && S.specialDice[col]); }
 function takeFromPool(c) {
-  if (!c.pool.length) { c.pool = c.discard; c.discard = []; if (c.pool.length) log('', c.name + ' refreshes the dice pool.'); }
+  if (!c.pool.length) { c.pool = c.discard; c.discard = []; if (c.pool.length) { log('', c.name + ' refreshes the dice pool.'); if (c.t6 && c.t6.refrain && F.phase !== 'won') emberRefrain(c); } }
   if (!c.pool.length) return null;
   return c.pool.splice(rnd(c.pool.length), 1)[0];
+}
+var LINGER = null, COMBO_LAST = null;      // the Linger entry resolving again (Second Wind's difference, Resonance); the last combo's dice
+function emberRefrain(c) {      // v5 Trinket: when you Refresh your pool, deal N to the boss and every add next to you
+  var ci = F.chars.indexOf(c); if (ci < 0) return;
+  hitEnemy(ci, c.t6.refrain, 'Ember Refrain', null);
+  F.adds.filter(function (x) { return dist(c.pos, x.pos) === 1; }).forEach(function (x) { if (F.phase !== 'won') hitEnemy(ci, c.t6.refrain, 'Ember Refrain', x); });
+}
+function guardOf(i) {      // v5 Intervene: a hit that targets i alone goes to whoever guards i
+  var g = F.chars.map(function (o, k) { return k; }).filter(function (k) { return F.chars[k].hp > 0 && F.chars[k].guard === i; })[0];
+  return g != null ? g : i;
 }
 function draw(c, n) {
   for (var i = 0; i < n; i++) { var col = takeFromPool(c); if (!col) break; c.hand.push({ id: F.dieId++, v: roll(col), c: col }); }
@@ -359,7 +372,7 @@ function reveal() {
       var a = A[l.aid];
       if (F.phase === 'won') return;
       if (a.rg && !inRange(c, a.rg)) log('', c.name + "'s lingering " + a.n + ' is out of Range: no effect.');
-      else { log('', c.name + "'s " + a.n + ' lingers and resolves again (' + l.c + l.v + ').'); runFx(ci, l.aid, l.v, l.c, null); }
+      else { log('', c.name + "'s " + a.n + ' lingers and resolves again (' + l.c + l.v + ').'); LINGER = l; try { runFx(ci, l.aid, l.v, l.c, null); } finally { LINGER = null; } }
       c.discard.push(l.c);
     });
     c.lingers = [];
@@ -442,9 +455,11 @@ function endRound() {
     c.apUsed = false; c.nextR = 0; c.zeroE = false;
     for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c); });
     c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
+    c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0;
     c.taunt = false; c.vuln = 0; c.rooted = false; c.hitThis = false; c.mirrorUsed = false; c.passiveUsed = false; c.noPush = false; c.noStagger = false; c.fireproof = false; c.smoke = false; c.noBlight = false; c.openUsed = false; c.halfSoak = false; c.anchorE = false; c.twinMark = null; c.fireTonic = false; c.free = false; c.raw = 0; c.app = 0; c.star = Math.max(0, c.star - 1); c.noStar = false; c.pierce = false; c.bcols = {};
     if (c.hp < 0) c.hp = 0;
   });
+  F.slow = 0;
   F.sel.dice = []; F.mode = null; F.plan = null; F.target = null; F.marks = null; F.rt = null; F.tgthex = null; F.safe = null; F.soaks = []; F.trail = null; F.delayed = []; F.force = null; F.noTurn = false; F.bastion = null;
   if (F.exposed && F.round >= F.exposed.round) F.exposed = null;
   if (!alive().length) { F.phase = 'lost'; log('hd', 'The party is defeated.'); return; }
@@ -482,7 +497,7 @@ function canUse(ci, aid) {
   if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
   if (a.type === 'Cons' && !(c.cons[aid] > 0)) return 'None left in the stack.';
   if (a.fx.fightOnce && c.fonce && c.fonce[aid]) return 'Once per fight.';
-  if (a.fx.chain && c.chain[aid] != null && c.chain[aid] + (a.fx.chainUp ? 1 : 0) !== dice[0].v) return a.fx.chainUp ? 'Climbing Chain: the next die must be one higher than the last (' + (c.chain[aid] + 1) + ').' : 'Chain: the die must match the last one spent on it (' + c.chain[aid] + ').';
+  if (a.fx.chain && c.chain[aid] != null && c.chain[aid] + (a.fx.chainUp ? 1 : 0) !== dice[0].v && !(c.t6 && c.t6.rhythm && Math.abs(c.chain[aid] + (a.fx.chainUp ? 1 : 0) - dice[0].v) <= 1)) return a.fx.chainUp ? 'Climbing Chain: the next die must be one higher than the last (' + (c.chain[aid] + 1) + ').' : 'Chain: the die must match the last one spent on it (' + c.chain[aid] + ').';
   if (a.rg && !inRange(c, a.rg)) return 'Out of Range (' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') + ').';
   return '';
 }
@@ -495,11 +510,17 @@ function useAction(ci, aid) {
   if (!free && !freeE && c.zeroE && a.type !== 'Cons' && (a.e == null ? 1 : a.e) > 0) { freeE = true; c.zeroE = false; log('', '  Shadow Dance: this action costs 0 Energy.'); }
   if (V5 && a.e === 0 && !a.fx.passive) c.once['e0_' + aid] = true;
   var refund = !free && !freeE && ((a.fx.refund1 && d0.v === 1) || (a.fx.refundB && (d0.c === 'B' || d0.c === 'W')));      // Capstones: a [1] (Tide Leviathan) or a blue die (Stonehide Behemoth) refunds the Energy
+  var paidE = !free && !freeE && !refund ? (a.e == null ? 1 : a.e) : 0;
   if (!free && !freeE && !refund) c.energy -= a.e == null ? 1 : a.e;
+  if (a.fx.dumpE) {      // v5 Energy dump: spend all your remaining Energy, this action included
+    c.dumpE = paidE + c.energy; c.energy = 0; log('', '  ' + c.name + ' spends ' + c.dumpE + ' Energy.');
+    if (c.t6 && c.t6.lungs && c.dumpE) { c.armor += c.t6.lungs * c.dumpE; log('', '  Iron Lungs: ' + c.name + ' gains ' + c.t6.lungs * c.dumpE + ' Armor this round.'); }
+  }
+  c.cols = c.cols || {}; dice.forEach(function (x) { c.cols[x.c] = 1; });      // colours spent this round (Prism Edge)
   if (refund) log('', '  Paid with ' + (a.fx.refundB ? 'a blue die' : 'a [1]') + ': the Energy is refunded.');
   log('', c.name + ' uses ' + a.n + ' with ' + dice.map(dieTxt).join(' + ') + (free ? ' (Blank Scroll: no Energy, the die stays)' : '') + '.');
   if (free) { /* the die stays in hand */ }
-  else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); c.lingers.push({ aid: aid, v: d0.v, c: d0.c }); F.sel.dice = []; }
+  else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); if (dice.length > 1) spend(c, dice.slice(1)); c.lingers.push({ aid: aid, v: d0.v, c: d0.c, diff: dice.length > 1 ? Math.abs(dice[0].v - dice[1].v) : null }); F.sel.dice = []; }
   else if (a.fx.back1 && dice.length > 1) { spend(c, dice.slice(1)); F.sel.dice = []; log('', '  ' + dieTxt(d0) + ' goes back to ' + c.name + "'s hand."); }      // v5 Hundred Fists: one of the dice returns
   else if (!a.fx.keep) { spend(c, dice); F.sel.dice = []; }
   c.rep = !!(a.fx.chain && c.chain[aid] != null);      // Prayer Beads: this use repeats a Chain
@@ -633,7 +654,7 @@ function runFx(ci, aid, v, col, die) {
   var wild = c.wild && col; if (wild) c.wild = false;
   if (col === 'W') wild = true;
   var isR = col === 'R' || wild, isY = col === 'Y' || wild, isB = col === 'B' || wild;
-  var cdice = COMBO_DICE; COMBO_DICE = null;
+  var cdice = COMBO_DICE; COMBO_DICE = null; COMBO_LAST = cdice;
   if (cdice) cdice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });      // a combo: any of its dice gives its color bonus (3.3)
   var pc0 = C && C.party ? C.party[c.pi] : null, pipC = A[aid].type !== 'Cons' ? pipOf(pc0, aid) : null, pipTo = null;      // Smith pip: +1 when paid with that color (11)
   if (pipC && col && (col === pipC || wild || (cdice && cdice.some(function (d) { return d.c === pipC || d.c === 'W'; })))) {
@@ -645,6 +666,7 @@ function runFx(ci, aid, v, col, die) {
   if (pipTo === 'hl' && fx.hl) fx.hl += 1;
   if (fx.omniB != null) { if (!isR) delete fx.d; if (isB) { fx.hl = fx.omniB; fx.b = 0; } if (isY) { fx.mv = fx.omniY; fx.y = 0; } }      // Omni-orb: the die's color picks the effect (a Wild die gives all three)
   if (fx.colorHits) fx.times = c.ccHits || 1;
+  if (fx.arHalfV) fx.ar = Math.ceil(v / 2);      // Bulwark Stance: half [?], rounded up
   if (fx.perHand) { fx.d = (fx.d || 0) + fx.perHand * c.hand.length; log('', '  ' + c.hand.length + ' dice in hand: ' + fx.d + ' damage.'); }      // Capstone: damage per die in hand as it resolves      // Colorcast: one hit per color that filled it
   var hasEffect = fx.d != null || fx.dv || fx.ar || fx.hl || fx.mv || fx.mvv, mult = 1;
   if (hasEffect && c.mult > 1) { mult = c.mult; c.mult = 1; }
@@ -664,6 +686,13 @@ function runFx(ci, aid, v, col, die) {
       if (c.cls === 'Barbarian' && c.hurtLast && !c.apUsed) { per += 1; c.apUsed = true; log('', '  Barbarian passive: +1 (took damage last round).'); }
     }
     if (fx.still && !c.moved) per += fx.still;
+    if (fx.perDie && cdice) { per += fx.perDie * cdice.length; log('', '  ' + cdice.length + ' dice: +' + fx.perDie * cdice.length + '.'); }
+    if (fx.dmgPerDisc) { var dpd = Math.min(fx.dmgPerDisc[1], Math.floor(fx.dmgPerDisc[0] * c.discard.length)); per += dpd; log('', '  ' + c.discard.length + ' dice in the discard: +' + dpd + '.'); }
+    if (fx.perColor) { var ncol = Object.keys(c.cols || {}).length; per += fx.perColor * ncol; log('', '  ' + ncol + ' colour' + (ncol === 1 ? '' : 's') + ' spent this round: +' + fx.perColor * ncol + '.'); }
+    if (fx.dumpE) { per += fx.dumpE * (c.dumpE || 0); c.dumpE = 0; }
+    if (!fx.flat && c.called && die && die.v === c.called.v) { per += c.called.n; log('', '  Called Shot (' + c.called.v + '): +' + c.called.n + '.'); }
+    if (!fx.flat && c.markHex && a.rg && a.rg[0] >= 2) { var mh = Math.max(0, dist(c.pos, tgt() ? tgt().pos : F.boss.pos) - 2); if (mh) { per += mh; log('', "  Hunter's Mark: +" + mh + '.'); } }
+    if (LINGER && c.t6 && c.t6.reson) { per += c.t6.reson; log('', '  Resonance: +' + c.t6.reson + '.'); }
     if (!fx.flat) per += (isY ? (fx.yd || 0) : 0) + (isB ? (fx.bd || 0) : 0);      // yellow / blue damage bonuses
     if (fx.dumpR && c.dumpN) { per += (fx.r || 0) * c.dumpN; c.dumpN = 0; }      // Dumping red: each extra red die adds the red bonus again
     if (fx.armDmg) { F.delayed.push({ ci: ci, kind: 'slam', mult: fx.armDmg, n: a.n, boss: !tgt(), tkey: F.boss.tkey }); log('', '  ' + c.name + ' braces: after the boss acts this round, ' + a.n + ' deals damage equal to their Armor if they are next to it.'); return; }      // Capstone: Shield Slam (retaliation)
@@ -693,7 +722,7 @@ function runFx(ci, aid, v, col, die) {
     });
   }
   if (fx.sp === 'twinstep') { c.twinMark = c.pos.slice(); log('', '  Twinned Step: a marker is set here. Return to it free any time this round.'); }
-  var n = (fx.mv || 0) + (fx.mvv ? v : 0);
+  var n = (fx.mv || 0) + (fx.mvv ? v : 0) + (fx.mvDiff && cdice && cdice.length >= 2 ? Math.abs(cdice[0].v - cdice[1].v) : 0);
   if (n && !fx.flat) n += (isY ? (fx.y || 0) : 0) + c.speed + (pipTo === 'mv' ? 1 : 0);
   n *= mult; if (n && peg) n += peg;
   if (n && fx.mvFirst) startMove(ci, n, { then: doDamage }); else doDamage();
@@ -703,6 +732,7 @@ function runFx(ci, aid, v, col, die) {
     if (fx.arAdjEnemy) ar += fx.arAdjEnemy * enemiesNear(c, 1);
     if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], Math.floor(fx.arPerDiscard[0] * c.discard.length));
     c.armor += ar * mult + peg; log('', '  ' + c.name + ' gains ' + (ar * mult + peg) + ' Armor this round.');
+    if (fx.allyArSame) F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1) { o.armor += ar * mult + peg; log('', '  ' + o.name + ' gains ' + (ar * mult + peg) + ' Armor.'); } });
     warriorShare(ci, ar * mult + peg);
     if (fx.allyAr) F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) >= 1 && dist(o.pos, c.pos) <= (fx.allyRg || 1)) { o.armor += fx.allyAr; log('', '  ' + o.name + ' gains ' + fx.allyAr + ' Armor.'); } });
   }
@@ -734,6 +764,8 @@ function runFx(ci, aid, v, col, die) {
     if (allies.length) ask('Twin Prayer: heal which ally for ' + ha2 + '?', allies.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) { var o = F.chars[i], b0 = o.hp; o.hp = Math.min(o.max, o.hp + (o.blight > 0 ? Math.floor(ha2 / 2) : ha2)); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); });
     else log('', '  No ally within 3 to heal.');
   }
+  if (fx.addsNear) F.adds.filter(function (x) { return dist(x.pos, F.boss.pos) === 1; }).forEach(function (x) { if (F.phase !== 'won') hitEnemy(ci, fx.addsNear, a.n, x); });
+  if (fx.markHex) { c.markHex = true; log('', "  Hunter's Mark: ranged attacks this round deal +1 per hex past 2."); }
   if (fx.self) { c.hp -= fx.self; c.hurt = true; log('', '  ' + c.name + ' takes ' + fx.self + '.'); }
   if (fx.vuln) c.vuln += fx.vuln;
   if (fx.noPush) c.noPush = true;
@@ -778,7 +810,7 @@ function special(ci, aid, fx, v, col, die) {
     case 'salvage':
       for (var i = 0; i < 2 && c.discard.length; i++) { var cc = c.discard.splice(rnd(c.discard.length), 1)[0]; c.hand.push({ id: F.dieId++, v: roll(cc), c: cc }); }
       log('', '  Salvaged dice from the discard.'); break;
-    case 'teleport': startMove(ci, fx.tp, { tp: true, exact: fx.exact, adjBoss: fx.adjBoss, nocount: aid === 'blip' }); break;
+    case 'teleport': startMove(ci, fx.tp, { tp: true, exact: fx.exact, adjBoss: fx.adjBoss, rear: fx.rearTp, nocount: aid === 'blip' }); break;
     case 'acid':
       F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1) { o.hp -= fx.d; log('', '  ' + o.name + ' takes ' + fx.d + ' from Acid Blast.'); } });
       F.adds.filter(function (x) { return dist(c.pos, x.pos) === 1; }).forEach(function (x) { hitEnemy(ci, fx.d, 'Acid Blast', x); });
@@ -796,6 +828,46 @@ function special(ci, aid, fx, v, col, die) {
     case 'eruption':
       var ed = dist(c.pos, (tgt() ? tgt().pos : F.boss.pos)), ev = (V5 ? { 1: 11, 2: 8, 3: 5 } : { 1: 10, 2: 7, 3: 4 })[ed] || 0;      // v5: on the curve (2026-12-08)
       hitEnemy(ci, ev + c.next, A[aid].n, tgt(), c.pierce); c.next = 0; c.pierce = false; break;
+    case 'counterweight': {
+      var others = c.hand.filter(function (x) { return x !== die; });
+      if (!others.length) { log('', '  Counterweight: no other die in hand.'); break; }
+      ask('Counterweight: set which die to ' + (7 - v) + '?', others.map(function (x) { return { label: dieTxt(x), val: x.id }; }), function (id) { var x = c.hand.filter(function (y) { return y.id === id; })[0]; if (x) { x.v = 7 - v; log('', '  ' + c.name + "'s die is now " + dieTxt(x) + '.'); } });
+      break; }
+    case 'secondwind': {
+      var swd = LINGER ? LINGER.diff : (COMBO_LAST && COMBO_LAST.length >= 2 ? Math.abs(COMBO_LAST[0].v - COMBO_LAST[1].v) : 0);
+      var swB = LINGER ? (col === 'B' || col === 'W') : !!(COMBO_LAST && COMBO_LAST.some(function (x) { return x.c === 'B' || x.c === 'W'; }));
+      var sh = Math.floor((swd || 0) / 2) + (swB ? fx.b || 0 : 0);
+      var sb0 = c.hp; c.hp = Math.min(c.max, c.hp + (c.blight > 0 ? Math.floor(sh / 2) : sh)); log('', '  Second Wind: ' + c.name + ' heals ' + (c.hp - sb0) + '.');
+      break; }
+    case 'slow2': F.slow = 2; log('', '  The boss is Slowed: its moves this round are 2 shorter (never below 1).'); break;
+    case 'sanctuary': {
+      var sa = fx.hlA + ((col === 'B' || col === 'W') ? fx.b || 0 : 0);
+      var nearA = F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1; });
+      if (!nearA.length) log('', '  Sanctuary: no ally next to ' + c.name + '.');
+      nearA.forEach(function (o) { var b0 = o.hp; o.hp = Math.min(o.max, o.hp + (o.blight > 0 ? Math.floor(sa / 2) : sa)); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); });
+      break; }
+    case 'grapple': {
+      var ga = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
+      if (!ga.length) { log('', '  Grappling Hook: no ally within 3.'); break; }
+      ask('Grappling Hook: move which ally up to 2?', ga.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { log('', '  ' + c.name + ' pulls ' + F.chars[i].name + ': move them up to 2.'); startMove(i, 2, { nocount: true }); });
+      break; }
+    case 'shared': {
+      var shA = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0; });
+      var shN = fx.sh + ((col === 'R' || col === 'W') ? fx.shR || 0 : 0);
+      if (!shA.length) { log('', '  Shared Strength: no ally.'); break; }
+      ask('Shared Strength: whose next attack gets +' + shN + '?', shA.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { F.chars[i].next += shN; log('', '  ' + F.chars[i].name + "'s next attack this round: +" + shN + '.'); });
+      break; }
+    case 'intervene': {
+      var ia = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0; });
+      if (!ia.length) { log('', '  Intervene: no ally.'); break; }
+      ask('Intervene: guard which ally?', ia.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { c.guard = i; log('', '  ' + c.name + ' guards ' + F.chars[i].name + ': single-target boss abilities on them hit ' + c.name + ' instead this round.'); });
+      break; }
+    case 'called': c.called = { v: v, n: fx.callN }; log('', '  Called Shot: attacks paid with a ' + v + ' deal +' + fx.callN + ' this round.'); break;
+    case 'rallycry': {
+      var ra2 = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
+      if (!ra2.length) { log('', '  Rally Cry: no ally within 3.'); break; }
+      ask('Rally Cry: which ally gains 1 Energy?', ra2.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { F.chars[i].energy += 1; log('', '  ' + F.chars[i].name + ' gains 1 Energy this round.'); });
+      break; }
     case 'pierce': c.pierce = true; log('', '  It also ignores Hardened.'); break;
     case 'allyArmor':
       var aamt = fx.aar + (col === 'B' || col === 'W' ? (fx.b || 0) : 0);
@@ -945,6 +1017,7 @@ function reach(ci, m) {
       var d = dist(h, c.pos);
       if (occupied(h, ci) || d === 0 || d > m.left || (m.exact && d !== m.left) || (F.back && !onBack(h))) return;
       if (m.adjBoss && dist(h, F.boss.pos) !== 1) return;
+      if (m.rear && F.boss.def.facing && F.boss.face != null && zone(h, F.boss.pos, F.boss.face) !== 'rear') return;      // Shadow Slip: the boss's rear
       out[key(h)] = d;
     });
     return out;
@@ -959,7 +1032,7 @@ function reach(ci, m) {
 }
 function startMove(ci, n, o) {
   if (F.chars[ci].rooted) { log('', '  ' + F.chars[ci].name + ' is turned to stone and can\'t move this round.'); if (o.then) o.then(); return; }
-  F.mode = { k: 'move', ci: ci, left: n, tp: o.tp, exact: o.exact, adjBoss: o.adjBoss, nocount: o.nocount, then: o.then };
+  F.mode = { k: 'move', ci: ci, left: n, tp: o.tp, exact: o.exact, adjBoss: o.adjBoss, rear: o.rear, nocount: o.nocount, then: o.then };
   F.sel.ci = ci;
 }
 function endMove() { var m = F.mode; F.mode = null; if (m && m.then) m.then(); }
@@ -1065,6 +1138,7 @@ function pickTarget(card, go) {
   var al = F.chars.map(function (c, i) { return i; }).filter(function (i) { return F.chars[i].hp > 0; });
   if (card.tg === 'adjacent' || card.tg === 'all' || card.tg === 'self') return go(null);
   if (card.tg === 'orb') { if (F.orb && F.orb.holder != null && F.chars[F.orb.holder].hp > 0) return go(F.orb.holder); card = { tg: 'furthest', n: card.n }; }      // Annihilation Beam: the Orb's holder, else the furthest
+  var go0 = go; go = function (i) { go0(i == null ? i : guardOf(i)); };      // Intervene
   var taunt = al.filter(function (i) { return F.chars[i].taunt; });
   if (taunt.length) return go(taunt[0]);
   al = al.filter(function (i) { return !smokeHidden(i); }); if (!al.length) return go(null);      // Smoke Bomb: no one left to target, the attack misses (decided 2026-11-19; half damage was the tested alternative)
@@ -1171,18 +1245,19 @@ function buildPlan(card, ti, extra) {
     if (kind !== 'kb') lastHit = [];
     if (bdef.facing && kind !== 'move' && kind !== 'tpadj' && kind !== 'leap') turn();
     if (kind === 'move' && ti != null) {
-      var tp = pos[ti];
+      var tp = pos[ti], opN = F.slow ? Math.max(1, op[1] - F.slow) : op[1];      // Pinning Shot: Slowed
+      if (F.slow && opN < op[1]) steps.push({ k: 'note', text: F.boss.def.n + ' is Slowed: it moves up to ' + opN + '.' });
       if (op[2] === 'toward') {
         var mrg = V5 && card.rg ? card.rg : 1;      // v5 movement rule: up to N toward the target, stopping as soon as it is in Range
         if (dist(bp, tp) <= mrg) { stayed = true; return; }
         var goals = (mrg > 1 ? HEXES.filter(function (h) { return dist(h, tp) <= mrg; }) : nbs(tp)).filter(function (h) { return !occ(h) && !same(h, tp); }), dB = bfs([bp]), dG = goals.length ? bfs(goals) : {};
         if (dG[key(bp)] == null) { stayed = true; steps.push({ k: 'note', text: F.boss.def.n + ' has no path to ' + F.chars[ti].name + '.' }); return; }
-        var L = dG[key(bp)]; moved = Math.min(op[1], L);
+        var L = dG[key(bp)]; moved = Math.min(opN, L);
         var cands = HEXES.filter(function (h) { return dB[key(h)] === moved && dG[key(h)] === L - moved; });
         cands.sort(function (x, y) { return (fsim[key(y)] ? 1 : 0) - (fsim[key(x)] ? 1 : 0) || dist(x, tp) - dist(y, tp); });   // players choose: stop on a fire token if it can
         if (cands.length) bp = cands[0]; else moved = 0;
       } else {
-        for (i = 0; i < op[1]; i++) {
+        for (i = 0; i < opN; i++) {
           var best = null;
           nbs(bp).forEach(function (h) { if (!occ(h) && dist(h, tp) > dist(bp, tp) && (!best || dist(h, tp) > dist(best, tp))) best = h; });
           if (!best) break; bp = best; moved++;
@@ -1732,7 +1807,8 @@ function toast(t) { if (AUTO) return; TOAST = t; clearTimeout(toast.h); toast.h 
 /* ---------- bot: plays the players' side (auto-play and "let the bot play this turn") ----------
    One-round lookahead: for every hex it could end on, the bot runs the boss's real resolution and compares the damage.
    Careful bot = dodges, soaks, shields and heals. Reckless bot = walks into range and attacks, nothing else. */
-function autoTarget(card) {
+function autoTarget(card) { var i = autoTarget0(card); return i == null ? i : guardOf(i); }      // Intervene
+function autoTarget0(card) {
   var al = F.chars.map(function (c, i) { return i; }).filter(function (i) { return F.chars[i].hp > 0; });
   if (!al.length || card.tg === 'adjacent' || card.tg === 'all' || card.tg === 'self') return null;
   if (card.tg === 'orb') { if (F.orb && F.orb.holder != null && F.chars[F.orb.holder].hp > 0) return F.orb.holder; card = { tg: 'furthest', n: card.n }; }
@@ -1873,6 +1949,15 @@ function botValue(ci, aid, dice, reckless, base) {
   if (fx.ifv && v === fx.ifv.v) for (k in fx.ifv) fx[k] = fx.ifv[k];
   if (fx.sp === 'taunt' && (F.boss.def.tier < 4 || reckless || c.taunt)) return 0;
   if (fx.keep || fx.sp === 'split' || fx.sp === 'reroll1' || fx.sp === 'salvage' || fx.sp === 'slow') return 0;
+  if (fx.arHalfV) fx.ar = Math.ceil(v / 2);
+  if (fx.sp === 'called') {      // Called Shot: worth it when other dice in hand show the same number and can pay attacks
+    var same5 = c.hand.filter(function (x) { return dice.indexOf(x) < 0 && x.v === v; }).length;
+    return c.energy - e >= 1 ? Math.min(same5, c.energy - e) * fx.callN * 0.8 - 1 : 0;
+  }
+  if (fx.sp === 'shared' || fx.sp === 'rallycry') {      // a boost for an ally: about what one ally action is worth
+    var ally5 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && (fx.sp === 'shared' || dist(o.pos, c.pos) <= 3); });
+    return ally5 ? (fx.sp === 'shared' ? (fx.sh + (col === 'R' || col === 'W' ? fx.shR || 0 : 0)) * 0.8 : 3) : 0;
+  }
   var isR = col === 'R' || col === 'W', isY = col === 'Y' || col === 'W', isB = col === 'B' || col === 'W', t = tgt();
   var v5d = 0;      // v5: combo colours, Smith pip, Dice Difference, class passives
   if (V5) {
@@ -1886,6 +1971,12 @@ function botValue(ci, aid, dice, reckless, base) {
       var rng5 = !!(a.rg && a.rg[0] >= 2), tp5 = t ? t.pos : F.boss.pos;
       v5d += pip5;
       if (fx.perDiff && dice.length >= 2) v5d += fx.perDiff * Math.abs(dice[0].v - dice[1].v);
+      if (fx.perDie) v5d += fx.perDie * dice.length;
+      if (fx.dmgPerDisc) v5d += Math.min(fx.dmgPerDisc[1], Math.floor(fx.dmgPerDisc[0] * c.discard.length));
+      if (fx.perColor) { var cl5 = {}; for (var kc in (c.cols || {})) cl5[kc] = 1; dice.forEach(function (d) { cl5[d.c] = 1; }); v5d += fx.perColor * Object.keys(cl5).length; }
+      if (fx.dumpE) v5d += fx.dumpE * Math.max(e, c.energy) - (c.energy - e) * 2.5;      // spends the rest of the Energy
+      if (c.called && v === c.called.v) v5d += c.called.n;
+      if (c.markHex && rng5) v5d += Math.max(0, dist(c.pos, tp5) - 2);
       if (rng5 && c.nextR) v5d += c.nextR;
       if (c.cls === 'Archer' && rng5) v5d += Math.max(0, dist(c.pos, tp5) - 3);
       if (c.cls === 'Rogue' && !c.apUsed && (c.moved || fx.mvFirst)) v5d += !t && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? 2 : 1;
@@ -1940,6 +2031,8 @@ function botValue(ci, aid, dice, reckless, base) {
     if (fx.hl && fx.overAr) { var amt0 = fx.hl + (isB ? (fx.b || 0) : 0), mo = 0; F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= (fx.hrg != null ? fx.hrg : 3))) mo = Math.max(mo, o.max - o.hp); }); val += Math.floor(Math.max(0, amt0 - mo) * fx.overAr) * 0.8; }
     if (fx.hl) { var amt = fx.hl + (fx.hlv ? v : 0) + (isB ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, c.discard.length) : 0) + (a.type !== 'Cons' && c.t6 ? c.t6.mend : 0), miss = 0; F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= (fx.hrg != null ? fx.hrg : 3))) miss = Math.max(miss, o.max - o.hp); /* a heal on a Blighted character is halved, but the bot counts it whole: healing more often plays better */ }); val += Math.min(amt, miss) * (fx.scorchT ? 0.7 : 1.1); if (a.type === 'Cons' && (miss < amt || c.hp > c.max * 0.6)) val = 0; }
     if (fx.sp === 'stoneform') { var sa = (fx.ars + (isB ? (fx.b || 0) : 0)) * c.energy; val += Math.min(sa * 1.5, base.per[ci]) * 1.3 - (c.energy - 1) * 3; }
+    if (fx.sp === 'sanctuary') F.chars.forEach(function (o, oi) { if (oi !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1) val += Math.min(fx.hlA + (isB ? fx.b || 0 : 0), o.max - o.hp) * 1.1 * 1.8; });      // Linger: about twice
+    if (fx.sp === 'secondwind' && dice.length >= 2) val += Math.min(Math.floor(Math.abs(dice[0].v - dice[1].v) / 2) + (isB ? fx.b || 0 : 0), c.max - c.hp) * 1.1 * 1.8;
     if (fx.fireproof || fx.noPush || fx.noStar) val += 1;
     if (a.type === 'Cons' && fx.ar) val -= 3;                    // used up: keep it for a real hit
     if (fx.sp === 'stoneskin') val += (F.round <= 3 ? 6 : 3) * fx.amt;
@@ -1963,6 +2056,16 @@ function botValue(ci, aid, dice, reckless, base) {
   }
   return val;
 }
+function bigSets(c, pairs) {      // v5: straights of 3 and 4 dice (and Triples) for actions that cost them
+  var want = {}; c.acts.forEach(function (id) { var k = A[id].c; if (k === 'straight3' || k === 'straight4' || k === 'triples') want[k] = 1; });
+  if (!want.straight3 && !want.straight4 && !want.triples) return;
+  var h = c.hand, n = h.length;
+  for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) for (var k = j + 1; k < n; k++) {
+    var t3 = [h[i], h[j], h[k]];
+    if ((want.straight3 && comboOk('straight3', t3)) || (want.triples && comboOk('triples', t3))) pairs.push(t3);
+    if (want.straight4 || want.straight3) for (var l = k + 1; l < n; l++) { var t4 = t3.concat([h[l]]); if (want.straight4 && comboOk('straight4', t4)) pairs.push(t4); if (want.straight3 && comboOk('straight3', t4)) pairs.push(t4); }
+  }
+}
 function botHint(ci) {      // what the careful bot would do next with this hero, without doing it (the phone game's Hint button)
   var c = F.chars[ci]; if (!c || c.hp <= 0 || F.phase !== 'act') return null;
   var sd = F.sel.dice.slice(), sen = F.sel.en, sb = BOTCI, sr = F.reck, out = null;
@@ -1975,7 +2078,7 @@ function botHint(ci) {      // what the careful bot would do next with this hero
       if (c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) out = { kind: 'resolve', aid: 'bg' };
       if (!out && c.energy > 0 && c.hand.length) {
         var base = forecast(), pairs = c.hand.map(function (d) { return [d]; }), ens = [null].concat(F.adds.map(function (x, i) { return i; }));
-        c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); });
+        c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); }); if (V5) bigSets(c, pairs);
         pairs.forEach(function (dice) {
           F.sel.dice = dice.map(function (d) { return d.id; });
           ids.forEach(function (aid) {
@@ -2026,7 +2129,7 @@ function botChar(ci, reckless) {
     ids.forEach(function (aid) { if (isCd(A[aid]) && c.cd[aid] && c.cd[aid].val >= cdNeed(aid, c) && c.energy >= 1) full = aid; });
     if (!reckless && c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) { F.sel.en = null; resolveCd(ci, 'bg'); botSettle(ci, reckless); }      // free: use it when it helps
     var pairs = c.hand.map(function (d) { return [d]; });
-    c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); });
+    c.hand.forEach(function (d1, i) { c.hand.forEach(function (d2, j) { if (j > i && (V5 || d1.v === d2.v)) pairs.push([d1, d2]); }); }); if (V5) bigSets(c, pairs);
     var ens = [null].concat(F.adds.map(function (x, i) { return i; }));
     pairs.forEach(function (dice) {
       F.sel.dice = dice.map(function (d) { return d.id; });

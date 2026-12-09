@@ -1,0 +1,95 @@
+/* v5 unit checks for the theme actions that replaced the Tier 0-3 boss drops (2026-12-09). Run: node tools/v5unit.js
+   Loads the game files into one context so the engine's own functions (useAction, reveal, endRound...) can be called. */
+'use strict';
+var vm = require('vm'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
+global.window = global; global.process.env.V5 = '1';
+global.document = { getElementById: function () { return { innerHTML: '', scrollTop: 0, scrollHeight: 0 }; }, addEventListener: function () {} };
+global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
+['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
+var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw };\n})();', { filename: 'app.js' });
+var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
+function startFight(b) { T.C = C; T.startFight(b); F = T.F; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
+function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
+var A = SIRK.actions, fails = 0, ANSWER = null;
+T.setAsk(function (t, o, cb) { cb(ANSWER != null ? ANSWER(o) : o[0].val); });      // tests pick the answer
+function ok(name, cond, extra) { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (extra ? '  (' + extra + ')' : '')); }
+function fight(boss, classes, extra) {
+  C = newCampaign(); C.party = classes.map(function (cls, i) { var load = SIRK.v5kit(cls, 1).concat(extra[i] || []); return { name: cls, cls: cls, bg: cls, inv: load.slice(), load: load.slice(), mods: { hp: 0, power: 0, armor: 0, speed: 0, int: 0 }, pool: 'RRRRRYYYYYBBBBB'.split(''), bought: {} }; });
+  startFight(boss); F.phase = 'act'; F.card = { n: 'test', e: 3 }; F.round = 1;
+  F.chars.forEach(function (c) { c.energy = 3; c.hand = []; c.acts = c.acts; }); return F;
+}
+function hand(c, list) { c.hand = list.map(function (s) { return { id: F.dieId++, c: s[0], v: +s[1] }; }); }
+function use(ci, aid, idx) { var c = F.chars[ci]; F.sel.ci = ci; F.sel.dice = idx.map(function (i) { return c.hand[i].id; }); var why = canUse(ci, aid); if (why) return why; useAction(ci, aid); return ''; }
+function bossHpNow() { return F.boss.hp; }
+function place(ci, pos) { F.chars[ci].pos = pos; }
+
+// Rooted Strike: 2(+2R) +2 still
+fight('red_knight', ['Warrior', 'Rogue'], [['rooted_strike']]); place(0, [0, -1]); hand(F.chars[0], ['R5', 'Y2']);
+var h0 = bossHpNow(); ok('Rooted Strike usable', use(0, 'rooted_strike', [0]) === ''); ok('Rooted Strike 2+2R+2 still (+passive)', h0 - bossHpNow() >= 6, (h0 - bossHpNow()) + ' dealt');
+// Bulwark Stance: half [?] rounded up (+B)
+fight('red_knight', ['Warrior', 'Rogue'], [['bulwark_stance']]); hand(F.chars[0], ['B5']); use(0, 'bulwark_stance', [0]); ok('Bulwark Stance [5] blue = 3+1', F.chars[0].armor === 4, F.chars[0].armor);
+// Counterweight: the cost die stays, another becomes 7 - v
+fight('red_knight', ['Warrior', 'Rogue'], [['counterweight']]); hand(F.chars[0], ['R6', 'Y4', 'B4', 'R2']); ANSWER = function (o) { return o[0].val; };
+use(0, 'counterweight', [1]); ok('Counterweight keeps the 4 and makes the 6 a 3', F.chars[0].hand.length === 4 && F.chars[0].hand[0].v === 3 && F.chars[0].hand[1].v === 4, F.chars[0].hand.map(function (d) { return d.v; }).join(','));
+ok('Counterweight once per round', use(0, 'counterweight', [1]) !== '');
+// Prism Cascade: 2(+R) per die
+fight('purple_mage', ['Mage', 'Rogue'], [['prism_cascade']]); place(0, [0, -2]); hand(F.chars[0], ['Y2', 'Y3', 'Y4', 'B1']); h0 = bossHpNow();
+ok('Prism Cascade straight of 3', use(0, 'prism_cascade', [0, 1, 2]) === ''); ok('Prism Cascade deals 6', h0 - bossHpNow() === 6, h0 - bossHpNow());
+// Second Wind: half the difference rounded down (+B), Linger
+fight('green_troll', ['Barbarian', 'Cleric'], [['second_wind']]); var bb = F.chars[0]; bb.hp = 10; hand(bb, ['B1', 'Y6']);
+ok('Second Wind Diff 5', use(0, 'second_wind', [0, 1]) === ''); ok('Second Wind heals 2+1B', bb.hp === 13, bb.hp); ok('both dice left the hand', bb.hand.length === 0 && bb.lingers.length === 1);
+endRound(); F.deck = [{ n: 'x', e: 3, ops: [] }]; reveal(); ok('Second Wind Lingers: heals again', bb.hp === 16, bb.hp);
+// Pinning Shot: Slow
+fight('green_troll', ['Archer', 'Warrior'], [['pinning_shot']]); place(0, [0, -3]); hand(F.chars[0], ['R5']); use(0, 'pinning_shot', [0]); ok('Pinning Shot sets Slow', F.slow === 2); endRound(); ok('Slow ends with the round', F.slow === 0);
+// Rhythm Band: Chain repeat one off
+fight('orange_monk', ['Rogue', 'Mage'], [['flurry_blade', 'rhythm_band']]); place(0, [0, -1]); hand(F.chars[0], ['R3', 'R4', 'R6']);
+use(0, 'flurry_blade', [0]); ok('Rhythm Band: Chain repeat on a 4 after a 3', use(0, 'flurry_blade', [0]) === ''); ok('a 6 still refused', canUse(0, 'flurry_blade') !== '' || (F.sel.dice = [F.chars[0].hand[0].id], canUse(0, 'flurry_blade') !== ''));
+// Free Step: 0 Energy on a [1]
+fight('yellow_bandit', ['Rogue', 'Warrior'], [['free_step']]); hand(F.chars[0], ['Y1']); var e0 = F.chars[0].energy; use(0, 'free_step', [0]); ok('Free Step costs 0 Energy', F.chars[0].energy === e0 && F.mode && F.mode.left === 2);
+// Shadow Slip: rear hexes only
+fight('yellow_bandit', ['Rogue', 'Warrior'], [['shadow_slip']]); F.boss.face = 0; hand(F.chars[0], ['Y3', 'R3']); use(0, 'shadow_slip', [0, 1]);
+var hs = Object.keys(reach(0, F.mode)).map(unkey); ok('Shadow Slip offers only rear hexes', hs.length > 0 && hs.every(function (h) { return zone(h, F.boss.pos, F.boss.face) === 'rear'; }), hs.length + ' hexes');
+// Bone Pile: +1 per 2 discard dice, up to +4 damage
+fight('blue_golem', ['Warrior', 'Cleric'], [['bone_pile']]); place(0, [0, -1]); F.chars[0].discard = 'RRRRRYYYYY'.split(''); hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'bone_pile', [0]);
+ok('Bone Pile 1 + 4 (10 in discard, capped)', h0 - bossHpNow() === 5, h0 - bossHpNow());
+// Lockstep: you and adjacent allies 3(+B)
+fight('blue_golem', ['Warrior', 'Cleric'], [['lockstep']]); place(0, [2, -3]); place(1, [2, -2]); hand(F.chars[0], ['B3', 'R4']); use(0, 'lockstep', [0, 1]);
+ok('Lockstep: Warrior 4 and adjacent Cleric 4', F.chars[0].armor >= 4 && F.chars[1].armor >= 4, F.chars[0].armor + '/' + F.chars[1].armor);
+// Sanctuary + Resonance
+fight('storm_herald', ['Cleric', 'Warrior'], [['sanctuary'], []]); place(0, [2, -3]); place(1, [2, -2]); F.chars[1].hp = 5; hand(F.chars[0], ['B2']); use(0, 'sanctuary', [0]); ok('Sanctuary heals the adjacent ally 3+1', F.chars[1].hp === 9, F.chars[1].hp);
+fight('storm_herald', ['Warrior', 'Cleric'], [['thunder_gauntlet', 'resonance']]); place(0, [0, -1]); hand(F.chars[0], ['Y3']); use(0, 'thunder_gauntlet', [0]); h0 = bossHpNow(); endRound(); F.deck = [{ n: 'x', e: 3, ops: [] }]; reveal();
+ok('Resonance: the Linger hit again deals 3 + 2', h0 - bossHpNow() === 5, h0 - bossHpNow());
+// Hunter's Mark
+fight('gale_roc', ['Archer', 'Mage'], [['hunters_mark', 'volley']]); place(0, [0, -4]); hand(F.chars[0], ['Y6', 'Y3']); h0 = bossHpNow(); use(0, 'hunters_mark', [0]); var hm1 = h0 - bossHpNow(); h0 = bossHpNow(); use(0, 'volley', [0]);
+ok("Hunter's Mark then Volley at 4 hexes gets +2", h0 - bossHpNow() >= 3 + 2, hm1 + ' then ' + (h0 - bossHpNow()));
+// Volley range
+fight('gale_roc', ['Archer', 'Mage'], [['volley']]); place(0, [0, -2]); hand(F.chars[0], ['Y3']); ok('Volley refused at 2 hexes', use(0, 'volley', [0]) !== '');
+// Reckless Charge: move = difference
+fight('cinder_wyrm', ['Barbarian', 'Cleric'], [['reckless_charge']]); place(0, [0, -4]); hand(F.chars[0], ['R1', 'Y5']); use(0, 'reckless_charge', [0, 1]); ok('Reckless Charge moves up to 4', F.mode && F.mode.left === 4, F.mode && F.mode.left);
+// Ember Blade [5+]
+fight('cinder_wyrm', ['Barbarian', 'Cleric'], [['ember_blade']]); place(0, [0, -1]); hand(F.chars[0], ['Y4']); ok('Ember Blade refuses a 4', use(0, 'ember_blade', [0]) !== '');
+// Shared Strength
+fight('cinder_wyrm', ['Cleric', 'Barbarian'], [['shared_strength']]); hand(F.chars[0], ['R2']); use(0, 'shared_strength', [0]); ok('Shared Strength: ally next attack +5', F.chars[1].next === 5, F.chars[1].next);
+// Splitting Maul: [1] and [6]
+fight('siege_ogre', ['Barbarian', 'Warrior'], [['splitting_maul']]); place(0, [0, -1]); hand(F.chars[0], ['Y1', 'Y5']); ok('Splitting Maul refuses 1+5', use(0, 'splitting_maul', [0, 1]) !== ''); hand(F.chars[0], ['Y1', 'Y6']); h0 = bossHpNow(); ok('Splitting Maul 1+6', use(0, 'splitting_maul', [0, 1]) === ''); ok('deals 10 (+passive)', h0 - bossHpNow() >= 10, h0 - bossHpNow());
+// Intervene: guard redirects targeting
+fight('siege_ogre', ['Warrior', 'Rogue'], [['intervene']]); hand(F.chars[0], ['Y3', 'B4']); ANSWER = function (o) { return o[0].val; }; use(0, 'intervene', [0, 1]); ok('Intervene sets a guard', F.chars[0].guard === 1); ok('guardOf redirects', guardOf(1) === 0);
+// Unbridled + Iron Lungs
+fight('tusk_matriarch', ['Barbarian', 'Rogue'], [['unbridled', 'iron_lungs']]); place(0, [0, -1]); hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'unbridled', [0]);
+ok('Unbridled spends all 3 Energy: 9, halved by Hardened', F.chars[0].energy === 0 && h0 - bossHpNow() === 4, (h0 - bossHpNow()) + ' dealt; ' + F.log.slice(-6).map(function (l) { return l.t || l[1] || JSON.stringify(l); }).join(' | ')); ok('Iron Lungs: 6 Armor', F.chars[0].armor === 6, F.chars[0].armor);
+// Clockwork Charm (Hourglass key) on a Countdown
+fight('rune_warden', ['Warrior', 'Mage'], [['wind_up_hammer', 'clockwork_charm']]); hand(F.chars[0], ['Y4']); F.sel.ci = 0; F.sel.dice = [F.chars[0].hand[0].id]; park(0, 'wind_up_hammer'); ok('Clockwork Charm: a parked 4 counts 6', F.chars[0].cd.wind_up_hammer.val === 6, F.chars[0].cd.wind_up_hammer.val);
+// Ember Refrain on Refresh
+fight('magma_colossus', ['Mage', 'Barbarian'], [['ember_refrain']]); var mc = F.chars[0]; mc.pool = []; mc.discard = ['R', 'Y']; h0 = bossHpNow(); draw(mc, 1); ok('Ember Refrain: 8 on Refresh', h0 - bossHpNow() === 8 || (F.boss.def.hardened && h0 - bossHpNow() === 4), h0 - bossHpNow());
+// Snake Eyes and Arcane Ladder costs
+fight('comet_caller', ['Rogue', 'Mage'], [['snake_eyes'], ['arcane_ladder']]); place(0, [0, -1]); hand(F.chars[0], ['Y3', 'R3']); ok('Snake Eyes refuses 3+3', use(0, 'snake_eyes', [0, 1]) !== ''); hand(F.chars[0], ['Y2', 'R2']); ok('Snake Eyes takes 2+2', use(0, 'snake_eyes', [0, 1]) === '');
+F.mode = null; place(1, [0, -3]); hand(F.chars[1], ['Y2', 'R3', 'B4', 'Y5']); h0 = bossHpNow(); var why = use(1, 'arcane_ladder', [0, 1, 2, 3]); ok('Arcane Ladder takes 2-3-4-5', why === '', why); ok('Arcane Ladder deals 26+3R', h0 - bossHpNow() === 29, h0 - bossHpNow());
+// Bloodied Cleave
+fight('earth_juggernaut', ['Barbarian', 'Cleric'], [['bloodied_cleave']]); place(0, [0, -1]); F.chars[0].hp = 5; hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'bloodied_cleave', [0]); ok('Bloodied Cleave at low Health 3+3 (halved by Hardened)', h0 - bossHpNow() === 3, h0 - bossHpNow());
+// Prism Edge + Called Shot
+fight('crystal_sovereign', ['Mage', 'Archer'], [['prism_edge', 'called_shot']]); F.pillars = []; place(0, [0, -1]); hand(F.chars[0], ['Y4', 'B4', 'R2']); use(0, 'called_shot', [0]); h0 = bossHpNow(); use(0, 'prism_edge', [0]);
+ok('Called Shot +9 and Prism Edge 1 + 2x2 colours', h0 - bossHpNow() === 14, h0 - bossHpNow());
+// Rally Cry
+fight('red_knight', ['Warrior', 'Cleric'], [['rally_cry']]); place(0, [2, -3]); place(1, [2, -1]); hand(F.chars[0], ['Y3', 'B4']); var ce = F.chars[1].energy; use(0, 'rally_cry', [0, 1]); ok('Rally Cry: ally +1 Energy', F.chars[1].energy === ce + 1);
+console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
