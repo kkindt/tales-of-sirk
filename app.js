@@ -1531,7 +1531,7 @@ function buildPlan(card, ti, extra) {
       var b = bsim[bi], nh = add(b.pos, b.dir), stop = false;
       if (!inBoard(nh)) { b.pos = [99, 99]; steps.push({ k: 'bgone', i: bi, text: 'A boulder rolls over the edge.' }); return; }
       al.forEach(function (x) { if (fallen[x] || !same(pos[x], nh)) return;
-        hit(x, Math.ceil(F.chars[x].max / 2), 1, 'crush'); steps[steps.length - 1].crush = true;
+        hit(x, bdef.boulderCrush || Math.ceil(F.chars[x].max / 2), 1, 'crush');      /* v5: a fixed crush (boulderCrush) */ steps[steps.length - 1].crush = true;
         var r = pushDir(x, b.dir, 2); if (!r.mv && !fallen[x]) stop = true; });
       if (!stop && !bsim.some(function (o) { return o !== b && same(o.pos, nh); })) { b.pos = nh; steps.push({ k: 'broll', i: bi, to: nh.slice() }); }
     });

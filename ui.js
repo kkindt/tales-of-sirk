@@ -131,9 +131,9 @@ function roleTxt(cls) { return ROLES[cls] ? ROLES[cls][1] : ''; }
 function st() { return APP.state(); }
 function C() { return st().C; }
 function tiers() { var t = []; S.bosses.forEach(function (b) { if (t.indexOf(b.tier) < 0) t.push(b.tier); }); return t.sort(function (a, b) { return a - b; }); }
-function v5closed(t) { return !!(X.V5 && S.v5open != null && t > S.v5open); }      // a Tier not yet updated for v5
-function unlocked(t) {
-  if (v5closed(t)) return false;
+function v5closed(t, id) { if (id && S.v5openBoss && S.v5openBoss[id]) return false; if (!id && S.v5openBoss && S.bosses.some(function (b) { return b.tier === t && S.v5openBoss[b.id]; })) return false; return !!(X.V5 && S.v5open != null && t > S.v5open); }      // a Tier (or boss) not yet updated for v5; S.v5openBoss opens single bosses of a later Tier
+function unlocked(t, id) {
+  if (v5closed(t, id)) return false;
   if (U.mode !== 'camp') return true;
   var ts = tiers(), i = ts.indexOf(t); if (i <= 0) return true;
   var prev = ts[i - 1], w = C().wins || {};
@@ -151,10 +151,10 @@ function kitTier(t) { return Math.max(1, Math.min(5, t)); }
 /* ---------- handlers (added to the engine's table, so its click and change listeners call them) ---------- */
 H.uimode = function (m) { U.mode = m; X.useSave(MODES[m].key); U.screen = 'world'; U.sheet = null; try { localStorage.setItem('sirk-app-mode', m); } catch (e) { /* no storage */ } };
 H.uiscreen = function (s) { U.screen = s; U.sheet = null; U.townLoc = null; U.hero = null; if (s === 'title') U.titleSub = null; window.scrollTo(0, 0); };
-H.uiboss = function (id) { var bb = S.bosses.filter(function (x) { return x.id === id; })[0]; if (bb && v5closed(bb.tier)) { U.sheet = 'v5locked'; return; } U.boss = id; X.setPick(id); U.sheet = 'boss'; };
+H.uiboss = function (id) { var bb = S.bosses.filter(function (x) { return x.id === id; })[0]; if (bb && v5closed(bb.tier, bb.id)) { U.sheet = 'v5locked'; return; } U.boss = id; X.setPick(id); U.sheet = 'boss'; };
 H.uisheet = function (s) { U.sheet = s || null; };
 H.uigo = function (id, kit) {
-  var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b || v5closed(b.tier)) return;
+  var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b || v5closed(b.tier, b.id)) return;
   if (kit === '1') C().party.forEach(function (pc) {      // the Tier's test kit plus 2 of its healing potions (same kits as the Playtest Table)
     var t = kitTier(b.tier), kit = X.V5 && S.v5kit ? S.v5kit(pc.cls, t) : window.SIRKBENCH.loadout(pc.cls, t), pot = POTION[t];
     kit.forEach(function (id) { if (pc.inv.indexOf(id) < 0) pc.inv.push(id); });
@@ -390,8 +390,8 @@ function mapHtml() {
     if (!open) s += '<div class="mfog" style="top:' + (100 * bd.y0 / H) + '%;height:' + (100 * (bd.y1 - bd.y0) / H) + '%"></div>';
   });
   L.nodes.forEach(function (n) {
-    var b = n.b, open = unlocked(n.t), ini = initials(b.n);
-    s += '<button class="node mnode' + (b.id === front ? ' front' : '') + (open ? '' : ' lockd') + '" style="left:' + (100 * n.x / MAPW) + '%;top:' + (100 * n.y / H) + '%" data-do="' + (open ? 'uiboss' : 'uisheet') + '" data-a="' + (open ? b.id : v5closed(n.t) ? 'v5locked' : 'locked') + '"' + (b.id === front ? ' id="mfront"' : '') + '>' +
+    var b = n.b, open = unlocked(n.t, b.id), ini = initials(b.n);
+    s += '<button class="node mnode' + (b.id === front ? ' front' : '') + (open ? '' : ' lockd') + '" style="left:' + (100 * n.x / MAPW) + '%;top:' + (100 * n.y / H) + '%" data-do="' + (open ? 'uiboss' : 'uisheet') + '" data-a="' + (open ? b.id : v5closed(n.t, b.id) ? 'v5locked' : 'locked') + '"' + (b.id === front ? ' id="mfront"' : '') + '>' +
       '<span class="crest" style="background:' + b.color + '">' + esc(ini) + (w[b.id] ? '<span class="won">✓</span>' : '') + '</span><span class="nm">' + esc(b.n) + '</span></button>';
   });
   return s + '</div>';

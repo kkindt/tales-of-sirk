@@ -159,20 +159,23 @@ function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 
 /* ---------- best turn ---------- */
 function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
   need = need || 0; start = start || {};
-  var P = (opts && opts.passive === false) ? {} : (PASSIVE[cls] || {}), best = null, acts = ids.map(function (id) { return [id, A[id]]; });
+  var P = (opts && opts.passive === false) ? {} : (PASSIVE[cls] || {}), best = null, acts = ids.filter(function (id) { return !A[id].pre; }).map(function (id) { return [id, A[id]]; });
   function rec(h, used, en, st) {
     var score = st.dmg + MOVE_VALUE * Math.min(st.mv, MOVE_CAP);
     if (!best || score > best.score) best = { score: score, dmg: st.dmg, mv: st.mv, used: used, h: h, uses: st.uses, drawn: st.drawn };
     var free = []; for (var i = 0; i < h.length; i++) if (!(used >> i & 1)) free.push(i);
     if (!free.length) return;
     acts.forEach(function (pair) {
-      var id = pair[0], a = pair[1], e = st.free || (a.repFree && st.rep && st.rep[id]) ? 0 : (a.e || 1); if (e > en) return;
-      if (a.dump) e = Math.max(e, en);      // v5 Energy dump: spend all your remaining Energy
+      var id = pair[0], a = pair[1], e0 = st.free || (a.repFree && st.rep && st.rep[id]) ? 0 : (a.e || 1);
+      if (e0 > en && !h.some(function (x, i) { return x.free && !(used >> i & 1); })) return;
       COST[a.c](h, free).forEach(function (s) {
         var dice = s.map(function (i) { return h[i]; }), R = dice.some(function (x) { return x.c === 'R'; }), Y = dice.some(function (x) { return x.c === 'Y'; });
+        var e = dice.some(function (x) { return x.free; }) ? 0 : e0; if (e > en) return;      // Steady Aim: the added [6] pays with no Energy
+        if (a.dump) e = Math.max(e, en);      // v5 Energy dump: spend all your remaining Energy
+        var mult = st.mult && !a.flat ? st.mult : 1;      // Divine Focus: the next action has triple effect
         if (a.chain && st.chain != null && dice[0].v !== (a.chainUp ? st.chain + 1 : st.chain)) return;
         var hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
-        var step = (a.mv || 0) + (a.mvDiff ? Math.abs(dice[0].v - dice[1].v) : 0) + (Y && !a.flat ? (a.y || 0) : 0);
+        var step = ((a.mv || 0) + (a.mvDiff ? Math.abs(dice[0].v - dice[1].v) : 0) + (Y && !a.flat ? (a.y || 0) : 0)) * mult;
         var cols = (st.cols || 0); dice.forEach(function (x) { cols |= x.c === 'R' ? 1 : x.c === 'Y' ? 2 : x.c === 'B' ? 4 : 0; });
         if (step && a.mvFirst) { mv += step; moved = true; }
         if (a.ifv && dice[0].v === a.ifv.v) { var a0 = a; a = {}; for (var kk in a0) a[kk] = a0[kk]; for (var kv in a0.ifv) a[kv] = a0.ifv[kv]; }      // 'if a [N] was used'
@@ -196,12 +199,13 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
             if (a.ranged) { per += nxr; nxr = 0; if (P.perHex && !(P.hexOnce && st.hexUsed)) { per += P.perHex * Math.max(0, Math.min(a.ranged, DIST + (away ? 1 : 0)) - (P.hexFrom || 2)); hexUsed = true; } }
             if (P.hurtHit && st.hurt && !apUsed) { per += P.hurtHit; apUsed = true; }
             if (P.afterMove && moved && !apUsed) { per += P.afterMove + (P.rear || 0) * REAR_SHARE; apUsed = true; }
+            per *= mult;      // triple effect, bonuses included
           }
           dmg += per;
         }
         if (a.selfDmg) dmg -= a.selfDmg * SELF_HP;      // damage you take: half a point each
         if (a.arMix) dmg += ARMIX * (a.arMix + (dice.some(function (x) { return x.c === 'B'; }) ? (a.b || 0) : 0));      // the Armor part of an attack
-        if (a.nx) nx += a.nx + (R ? (a.nxR || 0) : 0);
+        if (a.nx) nx += (a.nx + (R ? (a.nxR || 0) : 0)) * mult;
         var called = st.called; if (a.callN) called = { v: dice[0].v, n: a.callN + (R ? (a.callR || 0) : 0) };
         var markHex = st.markHex || !!a.markHex;
         if (a.nxRanged) nxr += a.nxRanged;
@@ -211,11 +215,54 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         var rep = st.rep; if (a.repFree) { rep = {}; for (var rk in st.rep || {}) rep[rk] = 1; rep[id] = 1; }
         var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
         var uses = st.uses.slice(); uses.push(id);
-        rec(h2, used2, en - e, { cols: cols, called: called, markHex: markHex, free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn, rep: rep });
+        rec(h2, used2, en - e, { mult: mult > 1 ? 0 : st.mult, cols: cols, called: called, markHex: markHex, free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn, rep: rep });
       });
     });
   }
-  rec(hand, 0, energy + (start.en || 0), { free: start.free || 0, hurt: !!hurt, dmg: start.dmg || 0, mv: start.mv || 0, nx: start.nx || 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
+  rec(hand, 0, energy + (start.en || 0), { mult: start.mult || 0, free: start.free || 0, hurt: !!hurt, dmg: start.dmg || 0, mv: start.mv || 0, nx: start.nx || 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
+  return best;
+}
+
+
+/* ---------- class drops (2026-12-10): 0-Energy dice tricks and Countdowns used at the start of the turn ----------
+   pre: 'split' Slice and Dice (a die becomes two dice that sum to it; a [1] becomes two 1s) · 'adjust' Equilibrium (+-by, the die stays)
+   'reroll' Rage (reroll a die, take 1 damage, up to times a round; chosen on the expected value, then rolled) · 'six' Steady Aim
+   ([6!] filled this turn, 1 Energy: add a [6] whose action costs no Energy) · 'focus' Divine Focus ([7!] filled this turn,
+   1 Energy: next action x3) · 'rally' Rally Cry ([Pair 7], no Energy: an ally gains 1 Energy, worth ALLY_E)          */
+var ALLY_E = 0;
+function minSums(h, need, maxK) {      // subsets of 1..maxK dice summing to need or more, with no die to spare
+  var idx = h.map(function (x, i) { return i; }), out = [];
+  for (var k = 1; k <= maxK; k++) subsets(idx, k).forEach(function (sb) { var t = 0; sb.forEach(function (i) { t += h[i].v; }); if (t >= need && sb.every(function (i) { return t - h[i].v < need; })) out.push(sb); });
+  return out;
+}
+function without(h, sb) { return h.filter(function (x, i) { return sb.indexOf(i) < 0; }); }
+function mergeStart(a, b) { var o = {}; [a || {}, b || {}].forEach(function (s) { for (var k in s) o[k] = (k === 'mult') ? (s[k] || o[k]) : (o[k] || 0) + s[k]; }); return o; }
+function planX(ids, hand, spare, energy, cls, opts, need, hurt, start, rand) {
+  var pres = ids.filter(function (id) { return A[id].pre; });
+  var best = plan(ids, hand, spare, energy, cls, opts, need, hurt, start);
+  if (!pres.length) return best;
+  function consider(id, h, en, st, adj) { if (en < 0) return; var b = plan(ids, h, spare, en, cls, opts, need, hurt, mergeStart(start, st)); b.score += adj || 0; if (b.score > best.score + 1e-9) { b.uses = b.uses.concat([id]); best = b; } }
+  pres.forEach(function (id) {
+    var a = A[id];
+    var en0 = energy - (a.en || 0);      // variants: a.en = Energy it costs
+    if (a.pre === 'split') hand.forEach(function (d, i) { if (a.minV && d.v < a.minV) return; var v = d.v, ss = v === 1 ? (a.noOne ? [] : [[1, 1]]) : []; for (var x = 1; x <= v / 2; x++) if (!(a.noDoubles && x === v - x)) ss.push([x, v - x]); ss.forEach(function (p) { consider(id, without(hand, [i]).concat([{ v: p[0], c: d.c }, { v: p[1], c: d.c }]), en0); }); });
+    if (a.pre === 'adjust') { var dvs = a.upTo ? [-2, -1, 1, 2].filter(function (x) { return Math.abs(x) <= a.by; }) : [-a.by, a.by], hs = [hand];
+      for (var tt = 0; tt < (a.times || 1); tt++) { var nh = []; hs.forEach(function (h0) { h0.forEach(function (d, i) { dvs.forEach(function (dv) { var v = d.v + dv; if (v < 1 || v > 6) return; var h2 = h0.slice(); h2[i] = { v: v, c: d.c }; nh.push(h2); }); }); }); hs = hs.concat(nh); }
+      hs.slice(1).forEach(function (h2) { consider(id, h2, en0); }); }
+    if (a.pre === 'six') minSums(hand, a.need, 2).forEach(function (sb) { consider(id, without(hand, sb).concat([{ v: 6, c: 'RYB'[Math.floor(rand() * 3)], free: true }]), energy - 1); });
+    if (a.pre === 'focus') minSums(hand, a.need, 2).forEach(function (sb) { consider(id, without(hand, sb), energy - 1, { mult: a.mult }); });
+    if (a.pre === 'rally') COST.pair7(hand, hand.map(function (x, i) { return i; })).forEach(function (sb) { consider(id, without(hand, sb), energy, { dmg: ALLY_E }); });
+    if (a.pre === 'reroll') {      // reroll up to a.times dice, one at a time, each chosen on its expected value
+      var h = hand, cost = 0;
+      for (var t = 0; t < a.times; t++) {
+        var cur = plan(ids, h, spare, energy, cls, opts, need, hurt, start).score, pick = -1, gain = SELF_HP * a.self;
+        h.forEach(function (d, i) { var ev = 0; for (var v = 1; v <= 6; v++) { var h2 = h.slice(); h2[i] = { v: v, c: d.c }; ev += plan(ids, h2, spare, energy, cls, opts, need, hurt, start).score / 6; } if (ev - cur > gain) { gain = ev - cur; pick = i; } });
+        if (pick < 0) break;
+        h = h.slice(); h[pick] = { v: 1 + Math.floor(rand() * 6), c: h[pick].c }; cost += SELF_HP * a.self;
+      }
+      if (cost) { var b = plan(ids, h, spare, energy, cls, opts, need, hurt, start); b.score -= cost; b.uses = b.uses.concat([id]); best = b; }      // the reroll is spent: keep what it rolled
+    }
+  });
   return best;
 }
 
@@ -228,7 +275,7 @@ function fiveRounds(ids, cls, rand, opts) {
     var hand = kept.concat(pool.draw(HAND + extra)); kept = [];
     var need = rand() < BOSS_MOVED ? 1 : 0, spare = pool.draw(2), AC = opts.active === false ? null : ACTIVE[cls];
     DISC_NOW = pool.discard.length;
-    var best = plan(ids, hand, spare, energy, cls, opts, need, hurt), bestPark = [];
+    var best = planX(ids, hand, spare, energy, cls, opts, need, hurt, opts.bonusEn ? { en: opts.bonusEn } : null, rand), bestPark = [];
     if (AC) {      // try topping up the Countdown at the start of the turn to fire the active now
       var idx = hand.map(function (x, i) { return i; }), tries = cd >= CD ? [[]] : allSubsets(idx).filter(function (sb) { var t = cd; sb.forEach(function (i) { t += hand[i].v; }); return t >= CD && sb.every(function (i) { var t2 = t - hand[i].v; return t2 < CD; }); });
       tries.forEach(function (sb) {
@@ -236,7 +283,8 @@ function fiveRounds(ids, cls, rand, opts) {
         var hands = [rest];
         if (AC.reroll) hands = [rest.map(function (x) { return x.v <= 3 ? x : { v: 1 + Math.floor(rand() * 6), c: x.c }; })];      // reroll the high dice (a simple rule, no hindsight)
         if (AC.addDie) hands = [1, 2, 3, 4, 5, 6].map(function (v) { return rest.concat([{ v: v, c: 'W' }]); });
-        hands.forEach(function (h2) { var b = plan(ids, h2, spare, energy, cls, opts, need, hurt, st); if (b.score > best.score) { best = b; bestPark = sb; best.fired = true; } });
+        if (opts.bonusEn) st.en += opts.bonusEn;
+        hands.forEach(function (h2) { var b = planX(ids, h2, spare, energy, cls, opts, need, hurt, st, rand); if (b.score > best.score) { best = b; bestPark = sb; best.fired = true; } });
       });
       if (best.fired) { cd = 0; fires++; }
     }
@@ -328,4 +376,4 @@ if (require.main === module) {
   } else if (cmd === 'diev') { console.log(measureDieValue().toFixed(2)); }
 }
 module.exports = { ACTIVE: ACTIVE, GEAR: GEAR, CURVE: CURVE, kitIds: kitIds, A: A, KIT: KIT, PASSIVE: PASSIVE, run: run, plan: plan, guardRun: guardRun, kitReport: kitReport, COST: COST, measureDieValue: measureDieValue,
-  set: function (k, v) { if (k === 'DIE_VALUE') DIE_VALUE = v; } };
+  set: function (k, v) { if (k === 'DIE_VALUE') DIE_VALUE = v; if (k === 'ALLY_E') ALLY_E = v; } };
