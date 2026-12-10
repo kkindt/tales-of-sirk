@@ -275,7 +275,8 @@ function guardRun(id, opts) {
       if (a.arHalfDv) v = Math.min(hit, Math.ceil(hand[s[0]].v / 2) + (Bl ? a.b || 0 : 0));      // Armor half [?], rounded up
       if (a.arPerDie) v = Math.min(hit, a.arPerDie * s.length + (Bl ? a.b || 0 : 0));      // Armor per die in the combo (Sequence Ward)
       if (a.halfDmg) v = Math.floor(hit / 2);      // take half damage this round (Last Stand as doubled-then-halved Health)
-      if (a.dtimes) v *= a.dtimes;      // Linger defense (x1.8)
+      if (a.dtimes) v *= a.dtimes;
+      if (a.selfDmgDef) v -= a.selfDmgDef;      // you take this much first (Blast Shield)      // Linger defense (x1.8)
       if (a.arPer) v = Math.min(hit, a.arPer * CHARS_NEAR + (Bl ? a.b || 0 : 0));
       if (a.hl) v = Math.min(hit, a.hl + (Bl ? a.b || 0 : 0)) + (a.hlAlly ? Math.min(hit, a.hlAlly + (Bl ? a.b || 0 : 0)) : 0);
       bestV = Math.max(bestV, v); a = a0;

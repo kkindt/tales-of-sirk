@@ -92,4 +92,11 @@ fight('crystal_sovereign', ['Mage', 'Archer'], [['prism_edge', 'called_shot']]);
 ok('Called Shot +9 and Prism Edge 1 + 2x2 colours', h0 - bossHpNow() === 14, h0 - bossHpNow());
 // Rally Cry
 fight('red_knight', ['Warrior', 'Cleric'], [['rally_cry']]); place(0, [2, -3]); place(1, [2, -1]); hand(F.chars[0], ['Y3', 'B4']); var ce = F.chars[1].energy; use(0, 'rally_cry', [0, 1]); ok('Rally Cry: ally +1 Energy', F.chars[1].energy === ce + 1);
+// Tier 4 drops (2026-12-10)
+fight('red_knight', ['Mage', 'Cleric'], [['arcane_surge']]); place(0, [0, -2]); hand(F.chars[0], ['R6', 'Y5', 'B4']); h0 = bossHpNow(); ok('Arcane Surge pays with 3 dice summing 15', use(0, 'arcane_surge', [0, 1, 2]) === ''); ok('Arcane Surge 8+4R', h0 - bossHpNow() >= 12, h0 - bossHpNow());
+fight('red_knight', ['Mage', 'Cleric'], [['arcane_surge']]); place(0, [0, -2]); hand(F.chars[0], ['R6', 'Y4', 'B4']); ok('Arcane Surge refuses a sum of 14', use(0, 'arcane_surge', [0, 1, 2]) !== '');
+fight('red_knight', ['Rogue', 'Cleric'], [['low_blow', 'shadow_pair']]); place(0, [0, -1]); hand(F.chars[0], ['Y2', 'B5', 'B5']); var e0 = F.chars[0].energy; use(0, 'low_blow', [0]); use(0, 'shadow_pair', [0, 1]); ok('Low Blow: next action 1 less Energy', F.chars[0].energy === e0 - 1, e0 + ' -> ' + F.chars[0].energy);
+fight('red_knight', ['Warrior', 'Cleric'], [['blast_shield']]); place(0, [2, -3]); hand(F.chars[0], ['B4']); var hp0 = F.chars[0].hp; use(0, 'blast_shield', [0]); ok('Blast Shield: take 2, then 8+B Armor', F.chars[0].hp === hp0 - 2 && F.chars[0].armor >= 9, F.chars[0].hp + ' hp, ' + F.chars[0].armor + ' Armor');
+fight('red_knight', ['Warrior', 'Cleric'], [['last_stand']]); place(0, [2, -3]); hand(F.chars[0], ['B5', 'Y4', 'R4']); ok('Last Stand pays Set 13', use(0, 'last_stand', [0, 1, 2]) === ''); ok('Last Stand: taunt + half damage', F.chars[0].taunt && F.chars[0].halfDmg);
+fight('red_knight', ['Warrior', 'Cleric'], [['rally_banner']]); place(0, [2, -3]); place(1, [2, -2]); hand(F.chars[0], ['R5']); var n1 = F.chars[1].next; use(0, 'rally_banner', [0]); ok('Rally Banner: ally +3+4R', F.chars[1].next === n1 + 7, F.chars[1].next);
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

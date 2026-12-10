@@ -519,6 +519,36 @@
     'Cleaving Sweep': { t: 'Move up to 2 toward the target. Cleave: deal 7 damage to the target and to every other character in front of him within 1.', ops: [['move', 2, 'toward'], ['cleave', 7, 1]] } });
   (function () { var d = boss('iron_warlord').cards.filter(function (c) { return c.n === 'Drumroll'; })[0]; d.opening = 3; d.t += ' Opening 3: his rear takes +3 next round.'; })();
   (function () { var d = boss('powder_baron').cards.filter(function (c) { return c.n === 'Powder Storm'; })[0]; d.t += ' Opening 3: his rear takes +3 next round.'; })();
+  /* ---------- Tier 4 boss drops for v5 (Tier 5.5; Drop mapping rows 76-95, user 2026-12-10). Numbers from tools/v5newdrops.js
+     (1.00 = on the curve) or set by hand where the test can't hold the action. ---------- */
+  nd('blood_price', { n: 'Blood Price', type: 'Skill', tier: 5.5, c: 'any', t: 'Take 3 damage. Draw 2 dice.', fx: { self: 3, sp: 'draw2' } });
+  nd('low_blow', { n: 'Low Blow', type: 'Wep', tier: 5.5, c: ['lte', 2], rg: [1, 1], t: 'Deal 5(+4R) damage. Your next action this round costs 1 less Energy (not actions that spend all your remaining Energy).', fx: { d: 5, r: 4, sp: 'lowblow' } });      // 0.94
+  nd('shadow_pair', { n: 'Shadow Pair', type: 'Wep', tier: 5.5, c: 'doubles', rg: [1, 1], t: "Deal 4(+4R) damage, doubled if you are in the boss's rear.", fx: { d: 4, r: 4, rearX: 2 } });      // 1.16
+  nd('arcane_surge', { n: 'Arcane Surge', type: 'Skill', tier: 5.5, c: 'sum15', rg: [2, 4], t: 'Pay with 3 or 4 dice that sum to 15 or more: deal 8(+4R) damage.', fx: { d: 8, r: 4 } });      // 1.01 (Mage 1.35)
+  nd('earthsplitter', { n: 'Earthsplitter', type: 'Wep', tier: 5.5, c: 'diff3', t: 'Spend all your remaining Energy (this action included): deal 4 damage for each Energy spent (+4R) to every enemy within 1.', fx: { d: 0, dumpE: 4, r: 4, aoe: 1 } });      // 0.90 (one enemy counted)
+  nd('long_draw', { n: 'Long Draw', type: 'Wep', tier: 5.5, c: ['eq', 6], rg: [2, 5], t: 'Deal 3(+4R) damage, +3 for each hex past 2 to the target.', fx: { d: 3, r: 4, perHex: 3 } });      // 0.87
+  nd('backstab', { n: 'Backstab', type: 'Wep', tier: 5.5, c: ['lte', 3], rg: [1, 1], t: "Deal 2(+4R) damage, tripled if you are in the boss's rear.", fx: { d: 2, r: 4, rearX: 3 } });      // 1.10
+  nd('cycle_charm', { n: 'Cycle Charm', type: 'Trinket', tier: 5.5, t: 'Equipped: once per round, when you spend a [1], draw a die.', fx: { eq: {}, cycle: 1 } });
+  nd('sweeping_arc', { n: 'Sweeping Arc', type: 'Wep', tier: 5.5, c: ['gte', 4], t: 'Deal 4(+4R) damage to every enemy within 1.', fx: { d: 4, r: 4, aoe: 1 } });      // 0.96 (one enemy counted)
+  nd('rally_banner', { n: 'Rally Banner', type: 'Skill', tier: 5.5, c: ['gte', 4], t: 'Every ally next to you deals +3(+4R) damage on their next attack this round.', fx: { sp: 'banner', bn: 3, bnR: 4 } });      // 0.87
+  nd('last_stand', { n: 'Last Stand', type: 'Skill', cls: 'Warrior', tier: 5.5, c: 'set13', t: 'Pay with 3 dice that sum to 13 or more. Taunt: boss abilities that target a specific character target you instead this round. This round, you take half damage, rounded up.', fx: { sp: 'laststand' } });      // user's idea (double Health, then halve it) written as its exact equivalent
+  patch('miasma_step', { t: 'Move up to 2(+Y). Your next attack this round deals +4(+4R) damage.', fx: { mv: 2, y: 1, nx: [4, 4, 0] } });      // 1.02 (was +6(+14R))
+  patch('abbots_rosary', { t: 'Equipped: your healing actions (not Consumables) heal +3, and remove 1 Blight from the target first.', fx: { eq: {}, rosary: 3 } });      // was +5
+  patch('umbral_veil', { t: 'Store. Gain 4(+B) Armor this round, and every ally next to you gains 2. If you soak this round, you take half the soak damage (rounded down).', fx: { ar: 4, b: 1, allyAr: 2, halfSoak: true } });      // x1.14 yourself (was 9(+B), allies 5)
+  patch('oracles_eye', { t: 'Equipped: +1 Intellect. Once per round, you may reroll a die in your hand.', fx: { eq: { int: 1 }, rerolls: 1 } });      // was +3 Intellect, 2 rerolls
+  patch('blast_shield', { t: "Take 2 damage, then gain 8(+B) Armor this round. You can't be Staggered this round.", fx: { self: 2, selfFirst: true, ar: 8, b: 1, noStagger: true } });      // user 2026-12-10: a true blast before the shield
+  patch('short_fuse', { t: 'Equipped: your Countdowns need 2 less to resolve (a [12!] class active resolves at 10).', fx: { eq: {}, fuse: 2 } });      // was 3 less
+  patch('gorgon_sling', { t: "Deal 3(+4R) damage, +3 if you are in the boss's flank.", fx: { d: 3, r: 4, flank: 3 } });      // 0.85 (was 6(+2R) +6)
+  patch('stoneform', { t: "Spend all your Energy, this action's included. Gain 2(+B) Armor this round for each Energy spent. For the rest of the round you can't move or be moved (no pushes, pulls or knockback).", fx: { sp: 'stoneform', ars: 2, b: 1 } });      // was 4(+B) per Energy
+  patch('iron_pauldron', { t: "Equipped: +8 Health. You can't be Staggered.", fx: { eq: { hp: 8 }, noStaggerEq: true } });      // was +16
+  var NEWDROPS4 = {
+    plague_abbot: ['blood_price', 'low_blow', 'miasma_step', 'abbots_rosary'],
+    eclipse_oracle: ['shadow_pair', 'arcane_surge', 'umbral_veil', 'oracles_eye'],
+    powder_baron: ['earthsplitter', 'long_draw', 'blast_shield', 'short_fuse'],
+    basilisk_matron: ['backstab', 'gorgon_sling', 'stoneform', 'cycle_charm'],
+    iron_warlord: ['sweeping_arc', 'rally_banner', 'last_stand', 'iron_pauldron']
+  };
+  for (var bid4 in NEWDROPS4) { var bb4 = boss(bid4), old4 = bb4.drops.slice(); bb4.drops = NEWDROPS4[bid4]; bb4.v47drops = old4; }
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
