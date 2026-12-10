@@ -811,14 +811,14 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.plating) add('warn', 'Plating ' + F.plates + ' · Stage ' + F.stage, 'Each plate takes 1 off every hit. A hit of ' + bd.plating.crack + '+ cracks one.');
   if (bd.drums && F.adds.some(function (a) { return a.drum; })) add('warn', 'Drums +' + X.drumTotal(), 'Every War Drum adds to his hits and heals him at the end of each round. Break them.');
   if (F.exposed) add('good', 'Exposed +' + F.exposed.n, 'Until the end of round ' + F.exposed.round + ', each hero\'s first attack from its rear deals ' + F.exposed.n + ' more.');
-  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Mires you.'); else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and Mires you.');
+  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Staggers you.'); else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and Mires you.');
   if (bd.attrition) add('warn', 'Attrition ' + bd.attrition, 'Every hero loses ' + bd.attrition + ' Health at the end of each round, past Armor.');
   if (F.wind != null) add('', 'Wind ' + X.WINDN[F.wind], 'Heroes downwind take more and are blown away.');
   if (bd.ringHeal) add('bad', 'Heals from rings', 'It heals ' + bd.ringHeal + ' for each hero its rings hit.');
   if (bd.markHeal) add('bad', 'Heals from runes', 'It heals ' + bd.markHeal + ' for each hero its marked hexes hit.');
   if (bd.loneHeal) add('bad', 'Feeds on loners', 'When a split hits a hero standing alone, it heals ' + bd.loneHeal + '.');
   if (bd.scorch) add('', 'Scorch', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.');
-  if (bd.mired) add('', 'Mires', 'Heroes hit by lava are Mired: 1 less Energy next round.');
+  if (bd.mired) add('', 'Staggers', 'Heroes hit by lava are Staggered: 1 less Energy next round.');
   if (bd.starstruck) add('', 'Starstruck', 'A hero who soaks takes double from the next soak until the end of the next round.');
   if (bd.soakShadow) add('', 'Shadow', 'Soaking gives 1 Shadow. At 3 Shadow a hero is Eclipsed.');
   if (bd.lava) { add('warn', 'Lava ' + bd.lava.move + '/hex · ' + bd.lava.end + ' at end', 'Each lava hex you enter costs ' + bd.lava.move + ' Health, ending the round on lava ' + bd.lava.end + ', past Armor.'); if (bd.rageQuit) add('bad', 'Rage Quit ' + (F.phRound || 0) + '/' + bd.rageQuit, 'If he stands after ' + bd.rageQuit + ' rounds of this phase, he flips the table.'); var nr = F.adds.filter(function (a) { return a.rock; }).length; if (bd.rockRage && nr) add('bad', 'Rocks +' + bd.rockRage * nr, 'Every rock adds ' + bd.rockRage + ' to his hits. Break them.'); }
@@ -1147,17 +1147,17 @@ var RULES = {      // the fight's Rules sheet: short and consistent (written 202
   siege_ogre: { sum: 'A huge ogre whose blows are shared. It never moves.', pts: ['Smash and Earthshaker are split damage: the target and everyone next to them share it.', 'A target standing alone takes double.', 'Ground Pound hits the furthest hero and everyone next to them.', 'Earthshaker goes after the hero with the lowest Health.'] },
   tusk_matriarch: { sum: 'A boar queen who calls her herd.', pts: ['She starts with 2 boars. Call the Herd brings 3 more.', 'While any boar lives, she takes half damage.', 'Boars have 5 Health. After her ability each moves 1 and hits the closest hero for 3.', 'Tap a boar on the board to aim at it.'] },
   rune_warden: { sum: 'A rune keeper who never moves. Every card marks hexes and Lingers.', pts: ['Marked runes explode when the card acts, then again at the end of the next round.', 'Find a hex that is clear of both this round\'s and last round\'s runes.', 'It heals 3 for every hero its runes hit.'] },
-  magma_colossus: { sum: 'A lava giant. The floor is lava.', pts: ['When a card is revealed, it places safe hexes (green).', 'When it acts, every hero not on a safe hex takes lava damage and is Mired: 1 less Energy next round.', 'Fault Line: the furthest hero leaves a trail of safe hexes as they move.'] },
+  magma_colossus: { sum: 'A lava giant. The floor is lava.', pts: ['When a card is revealed, it places safe hexes (green).', 'When it acts, every hero not on a safe hex takes lava damage and is Staggered: 1 less Energy next round.', 'Fault Line: the furthest hero leaves a trail of safe hexes as they move.'] },
   comet_caller: { sum: 'A star caller who never moves. Her meteors must be soaked.', pts: ['Each card places soak tokens. You choose the hexes.', 'A hero standing on a token takes its soak damage. A token nobody stands on blasts everyone.', 'A soaker is Starstruck until the end of the next round: a second soak hits them double.'] },
   earth_juggernaut: { sum: 'An armored giant that takes half damage from attacks.', pts: ['Its attacks leave fire tokens. They stay until Detonate.', 'Whenever a card acts, anything on a fire token takes 6. That includes the Juggernaut, in full.', 'Lead it onto its own cracks.'] },
   crystal_sovereign: { sum: 'A crystal queen who never moves.', pts: ['Crystal pillars block movement and stop Crystal Lance.', 'While any pillar stands, she takes half damage.', 'Each pillar hits everyone next to it for 2 when a card acts.', 'Everyone can Shatter ([4+]) a pillar next to them.'] },
   plague_abbot: { sum: 'A plague priest who spreads Blight.', pts: ['Facing: he walks toward his target and turns to face them.', 'Plague Smash and Pestilence are split damage. Alone, the target takes double and he heals 6.', 'Contagion hits everyone in his front within 2.', 'Blight halves your healing. At 3 Blight you are Overcome: 6 damage and 1 less Energy next round.', 'Attrition 1: everyone loses 1 Health at the end of every round.'] },
   eclipse_oracle: { sum: 'A moon seer who never moves. Her soaks give Shadow.', pts: ['On reveal she faces whoever has the most Shadow.', 'Her cards place soak tokens. Soaking gives 1 Shadow. An unsoaked token blasts everyone.', 'At 3 Shadow you are Eclipsed: 12 damage, and she heals 6.', 'Shadow Lance leaves her Exposed: hit her from behind for 6 more.'] },
   powder_baron: { sum: 'A bomber with a heavy maul.', pts: ['Facing: he walks toward his target and turns to face them.', 'Lit Keg and Powder Storm light bombs. Bombs crawl 1 hex toward the closest hero after each of his abilities.', 'A bomb explodes at the end of the next round, or as soon as it is hit: 12 to everyone next to it, 16 to him.', 'Maul Slam is Heavy. Tap a bomb to aim at it.'] },
-  basilisk_matron: { sum: 'A serpent queen. Her front petrifies, her tail lashes.', pts: ['Petrifying Gaze faces the closest hero and hits everyone in her front. Each gains 1 Stone.', 'At 3 Stone you are Petrified: no Energy next round. Stone never fades, so take turns being closest.', 'Tail Lash hits everyone behind her.', 'Coil Strike lunges up to 6 at the furthest hero.', 'Her sides are the safest place.'] },
+  basilisk_matron: { sum: 'A serpent queen. Her front petrifies, her tail lashes.', pts: ['Petrifying Gaze faces the closest hero and hits everyone in her front. Each gains 1 Stone.', 'At 3 Stone you are Petrified: Staggered, and you can\'t move next round (allies can still move you). Stone never fades, so take turns being closest.', 'Tail Lash hits everyone behind her.', 'Coil Strike lunges up to 6 at the furthest hero.', 'Her sides are the safest place.'] },
   iron_warlord: { sum: 'A warlord with war drums.', pts: ['Facing: he walks toward his target and turns to face them.', 'Crushing Blow is Heavy and gives Sunder: 2 less Armor per stack. Rotate who deals damage last, or Taunt.', 'War Drums appear in the corners. Each adds 1 to his hits and heals him 1 every round. Break them.'] },
   peak_tyrant: { sum: 'A mountain king on a cliff top. He never moves.', pts: ['The outer ring is a cliff edge. Knocked past it, you fall and are defeated.', 'His blows knock you back 2. Standing behind an ally or a boulder stops it (2 damage).', 'Boulders roll 1 hex outward before each of his abilities: half your max Health and knocked back 2.', 'Ground Slam leaves him Exposed.', 'Attrition 1: everyone loses 1 Health every round.'] },
-  tide_leviathan: { sum: 'A sea serpent with a rising tide.', pts: ['Blue hexes are water. Ending the round in water costs 6 Health and Mires you.', 'The tide rises when nobody stands in front of his mouth at the end of a round.', 'Rafts drift each round and carry whoever stands on them.', 'Tentacles pull the closest hero toward them, then lash for 12.', 'Submerge: he dives and bursts up next round on the marked hex.'],
+  tide_leviathan: { sum: 'A sea serpent with a rising tide.', pts: ['Blue hexes are water. Ending the round in water costs 6 Health and Staggers you.', 'The tide rises when nobody stands in front of his mouth at the end of a round.', 'Rafts drift each round and carry whoever stands on them.', 'Tentacles pull the closest hero toward them, then lash for 12.', 'Submerge: he dives and bursts up next round on the marked hex.'],
     ph: [{ t: 'Phase 2: on his back', pts: ['Only his back is dry. Falling off costs 16 Health, and you climb back on next round.', 'Crest washes one side and the spine. Deep Dive hits everyone off the spine.'] }] },
   twins: { sum: 'Two bosses, Sol and Luna, sharing one deck.', pts: ['Each card names Sol, Luna or both. The other twin Echoes: it steps toward the closest hero and hits everyone next to it for 6.', 'Bond: while the twins are within 2 hexes of each other, every hit on them is halved. Pull them apart.', 'Eclipse Tether: stand on the line between them to share its damage, or it snaps on everyone for 18.', 'Tap a twin to aim at it.'],
     ph: [{ t: 'When a twin falls', pts: ['The survivor keeps its Health (+24) and gains the fallen twin\'s power: Sol\'s Scorched Grief or Luna\'s Cold Grief.'] }] },
@@ -1185,7 +1185,7 @@ var TERMS = {
   'Armor': 'Each point of Armor takes 1 off every hit you take. Armor from actions lasts until the end of the round.',
   'Energy': 'How many actions you can take this round. Every hero gets the boss card\'s Energy; most actions cost 1.',
   'Heavy': 'If more than half of a Heavy hit gets through your Armor, you are Staggered: 1 less Energy next round.',
-  'Staggered': '1 less Energy next round.',
+  'Staggered': "1 less Energy next round (never more than 1). Blast Shield stops every source; Iron Pauldron stops Heavy hits.",
   'Cleave': 'Hits the target and every other hero in front of the boss, within its range.',
   'Opening': 'After this attack the boss is Exposed until the end of the next round: it doesn\'t turn on reveal, and each hero\'s first attack from its rear deals the Opening number more.',
   'Exposed': 'Until the end of the next round the boss doesn\'t turn on reveal, and each hero\'s first attack from its rear deals more.',
@@ -1194,9 +1194,8 @@ var TERMS = {
   'Chain': 'You can use it again this round with a die showing the same number.',
   'Countdown': 'Park dice on it (no Energy) to add up their numbers over any number of rounds. When the total reaches the cost, Resolve it.',
   'Blight': 'Healing on you is halved. At 3 Blight you are Overcome: you take damage and lose 1 Energy next round. Blight fades by 1 in a round you gain none.',
-  'Stone': 'At 3 Stone you are Petrified: no Energy next round. Stone doesn\'t fade.',
+  'Stone': "At 3 Stone you are Petrified: Staggered, and you can't move next round (others can still move you). Stone doesn't fade.",
   'Sunder': '2 less Armor per stack (up to 3 stacks). Below 0 Armor you take extra damage. It fades by 1 in a round you gain none.',
-  'Mired': '1 less Energy next round.',
   'Scorched': '1 fewer die next round.',
   'Hardened': 'Takes half damage from attacks.',
   'Attrition': 'Every hero loses that much Health at the end of each round, past Armor.',
@@ -1241,16 +1240,16 @@ function mechList(F) {
   m('linger', card(function (c) { return c.linger; }), 'Linger', "A Lingering card acts again after the next card.\n\nWatch out for this round's danger and last round's.");
   m('split', op('split'), 'Split damage', "Split damage is shared by the target and every hero next to them.\n\nA hero standing alone takes double. Stand together for these.");
   m('soak', card(function (c) { return c.soak || c.soakN || c.meteorReveal || c.tetherReveal; }), 'Soaks', "Soak tokens must be covered. A hero standing on one takes its soak damage.\n\nIf nobody does, it blasts everyone for more.");
-  m('safe', card(function (c) { return c.safe; }), 'Lava floor', "Each card makes some hexes safe (green).\n\nWhen it acts, everyone off the safe hexes takes lava damage and is Mired: 1 less Energy next round.");
+  m('safe', card(function (c) { return c.safe; }), 'Lava floor', "Each card makes some hexes safe (green).\n\nWhen it acts, everyone off the safe hexes takes lava damage and is Staggered: 1 less Energy next round.");
   m('wind', b.wind, 'Wind', "The wind blows one way. Shaded hexes are downwind of the boss.\n\nHeroes downwind take much more damage and get blown away.");
   m('hard', b.herd || b.hardened || b.shatter, 'Hardened', "While Hardened, the boss takes half damage from attacks.\n\nIts Rules say how to break it.");
   m('blight', js.indexOf('blight') >= 0, 'Blight', "Blight halves your healing. At 3 Blight you are Overcome: you take damage and lose 1 Energy next round.\n\nBlight fades by 1 in a round without new Blight.");
-  m('stone', b.stone, 'Stone', "At 3 Stone you are Petrified: no Energy next round.\n\nStone never fades, so take turns being closest.");
+  m('stone', b.stone, 'Stone', "At 3 Stone you are Petrified: Staggered, and you can't move next round (others can still move you).\n\nStone never fades, so take turns being closest.");
   m('sunder', js.indexOf('sunder') >= 0, 'Sunder', "Sunder takes 2 Armor per stack.\n\nRotate who gets hit, or Taunt.");
   m('attrition', b.attrition || (b.stages || []).length, 'Attrition', "Every hero loses Health at the end of each round, past Armor.\n\nLong fights wear you down.");
   m('drums', b.drums, 'War Drums', "War Drums appear in the corners. Each makes his hits stronger and heals him.\n\nBreak them.");
   m('bombs', b.bombs, 'Bombs', "Bombs crawl toward the closest hero. They explode at the end of the next round, or when hit.\n\nTap one to aim at it.");
-  m('tide', b.tide, 'Tide and rafts', "Ending the round in water costs Health and Mires you.\n\nRafts drift and carry you. Tentacles pull heroes in.");
+  m('tide', b.tide, 'Tide and rafts', "Ending the round in water costs Health and Staggers you.\n\nRafts drift and carry you. Tentacles pull heroes in.");
   m('knock', b.mountain || op('kb'), 'Knockback', "His blows knock heroes straight back. Past the cliff edge is a fall.\n\nKeep an ally or a boulder behind you.");
   m('plating', b.plating, 'Plating', "Plates take 1 off every hit. Only hits of 10 or more crack them.\n\nSave up for big attacks.");
   m('tremor', card(function (c) { return c.tremor; }), 'Tremor', "On some reveals, each hero's highest die is discarded.\n\nPlan with what is left.");
