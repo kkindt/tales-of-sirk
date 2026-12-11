@@ -461,10 +461,14 @@
   /* Class drops (user 2026-12-09): only the Tier 5 versions exist in v5, under the original names (Steady Aim, not Steadier Aim).
      They drop from any Tier 4 or Tier 5 boss (for that hero's class) and the General Store's Tier 5 roll can sell them. */
   ['slice_and_dice', 'taunt', 'steady_aim', 'equilibrium', 'divine_focus', 'rage', 'booming_taunt'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
-  patch('slice_and_dice_nice', { n: 'Slice and Dice', classDrop: true });
-  patch('steadier_aim', { n: 'Steady Aim', classDrop: true });
-  patch('balance', { n: 'Equilibrium', classDrop: true });
-  patch('divine_fervor', { n: 'Divine Focus', classDrop: true });
+  /* Class-drop numbers (user 2026-12-11, measured 2026-12-10 with tools/v5classdrops.js, Tier 5 kit 5th slot vs the best Tier 5.5 drop):
+     Slice and Dice [6] 0.88 (was [Any] 1.98), Steady Aim [7!] 1.19 (was [6!] 1.27), Equilibrium twice a round 0.97 (was once 0.83),
+     Divine Focus [8!] 1.09 (was [7!] 1.25); Rally Cry 1.45 and Rage 1.06 unchanged. */
+  patch('slice_and_dice_nice', { n: 'Slice and Dice', classDrop: true, c: ['eq', 6], t: 'The 6 becomes two dice that sum to 6 (1 and 5, 2 and 4, or 3 and 3), in its colour. Once per round. Costs no Energy.' });
+  patch('steadier_aim', { n: 'Steady Aim', classDrop: true, c: ['cd', 7] });
+  patch('balance', { n: 'Equilibrium', classDrop: true, t: 'Raise or lower the cost die by 2. It stays in your hand. Twice per round. Costs no Energy.' });
+  A.balance.fx = { sp: 'adjust2', keep: true, perRound: 2 };
+  patch('divine_fervor', { n: 'Divine Focus', classDrop: true, c: ['cd', 8] });
   patch('rage_moar', { n: 'Rage', classDrop: true });
   patch('rally_cry', { tier: 5, e: 0, classDrop: true, t: 'An ally within 3 gains 1 Energy this round. Costs no Energy.' });      // the Tier 5 version: free, like the other class drops (0-Energy actions once per round)
   S.v5classDrops = { Rogue: 'slice_and_dice_nice', Warrior: 'rally_cry', Archer: 'steadier_aim', Mage: 'balance', Cleric: 'divine_fervor', Barbarian: 'rage_moar' };

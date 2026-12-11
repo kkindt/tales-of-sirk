@@ -496,7 +496,7 @@ function canUse(ci, aid) {
   if (c.noYellow && dice.some(function (d) { return d.c === 'Y'; })) return 'No yellow dice this round (Rock Throw).';
   if (!costOk(a, dice, c, aid)) return 'That die does not meet ' + costTxt(a) + '.';
   if (c.energy < e && !(c.free && a.type !== 'Cons') && !(c.zeroE && a.type !== 'Cons') && !(dice[0] && dice[0].freeE) && !(a.fx.repFree && c.once['rf_' + aid])) return 'Not enough Energy.';
-  if (V5 && e === 0 && !a.fx.passive && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
+  if (V5 && e === 0 && !a.fx.passive && !a.fx.perRound && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
   if (a.fx.once && c.once[aid]) return 'Once per round.';
   if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
   if (a.type === 'Cons' && !(c.cons[aid] > 0)) return 'None left in the stack.';
@@ -512,7 +512,7 @@ function useAction(ci, aid) {
   var freeE = !free && d0.freeE; if (freeE) log('', '  Steadier Aim: this die spends no Energy.');
   var repFree = !free && !freeE && a.fx.repFree && c.once['rf_' + aid]; if (repFree) { freeE = true; log('', '  ' + a.n + ': later uses this round cost 0 Energy.'); }
   if (!free && !freeE && c.zeroE && a.type !== 'Cons' && (a.e == null ? 1 : a.e) > 0) { freeE = true; c.zeroE = false; log('', '  Shadow Dance: this action costs 0 Energy.'); }
-  if (V5 && a.e === 0 && !a.fx.passive) c.once['e0_' + aid] = true;
+  if (V5 && a.e === 0 && !a.fx.passive && !a.fx.perRound) c.once['e0_' + aid] = true;      /* perRound actions (Rage, Equilibrium) count their own uses */
   var refund = !free && !freeE && ((a.fx.refund1 && d0.v === 1) || (a.fx.refundB && (d0.c === 'B' || d0.c === 'W')));      // Capstones: a [1] (Tide Leviathan) or a blue die (Stonehide Behemoth) refunds the Energy
   var costE = a.e == null ? 1 : a.e;
   if (c.lowBlow && costE > 0 && !a.fx.dumpE && !free && !freeE && !refund) { costE -= 1; c.lowBlow = 0; log('', '  Low Blow: this action costs 1 less Energy.'); }

@@ -99,4 +99,10 @@ fight('red_knight', ['Rogue', 'Cleric'], [['low_blow', 'shadow_pair']]); place(0
 fight('red_knight', ['Warrior', 'Cleric'], [['blast_shield']]); place(0, [2, -3]); hand(F.chars[0], ['B4']); var hp0 = F.chars[0].hp; use(0, 'blast_shield', [0]); ok('Blast Shield: take 2, then 8+B Armor', F.chars[0].hp === hp0 - 2 && F.chars[0].armor >= 9, F.chars[0].hp + ' hp, ' + F.chars[0].armor + ' Armor');
 fight('red_knight', ['Warrior', 'Cleric'], [['last_stand']]); place(0, [2, -3]); hand(F.chars[0], ['B5', 'Y4', 'R4']); ok('Last Stand pays Set 13', use(0, 'last_stand', [0, 1, 2]) === ''); ok('Last Stand: taunt + half damage', F.chars[0].taunt && F.chars[0].halfDmg);
 fight('red_knight', ['Warrior', 'Cleric'], [['rally_banner']]); place(0, [2, -3]); place(1, [2, -2]); hand(F.chars[0], ['R5']); var n1 = F.chars[1].next; use(0, 'rally_banner', [0]); ok('Rally Banner: ally +3+4R', F.chars[1].next === n1 + 7, F.chars[1].next);
+// Class drops (2026-12-11): Slice and Dice [6], Equilibrium and Rage twice a round
+fight('red_knight', ['Rogue', 'Cleric'], [['slice_and_dice_nice']]); hand(F.chars[0], ['R5', 'Y2']); ok('Slice and Dice refuses a 5', use(0, 'slice_and_dice_nice', [0]) !== '');
+hand(F.chars[0], ['R6', 'Y2']); ANSWER = function (o) { return o[o.length - 1].val; }; ok('Slice and Dice splits a 6', use(0, 'slice_and_dice_nice', [0]) === '' && F.chars[0].hand.length === 3, F.chars[0].hand.map(function (d) { return d.v; }).join(',')); ANSWER = null;
+fight('red_knight', ['Mage', 'Cleric'], [['balance']]); hand(F.chars[0], ['R3', 'Y4']); ok('Equilibrium twice a round', use(0, 'balance', [0]) === '' && use(0, 'balance', [1]) === '' && use(0, 'balance', [0]) !== '');
+fight('red_knight', ['Barbarian', 'Cleric'], [['rage_moar']]); hand(F.chars[0], ['R3', 'Y4']); ok('Rage twice a round', use(0, 'rage_moar', [0]) === '' && use(0, 'rage_moar', [1]) === '' && use(0, 'rage_moar', [0]) !== '');
+ok('Steady Aim [7!], Divine Focus [8!]', A.steadier_aim.c[1] === 7 && A.divine_fervor.c[1] === 8);
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
