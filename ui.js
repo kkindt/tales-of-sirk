@@ -811,7 +811,7 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.plating) add('warn', 'Plating ' + F.plates + ' · Stage ' + F.stage, 'Each plate takes 1 off every hit. A hit of ' + bd.plating.crack + '+ cracks one.');
   if (bd.drums && F.adds.some(function (a) { return a.drum; })) add('warn', 'Drums +' + X.drumTotal(), 'Every War Drum adds to his hits and heals him at the end of each round. Break them.');
   if (F.exposed) add('good', 'Exposed +' + F.exposed.n, 'Until the end of round ' + F.exposed.round + ', each hero\'s first attack from its rear deals ' + F.exposed.n + ' more.');
-  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Staggers you.'); else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and Mires you.');
+  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Staggers you.'); else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and ' + (X.V5 ? 'Staggers you (1 less Energy next round).' : 'Mires you.'));
   if (bd.attrition) add('warn', 'Attrition ' + bd.attrition, 'Every hero loses ' + bd.attrition + ' Health at the end of each round, past Armor.');
   if (F.wind != null) add('', 'Wind ' + X.WINDN[F.wind], 'Heroes downwind take more and are blown away.');
   if (bd.ringHeal) add('bad', 'Heals from rings', 'It heals ' + bd.ringHeal + ' for each hero its rings hit.');

@@ -1397,7 +1397,7 @@ function buildPlan(card, ti, extra) {
     else if (kind === 'bsum' && fc != null) { var dd = DIRS[fc]; if (op[1] === 'far') summon(dd, Math.max(1, tr0 || 1), 1); else summon(dd, 1, R); }
     else if (kind === 'side' || kind === 'crest' || kind === 'spine') {      // Tide Leviathan phase 2: on his back
       var fb = F.back.f, swum = {};
-      var fallIn = function (x, h) { swum[x] = 1; steps.push({ k: 'fallin', ci: x, to: h.slice(), amt: bdef.back.fall, text: F.chars[x].name + ' falls off his back into the water: loses ' + bdef.back.fall + ' Health (past Armor) and is Mired.' }); };
+      var fallIn = function (x, h) { swum[x] = 1; steps.push({ k: 'fallin', ci: x, to: h.slice(), amt: bdef.back.fall, text: F.chars[x].name + ' falls off his back into the water: loses ' + bdef.back.fall + ' Health (past Armor) and is ' + (V5 ? 'Staggered' : 'Mired') + '.' }); };
       var sideStep = function (x, sd, n) {
         if (swum[x] || fallen[x]) return;
         if (F.chars[x].noPush || F.chars[x].dodge) { steps.push({ k: 'note', text: F.chars[x].name + " can't be moved this round." }); return; }
@@ -1576,9 +1576,9 @@ function buildPlan(card, ti, extra) {
     if (adj != null) hit(adj, bdef.tentacles.lash, 1, 'lash');
   });
   if (bdef.tide && !F.back) {                          // end of the round: water costs Health and Staggers; no one in front of his mouth = the tide rises
-    al.forEach(function (x) { if (!fallen[x] && isW(pos[x]) && !F.chars[x].dodge) steps.push({ k: 'water', ci: x, amt: bdef.tide.dmg, text: F.chars[x].name + ' ends the round in water: loses ' + bdef.tide.dmg + ' Health (past Armor) and is Mired.' }); });
+    al.forEach(function (x) { if (!fallen[x] && isW(pos[x]) && !F.chars[x].dodge) steps.push({ k: 'water', ci: x, amt: bdef.tide.dmg, text: F.chars[x].name + ' ends the round in water: loses ' + bdef.tide.dmg + ' Health (past Armor) and is ' + (V5 ? 'Staggered' : 'Mired') + '.' }); });
     var mouth = fc != null && !F.submerged ? add(bp, DIRS[fc]) : null;
-    if (!steps.some(function (s) { return s.k === 'submerge'; }) && (!mouth || !al.some(function (x) { return !fallen[x] && same(pos[x], mouth); })) && tsim < tmax) { tsim++; steps.push({ k: 'tide', d: 1, text: 'No one stands in front of his mouth: the tide rises one ring.' }); }
+    if (!steps.some(function (s) { return s.k === 'submerge' || (bdef.breachCalm && s.k === 'surface'); }) && (!mouth || !al.some(function (x) { return !fallen[x] && same(pos[x], mouth); })) && tsim < tmax) { tsim++; steps.push({ k: 'tide', d: 1, text: 'No one stands in front of his mouth: the tide rises one ring.' }); }
   }
   if (F.boss.def.herd && F.adds.length) { steps.push({ k: 'note', text: 'The boars act: move 1, then 3 damage to the closest character.' }); boarsAct(); }
   if (F.boss.def.bombs && F.adds.length) {
