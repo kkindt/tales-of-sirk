@@ -385,7 +385,7 @@ function mapHtml() {
   var s = '<div class="map" style="aspect-ratio:' + MAPW + '/' + H + '">' + mapSvg();
   L.bands.forEach(function (bd, i) {
     var reg = REG[bd.t] || ['Tier ' + bd.t], open = unlocked(bd.t), top = 100 * (bd.y0 + 8) / H;
-    if (i) s += '<div class="mgear" style="top:' + (100 * (bd.y0 - 4) / H) + '%"><span>' + esc(GEAR[bd.t] || '') + '</span></div>';
+    if (i) s += '<div class="mgear" style="top:' + (100 * (bd.y0 - 4) / H) + '%"><span>' + esc((X.V5 ? GEAR5 : GEAR)[bd.t] || '') + '</span></div>';
     s += '<div class="mplaque' + (open ? '' : ' lockd') + '" style="top:' + (top + 0.6) + '%"><b>' + esc(reg[0]) + '</b><span>' + (bd.t === 6 ? 'Final' : 'Tier ' + bd.t) + (open ? '' : v5closed(bd.t) ? ' · 🔒 not in v5.0 yet' : ' · 🔒 beat a Tier ' + (bd.t - 1) + ' boss') + '</span></div>';
     if (!open) s += '<div class="mfog" style="top:' + (100 * bd.y0 / H) + '%;height:' + (100 * (bd.y1 - bd.y0) / H) + '%"></div>';
   });
@@ -523,6 +523,14 @@ var GEAR = {      // what each region is balanced for (rulebook 9.1)
   2: 'Gear: two Tier 2 actions each (Tier 1 drops)', 3: 'Gear: two Tier 3 actions each (Tier 2 drops)',
   4: 'Gear: Tier 4 kit + a defense · Health 30', 5: 'Gear: Tier 5 kit + a defense · Health 40',
   6: 'Gear: full Tier 5 kit; Capstones help'
+};
+var GEAR5 = {      // v5 (Rulebook 9.1): the 4 starting actions at the region's General Gear Tier; the fifth slot is for drops
+  0: 'Gear: starter kit', 1: 'Gear: starter kit',
+  2: 'Gear: starter kit + a Smith pip on each action',
+  3: 'Gear: Tier 3 kit · Health 30 (Brawler\'s Pit)',
+  4: 'Gear: Tier 3 kit + pips, 2 potions · Health 30',
+  5: 'Gear: Tier 5 kit, 2 potions · Health 40',
+  6: 'Gear: Tier 5 kit, 2 potions · Health 40'
 };
 var PLACES = [      // the Town Hub map: each place opens its own menu
   ['General Store', 'GS', '#8a6a3a', 'Trade in actions for a random action of a chosen Tier.'],
@@ -807,7 +815,7 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.facing) add('', 'Facing', 'It turns toward its target. Red-tinted hexes are its front, green its rear.');
   if (X.hardened()) add('warn', 'Hardened', 'Takes half damage from attacks' + (bd.herd ? ' while a boar lives.' : bd.shatter ? ' while a pillar stands.' : '.'));
   if (F.twin && F.twin.hp > 0) add(X.bondOn() ? 'bad' : 'good', X.bondOn() ? 'Bond: hits halved' : 'Bond broken', 'While the twins stand within ' + bd.twins.bond + ' of each other, every hit on them is halved.');
-  if (F.p2) add('warn', bd.twins[F.p2].griefN, 'The surviving twin fights on with the fallen twin\'s power.');
+  if (F.p2) add('warn', bd.twins[F.p2].griefN, griefTxt(F));
   if (bd.plating) add('warn', 'Plating ' + F.plates + ' · Stage ' + F.stage, 'Each plate takes 1 off every hit. A hit of ' + bd.plating.crack + '+ cracks one.');
   if (bd.drums && F.adds.some(function (a) { return a.drum; })) add('warn', 'Drums +' + X.drumTotal(), 'Every War Drum adds to his hits and heals him at the end of each round. Break them.');
   if (F.exposed) add('good', 'Exposed +' + F.exposed.n, 'Until the end of round ' + F.exposed.round + ', each hero\'s first attack from its rear deals ' + F.exposed.n + ' more.');
@@ -1032,7 +1040,12 @@ function boardKey(F) {      // a key for the board, with only the things this bo
   if (b.wind) k.push('Greener hexes are downwind of the boss.');
   return '<ul class="rpts small">' + k.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>';
 }
+function griefTxt(F) {      // what changed when a twin fell (pill tooltip and the pop-up)
+  var bd = baseDef(F), tw = bd.twins, sv = tw[F.p2], fl = tw[F.p2 === 'sol' ? 'luna' : 'sol'];
+  return fl.n + ' fell. ' + sv.n + ' fights on alone in grief: +' + Math.round(tw.bonus * st().C.party.length / 2) + ' Health, and ' + (F.p2 === 'luna' ? 'her' : 'his') + ' deck is now ' + sv.griefN + ': ' + sv.grief.map(function (c) { return c.n; }).join(', ') + '.' + (sv.attrition ? ' Attrition ' + sv.attrition + ': every hero loses ' + sv.attrition + ' Health at the end of each round.' : '') + ' Bond and Echo are gone.';
+}
 function sheetHtml(F) {
+  if (U.sheet === 'grief') { var tw0 = baseDef(F).twins[F.p2]; return '<div class="veil"><div class="sheet"><h2>Phase 2: ' + esc(tw0.griefN.split(' (')[0]) + '</h2><p>' + esc(griefTxt(F)) + '</p><ul class="rpts small">' + tw0.grief.map(function (c) { return '<li><b>' + esc(c.n) + '</b> (' + c.e + ' Energy' + (c.count > 1 ? ', ' + c.count + ' copies' : '') + '): ' + esc(c.t) + '</li>'; }).join('') + '</ul><button data-do="uisheet">OK</button></div></div>'; }
   if (U.sheet === 'log') return '<div class="veil"><div class="sheet"><div class="row spread"><h2>Fight log</h2><button class="mini" data-do="uisheet">Close</button></div><div class="log" id="ulog">' + F.log.slice(-120).map(function (l) { return '<div class="' + l.c + '">' + esc(l.t) + '</div>'; }).join('') + '</div></div></div>';
   if (U.sheet === 'rules') { var bd = F.boss.def; return '<div class="veil"><div class="sheet"><div class="row spread"><h2>' + esc(baseDef(F).n) + '</h2><button class="mini" data-do="uisheet">Close</button></div>' + (bd.phases || F.boss.def.phaseTxt ? '<p class="pill warn" style="display:inline-block">Now: ' + esc((F.boss.def.phaseTxt || '').split(/[.:]/)[0] || 'Phase ' + (F.ph + 1)) + '</p>' : '') + rulesHtml(F.twin || F.p2 ? baseDef(F) : bd) + '<h3 class="rph">On the board</h3>' + boardKey(F) + '</div></div>'; }
   return '';
@@ -1114,6 +1127,7 @@ function fightRender(F) {
   document.getElementById('fcard').innerHTML = cardHtml(F);
   if (U.flip) { U.flip = false; var cd = document.querySelector('#fcard .card'); if (cd) cd.classList.add('flip'); }
   document.getElementById('fdock').innerHTML = dockHtml(F);
+  if (F.p2 && U.griefF !== F) { U.griefF = F; U.sheet = 'grief'; }      // a twin fell: show what changed once
   var s = st(), ov = sheetHtml(F);
   if (F.phase === 'resolve' && F.plan && !s.ASK) {
     if (U.mode !== 'camp') ov += X.planHtml();      // Testing keeps the plan sheet, where hits can be edited
