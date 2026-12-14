@@ -539,7 +539,8 @@ var PLACES = [      // the Town Hub map: each place opens its own menu
   (window.SIRK && window.SIRK.v5) ? null : ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
   ["Brawler's Pit", 'BP', '#7a3a2a', '+10 Health for good.'],
   ['Apothecary', 'Ap', '#5a8a7a', 'Healing potions and Remedies you have found.'],
-  ["Gambler's Den", 'GD', '#6a3f9a', 'Change die colors, gain a Wild die, cut dice, or buy one of the few special dice.']
+  ["Gambler's Den", 'GD', '#6a3f9a', 'Change die colors, gain a Wild die, cut dice, or buy one of the few special dice.'],
+  (window.SIRK && window.SIRK.v5) ? ['Specialty Shop', 'SS', '#2a6a7a', 'Rows of three face-up cards: class combo pieces and new ideas, Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; refresh the whole shop for 2 Gold.'] : null
 ].filter(Boolean);
 H.uitown = function (loc) { U.townLoc = loc || null; window.scrollTo(0, 0); };
 // bottom menu bar (like Clash Royale's): Camp, Map, Town Hub
@@ -575,6 +576,9 @@ var BLD = {
   "Apothecary": '<path d="M12 46 L50 18 L88 46 Z" fill="#3f8a6a" stroke="#123a2a" stroke-width="2"/><rect x="20" y="46" width="60" height="42" fill="#efe4c8" stroke="#3a2a10" stroke-width="2"/><path d="M20 46 L80 88 M80 46 L20 88" stroke="#a88a5a" stroke-width="2" opacity=".5"/>' +
     '<rect x="44" y="62" width="14" height="26" fill="#6b4a2a" stroke="#3a2a10" stroke-width="1.5"/><path d="M70 30 V40" stroke="#3a2a10" stroke-width="2"/><path d="M64 40 h12 v4 l4 10 q0 8 -10 8 q-10 0 -10 -8 l4 -10 Z" fill="#e2574a" stroke="#3a0e0a" stroke-width="1.5"/><rect x="67" y="36" width="6" height="5" fill="#8a6a2a"/>' +
     '<circle cx="30" cy="62" r="6" fill="#8fc3e8" stroke="#3a2a10" stroke-width="1.5"/><path d="M76 84 q4 -10 8 0 M14 84 q4 -12 8 0" stroke="#3f8a3a" stroke-width="3" fill="none"/>',
+  "Specialty Shop": '<rect x="14" y="40" width="72" height="48" fill="#d9c7a0" stroke="#3a2a10" stroke-width="2"/><path d="M8 42 L20 24 H80 L92 42 Z" fill="#2a6a7a" stroke="#0e2a30" stroke-width="2"/><path d="M20 24 L26 42 M34 24 L36 42 M50 24 V42 M66 24 L64 42 M80 24 L74 42" stroke="#e8d7a8" stroke-width="2.5"/>' +
+    '<rect x="20" y="50" width="26" height="22" fill="#8fc3e8" stroke="#3a2a10" stroke-width="1.5"/><rect x="24" y="56" width="6" height="12" rx="1" fill="#e2574a" stroke="#3a0e0a" stroke-width="1" transform="rotate(-8 27 62)"/><rect x="33" y="55" width="7" height="13" rx="1" fill="#f3e6c4" stroke="#3a2a10" stroke-width="1" transform="rotate(6 36 61)"/>' +
+    '<rect x="56" y="54" width="20" height="34" fill="#6b4a2a" stroke="#3a2a10" stroke-width="1.5"/><circle cx="72" cy="72" r="1.6" fill="#e0a815"/><path d="M40 10 h20 v10 h-20 Z" fill="#f3e6c4" stroke="#3a2a10" stroke-width="1.5"/><path d="M45 15 h10" stroke="#2a6a7a" stroke-width="2"/><path d="M44 20 L40 24 M56 20 L60 24" stroke="#3a2a10" stroke-width="1.5"/>',
   "Gambler's Den": '<path d="M4 88 Q2 40 30 22 Q50 10 70 22 Q98 40 96 88 Z" fill="#5a4a6a" stroke="#1e1428" stroke-width="2"/><path d="M28 88 Q26 54 50 48 Q74 54 72 88 Z" fill="#1a0f26"/>' +
     '<path d="M30 30 L36 20 L42 30 L36 36 Z" fill="#b48ef0" stroke="#3e2d70" stroke-width="1"/><path d="M66 34 L72 26 L78 36 L72 40 Z" fill="#8fd3ff" stroke="#2d4a70" stroke-width="1"/><path d="M14 60 L19 52 L24 62 Z" fill="#ff9fc0" stroke="#6a2040" stroke-width="1"/>' +
     '<circle cx="44" cy="66" r="4" fill="#ffd54a"/><circle cx="56" cy="72" r="3" fill="#ffd54a"/><rect x="45" y="76" width="10" height="10" rx="2" fill="#fff" stroke="#1a0f26" stroke-width="1" transform="rotate(14 50 81)"/><circle cx="50" cy="81" r="1.3" fill="#1a0f26"/>' +
@@ -586,8 +590,8 @@ function townMapHtml() {      // a winding street with the places along it, two 
   var s = '<div class="townmap"><svg class="street" viewBox="0 0 390 760" preserveAspectRatio="none" aria-hidden="true"><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#0003" stroke-width="64" fill="none" transform="translate(0,4)"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#b9a37a" stroke-width="58" fill="none"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#cdb98e" stroke-width="44" fill="none" stroke-dasharray="10 6"/></svg>';
   var spots = [[24, 2], [74, 9], [26, 28], [74, 35], [24, 54], [74, 61], [50, 77]];
   PLACES.forEach(function (p, i) {
-    var locked = p[0] === "Gambler's Den" && X.denLocked(), sp = spots[i] || [50, 90];
-    s += '<button class="tbld' + (locked ? ' lockd' : '') + '" style="left:' + sp[0] + '%;top:' + sp[1] + '%" data-do="' + (locked ? 'uisheet' : 'uitown') + '" data-a="' + (locked ? 'denl' : esc(p[0])) + '">' + bldSvg(p[0]) + (locked ? '<span class="tlock">🔒</span>' : '') + '<span class="tsign">' + esc(p[0]) + '</span><span class="tnote">' + esc(p[3]) + '</span></button>';
+    var lk = p[0] === "Gambler's Den" && X.denLocked() ? 'denl' : p[0] === 'Specialty Shop' && X.shopLocked && X.shopLocked() ? 'shopl' : '', locked = !!lk, sp = spots[i] || [50, 90];
+    s += '<button class="tbld' + (locked ? ' lockd' : '') + '" style="left:' + sp[0] + '%;top:' + sp[1] + '%" data-do="' + (locked ? 'uisheet' : 'uitown') + '" data-a="' + (locked ? lk : esc(p[0])) + '">' + bldSvg(p[0]) + (locked ? '<span class="tlock">🔒</span>' : '') + '<span class="tsign">' + esc(p[0]) + '</span><span class="tnote">' + esc(p[3]) + '</span></button>';
   });
   return s + '</div>';
 }
@@ -600,6 +604,7 @@ function townScreen() {
   }
   var s = head + townMapHtml() + '<p class="small muted" style="padding:0 12px;color:#cdbd97">There is no Gold counter: actions are traded in, and their Gold values pay the price. No change is given.</p>';
   if (U.sheet === 'denl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Gambler\'s Den is closed</h2><p>The Den opens once Tier 4 is open: beat any Tier ' + S.denTier + ' boss.</p><button data-do="uisheet">OK</button></div></div>';
+  if (U.sheet === 'shopl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>The Specialty Shop is closed</h2><p>It opens once Tier 3 is open: beat any Tier 2 boss. Its Tier 5 rows open with Tier 5.</p><button data-do="uisheet">OK</button></div></div>';
   return s;
 }
 function setupHtml() {

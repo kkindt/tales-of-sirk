@@ -124,7 +124,7 @@ ok('Provoke: every hit on the boss +2 (an ally too)', F.provoke === 2 && p1 === 
 c0 = capFight('red_knight', 'Cleric', 'moonwell'); c0.hp = c0.max - 3; T.special(0, 'bg', { sp: 'v5_sanct' }, 0, null, null);
 ok('Moonwell: heals 10, the rest becomes Armor', c0.hp === c0.max && c0.armor === 7, c0.hp + '/' + c0.max + ' Armor ' + c0.armor);
 c0 = capFight('red_knight', 'Mage', 'avalanche_mind'); hand(c0, ['R1']); var e0 = c0.energy; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null);
-ok('Avalanche Mind: +1 Energy and a die', c0.energy === e0 + 1 && c0.hand.length === 2);
+ok('Avalanche Mind: +1 Energy and 2 dice', c0.energy === e0 + 1 && c0.hand.length === 3);
 c0 = capFight('red_knight', 'Archer', 'summit_sight'); ANSWER = function (o) { return o[1].val; }; T.special(0, 'bg', { sp: 'v5_hunt' }, 0, null, null); ANSWER = null;
 ok('Summit Sight: stay, next two attacks +6', c0.next2 === 6 && c0.next2n === 2);
 c0 = capFight('red_knight', 'Cleric', 'tidecaller'); hand(c0, ['R3', 'Y4', 'B2']); ANSWER = function (o) { return o[o.length - 1].val; };
@@ -134,4 +134,26 @@ c0 = capFight('red_knight', 'Mage', 'maelstrom_mind'); hand(c0, ['R1', 'R2', 'R3
 ok('Maelstrom Mind: hold up to 4', c0.hand.filter(function (d) { return d.held; }).length === 4);
 c0 = capFight('red_knight', 'Archer', 'eagle_eye'); c0.pos = F.boss.pos.slice(); c0.pos[0] += 3; var ee = atk(0, 'oak_bow', ['R6']);
 ok('Eagle Eye: +1 per hex past 1', ee === 4 + 1 + 2 || ee >= 6, ee);
+// ---------- Specialty Shop actions (2026-12-14) ----------
+function shopF(cls, ids) { fight('red_knight', [cls, 'Cleric'], [ids]); var c = F.chars[0]; c.pos = [F.boss.pos[0] + 1, F.boss.pos[1]]; F.chars[1].pos = [F.boss.pos[0] + 2, F.boss.pos[1]]; return c; }
+c0 = shopF('Rogue', ['whetstone_s3']); hand(c0, ['R3', 'Y5']); ANSWER = null; use(0, 'whetstone_s3', [0]);
+ok('Whetstone: lower another die by 2', c0.hand.length === 1 && c0.hand[0].v === 3, c0.hand.map(T.dieTxt || function (d) { return d.c + d.v; }).join());
+c0 = shopF('Rogue', ['grit_teeth_s3']); hand(c0, ['R2', 'Y4']); var hp0 = c0.hp; ANSWER = function (o) { return o[o.length - 1].val; }; use(0, 'grit_teeth_s3', [0]); ANSWER = null;
+ok('Grit Teeth: take 3, set a die to 6', c0.hand[0].v === 6 && c0.hp === hp0 - 3, c0.hp + ' ' + c0.hand[0].v);
+c0 = shopF('Rogue', ['second_glance_s5']); hand(c0, ['R1', 'Y2', 'B3']); var dc0 = c0.discard.length; use(0, 'second_glance_s5', [0]);
+ok('Second Glance (Tier 5): two dice to the discard, two drawn', c0.hand.length === 2 && c0.discard.length === dc0 + 3, c0.hand.length + ' in hand, discard +' + (c0.discard.length - dc0));
+c0 = shopF('Rogue', ['focus_well_s3']); hand(c0, ['R1', 'Y6']); use(0, 'focus_well_s3', [0]);
+ok('Focus Well marks the other die to keep', c0.hand.length === 1 && c0.hand[0].focus === true);
+c0 = shopF('Rogue', ['dyers_thumb_s5']); hand(c0, ['R1']); use(0, 'dyers_thumb_s5', [0]); ok("Dyer's Thumb (Tier 5): next two dice Wild", c0.wild === 2);
+c0 = shopF('Rogue', ['recycle_s3']); hand(c0, ['Y1']); c0.discard = ['R']; use(0, 'recycle_s3', [0]); ok('Recycle: a die from the discard to the hand', c0.hand.length === 1 && c0.hand[0].c === 'R');
+c0 = shopF('Rogue', ['grave_dig_s3']); hand(c0, ['Y1']); var pl0 = c0.pool.length; use(0, 'grave_dig_s3', [0]); ok('Grave Dig: 2 dice from the pool to the discard', c0.pool.length === pl0 - 2, pl0 + '->' + c0.pool.length);
+c0 = shopF('Rogue', ['blessing_s3']); hand(c0, ['Y2', 'R5']); F.chars[1].hand = []; use(0, 'blessing_s3', [0]); var gw = F.chars[1].hand[0];
+ok('Blessing: the gift is Wild, and goes back to its colour when spent', gw && gw.c === 'W' && gw.c0 === 'R');
+c0 = shopF('Barbarian', ['adrenaline_rush_s3']); hand(c0, ['Y3']); var en0 = c0.energy; hp0 = c0.hp; use(0, 'adrenaline_rush_s3', [0]);
+ok('Adrenaline Rush: take 3, Energy back', c0.energy === en0 && c0.hp === hp0 - 3, c0.energy + ' ' + c0.hp);
+c0 = shopF('Rogue', ['sequence_ward_s3']); hand(c0, ['B1', 'Y2', 'R3']); use(0, 'sequence_ward_s3', [0, 1, 2]); ok('Sequence Ward: (1+B) per die in the straight', c0.armor === 6, c0.armor);
+c0 = shopF('Mage', ['triple_threat_s3']); hand(c0, ['Y2', 'Y2', 'Y2']); var tb = F.boss.hp; use(0, 'triple_threat_s3', [0, 1, 2]); ok('Triple Threat: 3 three times', tb - F.boss.hp >= 9, tb - F.boss.hp);
+c0 = shopF('Rogue', ['flicker_knife_s3']); hand(c0, ['Y1']); en0 = c0.energy; tb = F.boss.hp; use(0, 'flicker_knife_s3', [0]); ok('Flicker Knife: 5, no Energy', c0.energy === en0 && tb - F.boss.hp >= 5, (tb - F.boss.hp) + ' dealt');
+c0 = shopF('Mage', ['capacitor_s3']); ok('Capacitor: one more Store a round', c0.t6.storeN === 1);
+c0 = shopF('Warrior', ['bracing_roar_s3']); hand(c0, ['Y3', 'Y4']); use(0, 'bracing_roar_s3', [0, 1]); ok('Bracing Roar (Tier 3): 3 per character', c0.armor >= 9, c0.armor);
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

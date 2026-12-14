@@ -187,7 +187,7 @@ function startFight(bid) {
       cons: (function () { var o = {}; pc.load.filter(isCons).forEach(function (id) { o[id] = stackOf(pc, id); }); return o; })(), drank: {},
       rosary: pc.load.reduce(function (t, id) { return t + (A[id].fx.rosary || 0); }, 0), eyeMax: pc.load.reduce(function (t, id) { return t + (A[id].fx.rerolls || 0); }, 0), eye: 0,
       fuse: pc.load.reduce(function (t, id) { return t + (A[id].fx.fuse || 0); }, 0),
-      t6: (function () { var o = { six: 0, chainB: 0, mom: 0, momHit: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0, rhythm: 0, reson: 0, lungs: 0, refrain: 0, cycle: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'momHit', 'anchor', 'hg', 'mend', 'nudge', 'setCost', 'rhythm', 'reson', 'lungs', 'refrain', 'cycle'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; if (fx.cap5) o.cap5 = fx.cap5; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
+      t6: (function () { var o = { storeN: 0, six: 0, chainB: 0, mom: 0, momHit: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0, rhythm: 0, reson: 0, lungs: 0, refrain: 0, cycle: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'momHit', 'anchor', 'hg', 'mend', 'nudge', 'setCost', 'rhythm', 'reson', 'lungs', 'refrain', 'cycle', 'storeN'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; if (fx.cap5) o.cap5 = fx.cap5; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
   });
   if (b.twins) {      // Twin bosses: Sol at the boss's spot, Luna 2 hexes away (Bond is on from the start)
     var tn = C.party.length;
@@ -308,6 +308,34 @@ function guardOf(i) {      // v5 Intervene: a hit that targets i alone goes to w
   var g = F.chars.map(function (o, k) { return k; }).filter(function (k) { return F.chars[k].hp > 0 && F.chars[k].guard === i; })[0];
   return g != null ? g : i;
 }
+function shopDice(ci, fx, die) {      // Specialty Shop: actions that work on another die in your hand (Whetstone, Grit Teeth, Second Glance, Focus Well, Blessing)
+  var c = F.chars[ci], sp = fx.sp, max = sp === 'glance' || sp === 'focus' || sp === 'bless' ? fx.amt : 1, done = 0;
+  var others = function () { return c.hand.filter(function (x) { return !die || x.id !== die.id; }).filter(function (x) { return sp !== 'focus' || !x.focus; }); };
+  var allies = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
+  if (sp === 'bless' && !allies.length) { log('', '  No ally within 3.'); return; }
+  function act(d) {
+    if (sp === 'whet') { var o = []; for (var k = -2; k <= 2; k++) if (k && (k < 0 || fx.up) && d.v + k >= 1 && d.v + k <= 6) o.push({ label: (k > 0 ? 'Raise' : 'Lower') + ' to ' + (d.v + k), val: k });
+      if (!o.length) { log('', '  Whetstone: no change possible.'); return; }
+      if (AUTO) { d.v += o[0].val; log('', '  The die is now ' + dieTxt(d) + '.'); return; }
+      ask('Whetstone: ' + dieTxt(d), o, function (k) { d.v += k; log('', '  The die is now ' + dieTxt(d) + '.'); }); return; }
+    if (sp === 'grit') { if (AUTO) { d.v = d.v >= 4 ? 6 : 1; log('', '  Grit Teeth sets a die to ' + dieTxt(d) + '.'); return; }
+      ask('Grit Teeth: set ' + dieTxt(d) + ' to', [{ label: '1', val: 1 }, { label: '6', val: 6 }], function (x) { d.v = x; log('', '  Grit Teeth sets a die to ' + dieTxt(d) + '.'); }); return; }
+    if (sp === 'glance') { var j = c.hand.indexOf(d); if (j < 0) return; c.hand.splice(j, 1); c.discard.push(d.c0 || d.c); draw(c, 1); log('', '  Second Glance: ' + dieTxt(d) + ' to the discard; ' + c.name + ' draws ' + (c.hand.length ? dieTxt(c.hand[c.hand.length - 1]) : 'nothing') + '.'); return; }
+    if (sp === 'focus') { d.focus = true; log('', '  Focus Well: ' + c.name + ' will keep ' + dieTxt(d) + ' for next round (if unspent).'); return; }
+    if (sp === 'bless') { var give = function (i) { var j2 = c.hand.indexOf(d); if (j2 < 0) return; c.hand.splice(j2, 1); if (!d.c0) d.c0 = d.c; d.c = 'W'; F.chars[i].hand.push(d); log('', '  Blessing: ' + c.name + ' gives ' + F.chars[i].name + ' a Wild ' + d.v + '.'); };
+      give(blessTo); }
+  }
+  function next() {
+    var list = others(); if (!list.length || done >= max) { if (!done) log('', '  No other die in hand.'); return; }
+    if (AUTO) { var pick = list.slice().sort(function (x, y) { return botDieWorth(ci, x) - botDieWorth(ci, y); })[sp === 'focus' || sp === 'bless' ? list.length - 1 : 0]; done++; act(pick); if (done < max) next(); return; }
+    ask(A[sp === 'whet' ? 'whetstone_s3' : sp === 'grit' ? 'grit_teeth_s3' : sp === 'glance' ? 'second_glance_s3' : sp === 'focus' ? 'focus_well_s3' : 'blessing_s3'].n + ': which die?' + (max > 1 ? ' (' + (max - done) + ' left)' : ''),
+      list.map(function (x) { return { label: dieTxt(x), val: x.id }; }).concat(done ? [{ label: 'Done', val: -1 }] : []),
+      function (id) { if (id === -1) return; var d = c.hand.filter(function (x) { return x.id === id; })[0]; if (!d) return; done++; act(d); if (done < max) next(); });
+  }
+  var blessTo = allies.length ? allies[0].i : null;
+  if (sp === 'bless' && !AUTO && allies.length > 1) ask('Blessing: give to which ally?', allies.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { blessTo = i; next(); });
+  else next();
+}
 function draw(c, n) {
   for (var i = 0; i < n; i++) { var col = takeFromPool(c); if (!col) break; c.hand.push({ id: F.dieId++, v: roll(col), c: col }); }
 }
@@ -317,7 +345,7 @@ function addDie(c, v) {
 }
 function selDice(c) { return c.hand.filter(function (d) { return F.sel.dice.indexOf(d.id) >= 0; }); }
 function spend(c, dice) {
-  dice.forEach(function (d) { var i = c.hand.indexOf(d); if (i >= 0) { c.hand.splice(i, 1); c.discard.push(d.c); } });
+  dice.forEach(function (d) { var i = c.hand.indexOf(d); if (i >= 0) { c.hand.splice(i, 1); c.discard.push(d.c0 || d.c); } });
 }
 function dieTxt(d) { return d.c + d.v; }
 
@@ -362,7 +390,7 @@ function reveal() {
   if (F.card.bastion) { F.bastion = { hp: Math.round(F.card.bastion * F.chars.length / 2) }; F.bastion.max = F.bastion.hp; log('', F.boss.def.n + ' raises the Arcane Bastion: a ' + F.bastion.hp + '-point shield. Break it this round or take the Cataclysm.'); }
   if (F.card.tremor) F.chars.forEach(function (c) {      // Tremor: on reveal, each character's highest die goes straight to the discard
     if (c.hp <= 0 || !c.hand.length) return;
-    var hi = c.hand.slice().sort(function (x, y) { return y.v - x.v; })[0]; c.hand.splice(c.hand.indexOf(hi), 1); c.discard.push(hi.c);
+    var hi = c.hand.slice().sort(function (x, y) { return y.v - x.v; })[0]; c.hand.splice(c.hand.indexOf(hi), 1); c.discard.push(hi.c0 || hi.c);
     log('', 'Tremor: ' + c.name + "'s highest die (" + dieTxt(hi) + ') falls into the discard.');
   });
   F.phase = 'act';
@@ -376,7 +404,7 @@ function reveal() {
       if (F.phase === 'won') return;
       if (a.rg && !inRange(c, a.rg)) log('', c.name + "'s lingering " + a.n + ' is out of Range: no effect.');
       else { log('', c.name + "'s " + a.n + ' lingers and resolves again (' + l.c + l.v + ').'); LINGER = l; try { runFx(ci, l.aid, l.v, l.c, null); } finally { LINGER = null; } }
-      c.discard.push(l.c);
+      c.discard.push(l.c0 || l.c);
     });
     c.lingers = [];
   });
@@ -456,9 +484,10 @@ function endRound() {
       keep.forEach(function (d) { d.held = false; d.kept = true; });
       if (keep.length) log('', c.name + ' keeps ' + keep.map(dieTxt).join(' + ') + ' for next round (Mage passive).');
     }
-    c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c); }); c.hand = keep;
+    if (V5 && c.hp > 0) { var fw = c.hand.filter(function (d) { return d.focus && keep.indexOf(d) < 0; }); fw.forEach(function (d) { d.focus = false; d.kept = true; }); if (fw.length) { keep = keep.concat(fw); log('', c.name + ' keeps ' + fw.map(dieTxt).join(' + ') + ' for next round (Focus Well).'); } }
+    c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c0 || d.c); }); c.hand = keep;
     c.apUsed = false; c.apN = 0; c.allAtk = 0; c.next2 = 0; c.next2n = 0; c.sunUsed = false; c.nextR = 0; c.zeroE = false;
-    for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c); });
+    for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c0 || d.c); });
     c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
     c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0; c.lowBlow = 0; c.cycleUsed = false; c.halfDmg = false;
     c.taunt = false; c.vuln = 0; c.rooted = false; c.hitThis = false; c.mirrorUsed = false; c.passiveUsed = false; c.noPush = false; c.noStagger = false; c.fireproof = false; c.smoke = false; c.noBlight = false; c.openUsed = false; c.halfSoak = false; c.anchorE = false; c.twinMark = null; c.fireTonic = false; c.free = false; c.raw = 0; c.app = 0; c.star = Math.max(0, c.star - 1); c.noStar = false; c.pierce = false; c.bcols = {};
@@ -529,7 +558,7 @@ function useAction(ci, aid) {
   if (refund) log('', '  Paid with ' + (a.fx.refundB ? 'a blue die' : 'a [1]') + ': the Energy is refunded.');
   log('', c.name + ' uses ' + a.n + ' with ' + dice.map(dieTxt).join(' + ') + (free ? ' (Blank Scroll: no Energy, the die stays)' : '') + '.');
   if (free) { /* the die stays in hand */ }
-  else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); if (dice.length > 1) spend(c, dice.slice(1)); c.lingers.push({ aid: aid, v: d0.v, c: d0.c, diff: dice.length > 1 ? Math.abs(dice[0].v - dice[1].v) : null }); F.sel.dice = []; }
+  else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); if (dice.length > 1) spend(c, dice.slice(1)); c.lingers.push({ aid: aid, v: d0.v, c: d0.c, c0: d0.c0, diff: dice.length > 1 ? Math.abs(dice[0].v - dice[1].v) : null }); F.sel.dice = []; }
   else if (a.fx.back1 && dice.length > 1) { spend(c, dice.slice(1)); F.sel.dice = []; log('', '  ' + dieTxt(d0) + ' goes back to ' + c.name + "'s hand."); }      // v5 Hundred Fists: one of the dice returns
   else if (!a.fx.keep) { spend(c, dice); F.sel.dice = []; }
   c.rep = !!(a.fx.chain && c.chain[aid] != null);      // Prayer Beads: this use repeats a Chain
@@ -664,7 +693,7 @@ function runFx(ci, aid, v, col, die) {
   var c = F.chars[ci], a = A[aid], fx = {}, k;
   for (k in a.fx) fx[k] = a.fx[k];
   if (fx.ifv && v === fx.ifv.v) for (k in fx.ifv) fx[k] = fx.ifv[k];
-  var wild = c.wild && col; if (wild) c.wild = false;
+  var wild = c.wild && col; if (wild) c.wild = c.wild > 1 ? c.wild - 1 : false;
   if (col === 'W') wild = true;
   var isR = col === 'R' || wild, isY = col === 'Y' || wild, isB = col === 'B' || wild;
   var cdice = COMBO_DICE; COMBO_DICE = null; COMBO_LAST = cdice;
@@ -778,6 +807,10 @@ function runFx(ci, aid, v, col, die) {
     var ra = fx.arPer * near + (isB ? (fx.b || 0) : 0) + (pipTo === 'ar' ? 1 : 0);
     c.armor += ra; log('', '  Bracing Roar: ' + near + ' within 2, ' + c.name + ' gains ' + ra + ' Armor this round.'); warriorShare(ci, ra);
     if (isB) c.bcols.B = 1;
+  }
+  if (fx.sp === 'seqward') {      // Specialty Shop: Armor per die in the straight
+    var nsq = cdice ? cdice.length : 3, sa2 = (fx.ars + (isB ? (fx.b || 0) : 0)) * nsq;
+    c.armor += sa2; log('', '  Sequence Ward: ' + nsq + ' dice, ' + c.name + ' gains ' + sa2 + ' Armor this round.'); warriorShare(ci, sa2); if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'twinprayer') {
     var hs = fx.hlSelf + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0), ha2 = fx.hlAlly + (isB ? fx.b : 0);
@@ -917,6 +950,16 @@ function special(ci, aid, fx, v, col, die) {
       else others.forEach(function (id) { var st = c.cd[id] || (c.cd[id] = { val: 0, dice: [] }); st.val += 3; log('', '  ' + A[id].n + ' +3 (' + st.val + ').'); });
       break;
     case 'wild': c.wild = true; log('', '  The next die used in an action is Wild.'); break;
+    /* Specialty Shop utility actions (2026-12-14) */
+    case 'wild2': c.wild = 2; log('', '  The next two dice used in actions are Wild.'); break;
+    case 'whet': case 'grit': case 'glance': case 'focus': case 'bless': shopDice(ci, fx, die); break;
+    case 'adren': c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.'); break;
+    case 'gravedig': { var gn = 0; for (var g9 = 0; g9 < fx.amt && c.pool.length; g9++) { c.discard.push(c.pool.splice(rnd(c.pool.length), 1)[0]); gn++; } log('', '  ' + c.name + ' puts ' + gn + ' dice from the pool into the discard.'); break; }
+    case 'recycle': {
+      var rc = function (left) { if (left <= 0 || !c.discard.length) return; var cols9 = c.discard.filter(function (x, i, ar) { return ar.indexOf(x) === i; });
+        var take = function (k) { var j9 = c.discard.indexOf(k); if (j9 < 0) return; c.discard.splice(j9, 1); var nd9 = { id: F.dieId++, v: roll(k), c: k }; c.hand.push(nd9); log('', '  Recycle: ' + c.name + ' rolls ' + dieTxt(nd9) + '.'); rc(left - 1); };
+        if (AUTO || cols9.length === 1) take(cols9[rnd(cols9.length)]); else ask('Recycle: which die from the discard?' + (left > 1 ? ' (' + left + ' left)' : ''), cols9.map(function (k) { return { label: k, val: k }; }).concat(left < fx.amt ? [{ label: 'Done', val: '' }] : []), function (k) { if (k) take(k); }); };
+      if (!c.discard.length) log('', '  The discard is empty.'); else rc(fx.amt); break; }
     case 'stoneskin': c.baseArmor += fx.amt; log('', '  ' + c.name + ' has +' + fx.amt + ' Armor for the rest of the fight.'); break;
     case 'antidote': var hb = 4 * c.blight; c.hp = Math.min(c.max, c.hp + hb); c.blight = 0; c.noBlight = true; log('', '  ' + c.name + ' is cleansed (heals ' + hb + '): no Blight, and none this round.'); break;
     case 'smoke': c.smoke = true; F.noTurn = true; log('', "  Smoke: the boss can't target " + c.name + " this round, and it doesn't turn."); break;
@@ -950,7 +993,7 @@ function special(ci, aid, fx, v, col, die) {
     case 'haki':                        // Observation Haki: a stance die stays on the action; a matching die dodges the round
       var hd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0];
       if (!hd) break;
-      if (c.haki && hd.v === c.haki.v) { c.hand.splice(c.hand.indexOf(hd), 1); c.discard.push(hd.c); c.dodge = true; log('', '  ' + c.name + ' matches the stance die (' + dieTxt(c.haki) + '): dodges everything the boss does this round.'); }
+      if (c.haki && hd.v === c.haki.v) { c.hand.splice(c.hand.indexOf(hd), 1); c.discard.push(hd.c0 || hd.c); c.dodge = true; log('', '  ' + c.name + ' matches the stance die (' + dieTxt(c.haki) + '): dodges everything the boss does this round.'); }
       else { c.hand.splice(c.hand.indexOf(hd), 1); if (c.haki) { c.discard.push(c.haki.c); log('', '  The old stance die goes to the discard.'); } c.haki = { v: hd.v, c: hd.c }; log('', '  Stance set: ' + dieTxt(c.haki) + '. Spend a matching die later to dodge a round.'); }
       break;
     case 'twinstep': break;
@@ -1032,11 +1075,11 @@ function storeDie(ci, aid) {
   var c = F.chars[ci], dice = selDice(c);
   if (F.phase !== 'act') { toast('Reveal the boss card first.'); return; }
   var multi = A[aid].multi;
-  if (c.storeUsed && !multi) { toast('You can park one die on a Store action per round.'); return; }
+  var stN = 1 + (c.t6 && c.t6.storeN || 0); if (c.storeUsed >= stN && !multi) { toast('You can park ' + (stN === 1 ? 'one die' : stN + ' dice') + ' on Store actions per round.'); return; }
   if (dice.length !== 1) { toast('Select one die to store.'); return; }
   c.hand.splice(c.hand.indexOf(dice[0]), 1);
   if (multi) { var old = c.stored[aid]; c.stored[aid] = old ? { v: old.v + dice[0].v, c: old.c, list: (old.list || [old]).concat([dice[0]]) } : dice[0]; }      // Capstone: any number of dice on this action
-  else { c.stored[aid] = dice[0]; c.storeUsed = true; }
+  else { if (c.stored[aid]) { toast('A die is already stored there.'); c.hand.push(dice[0]); return; } c.stored[aid] = dice[0]; c.storeUsed = (+c.storeUsed || 0) + 1; }
   F.sel.dice = [];
   log('', c.name + ' stores ' + dieTxt(dice[0]) + ' on ' + A[aid].n + '.');
 }
@@ -2577,9 +2620,41 @@ function poolTxt(pc) {
 }
 function spLeft(k) { var own = 0; C.party.forEach(function (p) { p.pool.forEach(function (x) { if (x === k) own++; }); }); return S.specialDice[k].supply - own; }      // finite: so many in the whole game
 function denLocked() { return !!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp') && !S.bosses.some(function (b) { return b.tier >= (S.denTier || 0) && b.tier < 6 && C.wins[b.id]; }); }
-function svcShown(x) { return !(x.id.indexOf('den_') === 0 && denLocked()); }
+function svcShown(x) { return !(x.id.indexOf('den_') === 0 && denLocked()) && !(x.shopRow && x.shopRow.slice(1) === '5' && !shopOpen(5)); }
+/* ---------- v5 Specialty Shop (user 2026-12-14): rows of 3 face-up cards, each from its own deck ---------- */
+var SHOP_ROWS = [['c3', 'Tier 3 class combo pieces'], ['i3', 'Tier 3 ideas'], ['c5', 'Tier 5 class combo pieces'], ['i5', 'Tier 5 ideas']];
+function shopOpen(t) {      // Tier t is open once a Tier t-1 boss is beaten (the Playtest Table: always)
+  if (!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp')) return true;
+  return S.bosses.some(function (b) { return b.tier >= t - 1 && b.tier < 6 && C.wins[b.id]; });
+}
+function shopLocked() { return !!(V5 && S.v5shop) && !shopOpen(S.v5shop.opens); }
+function shopState() {
+  var sh = C.shop;
+  if (!sh || !sh.deck) {
+    sh = C.shop = { deck: {}, row: {} };
+    SHOP_ROWS.forEach(function (r) {
+      var combo = r[0][0] === 'c', t = r[0][1], ids = combo ? S.v5shop.combos : S.v5shop.ideas, n = combo ? S.v5shop.comboCopies : S.v5shop.ideaCopies, d = [];
+      ids.forEach(function (id) { for (var k = 0; k < n; k++) d.push(id + '_s' + t); });
+      sh.deck[r[0]] = d; sh.row[r[0]] = [];
+    });
+  }
+  SHOP_ROWS.forEach(function (r) { shopFill(sh, r[0]); });
+  return sh;
+}
+function shopFill(sh, k) { var row = sh.row[k], d = sh.deck[k]; while (row.length < 3 && d.length) row.push(d.splice(rnd(d.length), 1)[0]); }
+function shopSvcs() {
+  if (!V5 || !S.v5shop || shopLocked()) return [];
+  var sh = shopState(), out = [];
+  SHOP_ROWS.forEach(function (r) {
+    if (!shopOpen(+r[0][1])) return;
+    sh.row[r[0]].forEach(function (id, j) { out.push({ id: 'shop:' + r[0] + ':' + j, n: 'Specialty Shop: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: goldOf(id), shopRow: r[0], shopIdx: j, shopId: id }); });
+  });
+  out.push({ id: 'shop_refresh', n: 'Specialty Shop: Refresh the shop (3 new cards in every open row)', cost: S.v5shop.refresh, shopRefresh: true });
+  return out;
+}
 function svcCost(pc, sv) { return sv.costs ? sv.costs[pc.bought[sv.id] || 0] : sv.cost; }
 function svcNote(pc, x) {      // a second line on a place's service button: how much is bought, what a potion heals
+  if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc((SHOP_ROWS.filter(function (r) { return r[0] === x.shopRow; })[0] || [0, ''])[1]) + ' · ' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
   if (x.costs) { var nb = pc.bought[x.id] || 0; return '<small class="svcn">' + esc(pc.name) + ' has bought ' + nb + ' of ' + x.costs.length + (x.stat === 'hp' ? ' (+' + nb * x.amt + ' Health)' : '') + '</small>'; }
   if (x.cons && A[x.cons] && A[x.cons].fx.hl) return '<small class="svcn">Each heals ' + A[x.cons].fx.hl + ' (yourself) · for Tier ' + A[x.cons].tier + ' fights</small>';
   if (x.remedy) { var fr = Object.keys(C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy'; }); return '<small class="svcn">' + (fr.length ? 'Found: ' + fr.map(function (id) { return esc(A[id].n); }).join(', ') : 'None found yet') + '</small>'; }
@@ -2594,7 +2669,7 @@ function poolHtml(pc) {      // the buyer's dice, as colored chips (Gambler's De
 function locOf(x) { return x.n.split(':')[0]; }
 function townList() {      // the Town Hub's services; v5 adds one Smith service per action the buyer brings (a pip of their choice)
   if (!V5 || !S.smith) return S.town;
-  var pc = C.party[TRADE.buyer] || C.party[0], out = S.town.slice();
+  var pc = C.party[TRADE.buyer] || C.party[0], out = S.town.slice().concat(shopSvcs());
   if (pc) regular(pc.load).forEach(function (aid) { var a = A[aid]; if (!a || a.type === 'Trinket' || a.cap || !(a.tier >= 1 && a.tier <= 5)) return;
     out.push({ id: 'smith:' + aid, n: 'Smith: ' + a.n + (pipOf(pc, aid) ? ' (has a ' + pipOf(pc, aid) + ' pip)' : ' +1 color pip'), cost: Math.max(1, goldOf(aid)), smith: aid }); });
   return out;
@@ -2727,11 +2802,23 @@ var H = {
     }
     var cols = { R: 'red', Y: 'yellow', B: 'blue' };
     function colOpts(have) { return Object.keys(cols).filter(function (k) { return !have || pc.pool.indexOf(k) >= 0; }).map(function (k) { return { label: cols[k], val: k }; }); }
+    if (sv.shopRefresh) {
+      var shr = shopState(); pay();
+      SHOP_ROWS.forEach(function (r) { if (!shopOpen(+r[0][1])) return; shr.deck[r[0]] = shr.deck[r[0]].concat(shr.row[r[0]]); shr.row[r[0]] = []; shopFill(shr, r[0]); });
+      TRADE.svc = 'shop_refresh'; save(); toast('The Specialty Shop restocks.'); return;
+    }
+    if (sv.shopRow) {
+      var shb = shopState(), rowb = shb.row[sv.shopRow];
+      if (rowb[sv.shopIdx] !== sv.shopId) { toast('That card has changed: pick again.'); return; }
+      pay(); rowb.splice(sv.shopIdx, 1); stash().push(sv.shopId); shopFill(shb, sv.shopRow); TRADE.svc = 'shop_refresh'; save();
+      ASK = { title: pc.name + ' buys ' + A[sv.shopId].n + ' (Tier ' + A[sv.shopId].tier + '): ' + A[sv.shopId].t + ' It goes to the shared stash.', opts: [{ label: 'OK', val: 1 }], cb: function () {} };
+      return;
+    }
     if (sv.smith) {
       if (pipOf(pc, sv.smith)) { toast(A[sv.smith].n + ' already has a pip: one upgrade per action.'); return; }
       ask('Smith: ' + A[sv.smith].n + ' gets +1 bonus when paid with which color?', [{ label: 'red', val: 'R' }, { label: 'yellow', val: 'Y' }, { label: 'blue', val: 'B' }], function (k) { pay(); pc.pips[sv.smith] = k; save(); toast(pc.name + ': ' + A[sv.smith].n + ' gets a ' + cols[k] + ' pip (+1 when paid with ' + cols[k] + ').'); });
     } else if (sv.tier) {
-      var pool = Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === sv.tier && a.type !== 'Cons' && !a.v4only && (a.cls === pc.cls || a.cls === 'all'); });
+      var pool = Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === sv.tier && a.type !== 'Cons' && !a.v4only && !a.shop && (a.cls === pc.cls || a.cls === 'all'); });
       var got = pool[rnd(pool.length)]; pay(); stash().push(got); save();
       ASK = { title: pc.name + ' receives ' + A[got].n + ': ' + A[got].t, opts: [{ label: 'OK', val: 1 }], cb: function () {} };
     } else if (sv.remedy) {
@@ -2843,7 +2930,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
   X: { S: S, A: A, key: key, unkey: unkey, px: px, HEXES: HEXES, DIRS: DIRS, WIND: WIND, WINDN: WINDN, R: R, dist: dist, same: same, add: add, reach: reach, zone: zone,
     isLava: isLava, isWater: isWater, isRaft: isRaft, isPillar: isPillar, onBack: onBack, occupied: occupied, forecast: forecast, autoTarget: autoTarget, botHint: botHint, canUse: canUse, costTxt: costTxt, cdNeed: cdNeed, isCd: isCd, armorOf: armorOf,
     hardened: hardened, bondOn: bondOn, tgt: tgt, tgTxt: tgTxt, planHtml: planHtml, drumTotal: drumTotal, orbPos: orbPos, stats: stats, slots: slots, regular: regular,
-    isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
+    isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, shopLocked: shopLocked, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
     rangeTxt: rangeTxt, tierTxt: tierTxt, goldOf: goldOf, trimPlace: trimPlace, placeOk: placeOk, placeTxt: placeTxt, tool: tool, hexLine: hexLine, faceOpts: faceOpts,
     save: save, newCampaign: newCampaign, lootPool: lootPool, drawCons: drawCons, V5: V5, bgName: bgName, baseActs: baseActs, pipOf: pipOf,
     useSave: function (k) { SAVE_KEY = k; C = load(); if (!C.losses) C.losses = {}; tidy(); F = null; V = 'camp'; LOOT = null; PICK = null; },

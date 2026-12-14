@@ -637,14 +637,14 @@
   /* ---------- Tier 5 Boss Tier drops for v5 (user marks 2026-12-14, Drop mapping rows 96-111): three Capstones per boss + one
      theme action. A Capstone is a class-locked Trinket that upgrades the class passive or active (one per hero). Numbers from
      tools/v5caps.js (Tier 5 kit, passive + active on, against the class's best Tier 5.5 drop as a fifth action x 2.75 / 2.25). ---------- */
-  S.v5capN = { mountains: 3, quarry: 2, sightMove: 8, sightStay: 6, avalanche: 1, maelstrom: 3, eclipse: 3, provoke: 2, moonwell: 10, sunplate: 6 };
+  S.v5capN = { mountains: 3, quarry: 2, sightMove: 8, sightStay: 6, avalanche: 2, maelstrom: 4, eclipse: 3, provoke: 2, moonwell: 10, sunplate: 6 };
   function cap(id, cls, n, kind, t) { nd(id, { n: n, type: 'Trinket', cls: cls, cap: true, tier: 6.5, t: 'Capstone (' + kind + '). ' + t, fx: { eq: {}, cap5: id } }); }
   cap('mountains_fury', 'Barbarian', "Mountain's Fury", 'passive', 'Your passive becomes: if you took damage last round, your first attack this round deals +3 and every other attack +1.');      // 0.93
   cap('summit_sight', 'Archer', 'Summit Sight', 'active', "Hunter's Dash becomes: move up to 3 and your next attack this round deals +8, or stay put and your next two attacks this round deal +6 each.");      // 1.08
-  cap('avalanche_mind', 'Mage', 'Avalanche Mind', 'active', 'Overcharge becomes: gain 1 Energy this round and draw a die.');
+  cap('avalanche_mind', 'Mage', 'Avalanche Mind', 'active', 'Overcharge becomes: gain 1 Energy this round and draw 2 dice.');      // 1.32 (draw 1 = 0.57)
   cap('riptide', 'Rogue', 'Riptide', 'passive', "Your passive becomes: after you move, your first two attacks this round deal +2 each, +2 more from the boss's rear.");      // 0.94
   cap('tidecaller', 'Cleric', 'Tidecaller', 'passive', 'Your passive becomes: twice per round, give an ally one of the dice in your hand; you may raise or lower the die you give by 1.');
-  cap('maelstrom_mind', 'Mage', 'Maelstrom Mind', 'passive', 'Your passive becomes: hold up to 4 dice for next round. An attack paid with a held die deals +3.');
+  cap('maelstrom_mind', 'Mage', 'Maelstrom Mind', 'passive', 'Your passive becomes: hold up to 4 dice for next round. An attack paid with a held die deals +4.');      // 1.00
   cap('sunplate_guard', 'Warrior', 'Sunplate Guard', 'passive', 'Your passive becomes: Armor you gain also covers one adjacent ally. Once per round, when a boss hit on you is stopped by your Armor while you are next to the boss, it takes that much damage (up to 6).');
   cap('eclipse_dance', 'Rogue', 'Eclipse Dance', 'active', "Shadow Dance becomes: you may teleport to a hex in the boss's rear within 3, then reroll any number of dice. Your next action this round costs 0 Energy, and your next attack this round deals +3.");      // 0.95
   cap('moonwell', 'Cleric', 'Moonwell', 'active', 'Sanctify becomes: heal yourself and each ally within 2 for 10; healing past full Health becomes Armor this round.');      // 0.81 before the overheal
@@ -671,6 +671,42 @@
   patch('bedrock_charm', { tier: 6.5, t: "Equipped: +4 Armor while you haven't moved this round (being pushed, pulled or knocked back doesn't count).", fx: { eq: {}, stillAr: 4 } });
   ['omni_orb', 'colorcast', 'pegasian_shoes', 'observation_haki'].forEach(function (id) { patch(id, { tier: 6.5 }); });
   S.v5relics = ['omni_orb', 'colorcast', 'pegasian_shoes', 'observation_haki', 'executioners_mark', 'prayer_beads', 'momentum_band', 'menders_charm', 'ward_stone', 'anchor_sigil', 'hourglass', 'weighted_die', 'bedrock_charm'];
+  /* ---------- Specialty Shop (user 2026-12-14): one Town Hub building in place of per-shop shelves. Opens with Tier 3; its Tier 5 rows
+     with Tier 5. Rows of 3 face-up cards (Tier 3 combo pieces, Tier 3 ideas, Tier 5 combo pieces, Tier 5 ideas); a bought card is replaced
+     from its deck; refresh every open row for 2 Gold. Copies: 2 of each idea and 4 of each combo piece per Tier (the user's suggestion).
+     N from tools/v5shop.js and v5combo.js where the bench measures them (drop curve, best three classes); the rest set by pattern. ---------- */
+  function shop(id, t, o) { o.tier = t; o.shop = true; o.cls = o.cls || 'all'; o.type = o.type || 'Item'; A[id] = o; }
+  [3, 5].forEach(function (t) {
+    var f = t === 5, s = '_s' + t;
+    shop('whetstone' + s, t, { n: 'Whetstone', c: 'any', t: f ? 'Raise or lower another die in your hand by up to 2.' : 'Lower another die in your hand by up to 2.', fx: { sp: 'whet', amt: 2, up: f } });
+    shop('grit_teeth' + s, t, { n: 'Grit Teeth', c: 'any', t: 'Take ' + (f ? 2 : 3) + ' damage. Set another die in your hand to 1 or 6.', fx: { sp: 'grit', self: f ? 2 : 3 } });
+    shop('dyers_thumb' + s, t, { n: "Dyer's Thumb", c: 'any', t: f ? 'The next two dice you use this round count as Wild.' : 'The next die you use this round counts as Wild.', fx: { sp: f ? 'wild2' : 'wild' } });
+    shop('second_glance' + s, t, { n: 'Second Glance', c: 'any', t: 'Put ' + (f ? 'up to 2 dice' : 'a die') + ' from your hand into your discard, then draw that many.', fx: { sp: 'glance', amt: f ? 2 : 1 } });
+    shop('recall' + s, t, { n: 'Recall', c: 'any', t: f ? 'Draw 2 dice.' : 'Draw a die.', fx: { sp: f ? 'draw2' : 'draw1' } });
+    shop('focus_well' + s, t, { n: 'Focus Well', c: 'any', t: 'Keep ' + (f ? 'up to 2 other dice' : 'another die') + ' in your hand until next round (if unspent).', fx: { sp: 'focus', amt: f ? 2 : 1 } });
+    shop('capacitor' + s, t, { n: 'Capacitor', type: 'Trinket', t: 'Equipped: you may Store ' + (f ? 'three dice' : 'two dice') + ' a round.', fx: { eq: {}, storeN: f ? 2 : 1 } });
+    shop('sequence_ward' + s, t, { n: 'Sequence Ward', c: 'straight3', t: 'Gain ' + (f ? 2 : 1) + '(+B) Armor this round for each die in the straight.', fx: { sp: 'seqward', ars: f ? 2 : 1, b: 1 } });      // pattern (the bench can't value it)
+    shop('echo_brand' + s, t, { n: 'Echo Brand', c: ['gte', 4], rg: [1, 1], t: 'Linger. Deal ' + (f ? '2(+3R)' : '1(+2R)') + ' damage.', fx: { linger: true, d: f ? 2 : 1, r: f ? 3 : 2 } });      // 0.68 / 1.23
+    shop('adrenaline_rush' + s, t, { n: 'Adrenaline Rush', c: 'odd', t: 'Take ' + (f ? 2 : 3) + ' damage. Gain 1 Energy this round.', fx: { sp: 'adren', self: f ? 2 : 3 } });
+    shop('lunge' + s, t, { n: 'Lunge', c: 'odd', rg: [1, 1], t: 'Move up to 2, then deal ' + (f ? '2(+3R)' : '1(+2R)') + ' damage to an enemy next to you.', fx: { mv: 2, mvFirst: true, d: f ? 2 : 1, r: f ? 3 : 2, drg: [1, 1] } });      // 1.11 / 1.11
+    shop('momentum_boots' + s, t, { n: 'Momentum Boots', c: 'any', t: 'Move up to 3. Your next attack this round deals ' + (f ? '2(+3R)' : '1(+2R)') + ' more.', fx: { mv: 3, nx: [f ? 2 : 1, f ? 3 : 2, 0] } });      // 1.11 / 1.05
+    shop('flicker_knife' + s, t, { n: 'Flicker Knife', c: ['eq', 1], e: 0, rg: [1, 1], t: 'Deal ' + (f ? '8(+3R)' : '5(+2R)') + ' damage. Costs 0 Energy.', fx: { d: f ? 8 : 5, r: f ? 3 : 2 } });      // 0.87 / 1.05
+    shop('triple_threat' + s, t, { n: 'Triple Threat', c: 'triples', rg: [1, 1], t: 'Deal ' + (f ? 6 : 3) + ' damage three times; each hit from the boss\'s rear deals ' + (f ? 6 : 3) + ' more.', fx: { d: f ? 6 : 3, times: 3, rear: f ? 6 : 3 } });      // 0.82 / 1.11
+    shop('grave_dig' + s, t, { n: 'Grave Dig', c: 'any', t: 'Put the top ' + (f ? 3 : 2) + ' dice of your pool into your discard.', fx: { sp: 'gravedig', amt: f ? 3 : 2 } });
+    shop('ash_shield' + s, t, { n: 'Ash Shield', c: 'odd', t: 'Gain 1 Armor this round for each die in your discard (up to ' + (f ? 4 : 3) + ').', fx: { arPerDiscard: [1, f ? 4 : 3] } });      // x0.93 / x1.04
+    shop('recycle' + s, t, { n: 'Recycle', c: 'any', t: 'Take ' + (f ? 'up to 2 dice' : 'a die') + ' from your discard, roll ' + (f ? 'them' : 'it') + ' and add ' + (f ? 'them' : 'it') + ' to your hand.', fx: { sp: 'recycle', amt: f ? 2 : 1 } });
+    shop('blessing' + s, t, { n: 'Blessing', c: 'even', t: 'Give ' + (f ? 'up to 2 of your other dice' : 'another of your dice') + ' to an ally within 3. ' + (f ? 'They become' : 'It becomes') + ' Wild until spent.', fx: { sp: 'bless', amt: f ? 2 : 1 } });
+    /* class combo pieces: Tier 3 / 5 versions of the starting Tier 1 piece */
+    shop('twin_fangs' + s, t, { n: 'Twin Fangs', type: 'Skill', cls: 'Rogue', c: 'doubles', t: 'Move up to ' + (f ? 3 : 2) + ', then deal ' + (f ? '4(+2R)' : '3(+R)') + ' damage to an enemy next to you.', fx: { mv: f ? 3 : 2, mvFirst: true, d: f ? 4 : 3, r: f ? 2 : 1, drg: [1, 1] } });      // 1.01 / 0.95
+    shop('bracing_roar' + s, t, { n: 'Bracing Roar', type: 'Skill', cls: 'Warrior', c: 'pair7', t: 'Gain ' + (f ? '4(+2B)' : '3(+B)') + ' Armor this round for each character within 2, you and the boss included (up to 4 characters).', fx: { sp: 'roar', arPer: f ? 4 : 3, nCap: 4, b: f ? 2 : 1 } });      // pattern
+    shop('disengage' + s, t, { n: 'Disengage', type: 'Skill', cls: 'Archer', c: 'even', t: 'Move up to 3, ending further from the boss. Your next ranged attack this round deals +' + (f ? 6 : 4) + ' damage.', fx: { mv: 3, nxRng: f ? 6 : 4 } });      // 1.09 / 1.13
+    shop('prism_shard' + s, t, { n: 'Prism Shard', type: 'Skill', cls: 'Mage', c: 'straight2', rg: [2, 4], t: 'Deal 4(+' + (f ? '2R' : 'R') + ') damage, then draw and roll 1 die.', fx: { d: 4, r: f ? 2 : 1, sp: 'draw1' } });      // 0.77 / 0.78
+    shop('twin_prayer' + s, t, { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', c: 'evenpair', t: 'Heal yourself for ' + (f ? '5(+2B)' : '4(+B)') + ' and an ally within 1-3 for ' + (f ? '4(+2B)' : '3(+B)') + '.', fx: { sp: 'twinprayer', hlSelf: f ? 5 : 4, hlAlly: f ? 4 : 3, b: f ? 2 : 1 } });      // pattern
+    shop('wild_swing' + s, t, { n: 'Wild Swing', type: 'Skill', cls: 'Barbarian', c: 'diff3', rg: [1, 1], t: 'Deal ' + (f ? 5 : 4) + ' damage, +1 per point of Dice Difference (+' + (f ? '2R' : 'R') + ').', fx: { d: f ? 5 : 4, perDiff: 1, r: f ? 2 : 1 } });      // 1.05 / est
+  });
+  S.v5shop = { opens: 3, opens5: 5, refresh: 2, ideaCopies: 2, comboCopies: 4,
+    ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'recycle', 'blessing'],
+    combos: ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'twin_prayer', 'wild_swing'] };
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
