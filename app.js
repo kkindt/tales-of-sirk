@@ -488,7 +488,7 @@ function endRound() {
     c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c0 || d.c); }); c.hand = keep;
     c.apUsed = false; c.apN = 0; c.allAtk = 0; c.next2 = 0; c.next2n = 0; c.sunUsed = false; c.nextR = 0; c.zeroE = false;
     for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c0 || d.c); });
-    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
+    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.rogueAr = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
     c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0; c.lowBlow = 0; c.cycleUsed = false; c.halfDmg = false;
     c.taunt = false; c.vuln = 0; c.rooted = false; c.hitThis = false; c.mirrorUsed = false; c.passiveUsed = false; c.noPush = false; c.noStagger = false; c.fireproof = false; c.smoke = false; c.noBlight = false; c.openUsed = false; c.halfSoak = false; c.anchorE = false; c.twinMark = null; c.fireTonic = false; c.free = false; c.raw = 0; c.app = 0; c.star = Math.max(0, c.star - 1); c.noStar = false; c.pierce = false; c.bcols = {};
     if (c.hp < 0) c.hp = 0;
@@ -1178,6 +1178,9 @@ function tapHex(h) {
   if (F.trail === m.ci && F.safe) (m.tp ? [h] : pathTo(m.ci, h)).forEach(function (x) { F.safe.hex[key(x)] = 1; });
   if (F.boss.def.lava) { var lc = m.tp ? (isLava(h) ? 1 : 0) : (lavaBFS(m.ci)[key(h)] || 0), la = lc * F.boss.def.lava.move; if (la) { c.hp -= la; c.hurt = true; log('', '  ' + c.name + ' crosses ' + lc + ' lava hex' + (lc === 1 ? '' : 'es') + ': loses ' + la + ' Health (past Armor). Health ' + Math.max(0, c.hp) + '.'); if (c.hp <= 0) log('', '  ' + c.name + ' is defeated.'); } }
   c.pos = h; if (!m.nocount) { c.moved = true; trigger(m.ci, 'move'); }
+  if (V5 && S.v5rogueAr && c.cls === 'Rogue' && !m.nocount && !m.tp && d > 0) {      // Rogue passive option (proposed 2026-12-14): +Armor this round per hex he moves himself
+    var rga = Math.min(d * S.v5rogueAr.per, S.v5rogueAr.cap - (c.rogueAr || 0)); if (rga > 0) { c.rogueAr = (c.rogueAr || 0) + rga; c.armor += rga; log('', '  Shadow Dance: ' + c.name + ' gains ' + rga + ' Armor this round (' + c.rogueAr + ' from moving).'); }
+  }
   if (m.tp) { endMove(); return; }
   m.left -= d; if (m.left <= 0) endMove();
 }

@@ -760,6 +760,7 @@
     b.hp = V.hp1;
   })();
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
+  if (typeof process !== 'undefined' && process.env && process.env.ROGAR) { var rg0 = process.env.ROGAR.split(','); S.v5rogueAr = { per: +rg0[0], cap: +(rg0[1] || 99) }; }      // test: Rogue +Armor per hex moved (ROGAR=per,cap)
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };
