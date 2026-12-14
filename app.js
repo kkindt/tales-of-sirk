@@ -2942,6 +2942,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
     setPick: function (id) { PICK = id; }, botPlace: function () { AUTO = true; try { botPlace(); } finally { AUTO = false; } } },
   zone: zone, lastLog: function () { return LASTLOG; },
   fight1: function (bid, reckless) { AUTO = true; try { return botFight(bid, reckless); } finally { AUTO = false; F = null; V = 'camp'; } },
+  botOne: function (bid, reckless) { AUTO = true; try { return botFight(bid, reckless); } finally { AUTO = false; F = null; V = 'camp'; } },      // one fight with its full result (phases, first death, Health per phase)
   bot: function (bid, n, reckless) { AUTO = true; var w = 0, r = 0; try { for (var i = 0; i < n; i++) { var x = botFight(bid, reckless); w += x.won ? 1 : 0; r += x.rounds; } } finally { AUTO = false; F = null; V = 'camp'; } return { win: w / n, rounds: r / n }; } };
 render();
 })();
