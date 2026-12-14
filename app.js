@@ -682,6 +682,7 @@ function hitEnemy(ci, n, src, add, pierce) {
   if (b.def.plating && n > 0) {      // Plating: each plate takes 1 off every hit; a hit of crack or more (before Plating) cracks a plate
     var raw0 = n; if (F.plates) { n = Math.max(0, n - F.plates); note += ' (Plating ' + F.plates + ': -' + Math.min(raw0, F.plates) + ')'; }
     if (F.plates > 0 && raw0 >= b.def.plating.crack) { F.plates--; note += ', and it cracks a plate (' + F.plates + ' left)'; }
+    if (V5 && F.card && F.card.breakable && F.phase === 'act' && F.reinfBroken !== F.round && raw0 >= b.def.plating.crack && !add && dist(c.pos, b.pos) === 1) { F.reinfBroken = F.round; note += '. Reinforce is broken: no plate grows, and the blast is ' + F.card.breakable; }
   }
   b.hp -= n; c.dealt = (c.dealt || 0) + Math.max(0, n);
   if (n > 0) { F.ldd = ci; if (b.status.regen && b.hp > 0) { if (bz === 'rear') note += ' (from his rear: no Regeneration)'; else { b.hp = Math.min(b.max, b.hp + 2); note += ', it heals 2'; } } }
@@ -809,7 +810,7 @@ function runFx(ci, aid, v, col, die) {
     if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'seqward') {      // Specialty Shop: Armor per die in the straight
-    var nsq = cdice ? cdice.length : 3, sa2 = (fx.ars + (isB ? (fx.b || 0) : 0)) * nsq;
+    var nsq = cdice ? cdice.length : 3, sa2 = fx.ars * nsq + (isB ? (fx.b || 0) : 0);      // the colour bonus counts once
     c.armor += sa2; log('', '  Sequence Ward: ' + nsq + ' dice, ' + c.name + ' gains ' + sa2 + ' Armor this round.'); warriorShare(ci, sa2); if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'twinprayer') {
@@ -1260,6 +1261,9 @@ function hexLine(a, b) {
   return out;
 }
 function buildPlan(card, ti, extra) {
+  if (card && card.breakable && F.reinfBroken === F.round) {      // v5 Behemoth (user 2026-12-14, option A): a 10+ hit from next to him broke Reinforce: no plate, a smaller blast
+    var bk = card.breakable; card = Object.assign({}, card, { ops: card.ops.filter(function (op) { return op[0] !== 'plate'; }).map(function (op) { return op[0] === 'dmg' && op[2] === 'adjB' ? ['dmg', bk].concat(op.slice(2)) : op; }) });
+  }
   var bp = F.boss.pos.slice(), steps = [], moved = 0, pos = F.chars.map(function (c) { return c.pos.slice(); }), fc = F.boss.face, turned = false, bdef = F.boss.def;
   var apos = F.adds.map(function (a) { return a.pos.slice(); }), wd = F.wind != null ? WIND[F.wind] : null;
   var fsim = {}, replay = false, k0; for (k0 in F.fire) fsim[k0] = 1;
@@ -2105,7 +2109,7 @@ function botValue(ci, aid, dice, reckless, base) {
     if ((fx.rear || fx.flank) && !t && F.boss.def.facing) { var zb = zone(c.pos, F.boss.pos, F.boss.face); if (zb === 'rear') per += fx.rear || 0; if (zb === 'flank') per += fx.flank || 0; }
     if (fx.dumpR && !DUMPG) { DUMPG = true; try { var dr = c.hand.filter(function (x) { return x.c === 'R' && dice.indexOf(x) < 0 && botDieWorth(ci, x) < (fx.r || 0) * 0.9; }).length; per += (fx.r || 0) * dr; } finally { DUMPG = false; } }      // Dumping red: the spare red dice it would add
     var d = per * (fx.times || 1) + c.next + (fx.stay || 0) * 0.5 + (fx.ifMoves || 0) * 0.5;
-    if (!t && F.boss.def.plating && !fx.aoe) { var hn = fx.times || 1; d = Math.max(0, d - Math.min(per, F.plates || 0) * hn); if (F.plates > 0 && per + c.next >= F.boss.def.plating.crack) d += 6; }      // Plating: small hits lose most; cracking a plate is worth a lot
+    if (!t && F.boss.def.plating && !fx.aoe) { var hn = fx.times || 1; d = Math.max(0, d - Math.min(per, F.plates || 0) * hn); if (F.plates > 0 && per + c.next >= F.boss.def.plating.crack) d += 6; if (F.card && F.card.breakable && F.reinfBroken !== F.round && per + c.next >= F.boss.def.plating.crack && dist(c.pos, F.boss.pos) === 1) d += 12; }      // Plating: small hits lose most; cracking a plate is worth a lot
     if (!t && F.exposed && !c.openUsed && zone(c.pos, F.boss.pos, F.boss.face) === 'rear') d += F.exposed.n;
     if (!t && F.bastion && F.bastion.hp > 0) d += Math.min(d, F.bastion.hp) * 0.8 + (d >= F.bastion.hp ? 12 : 0);      // break the Bastion
     if (fx.aoe) d = d * enemiesNear(c, fx.aoe);

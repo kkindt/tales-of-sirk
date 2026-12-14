@@ -150,10 +150,15 @@ c0 = shopF('Rogue', ['grave_dig_s3']); hand(c0, ['Y1']); var pl0 = c0.pool.lengt
 c0 = shopF('Rogue', ['blessing_s3']); hand(c0, ['Y2', 'R5']); F.chars[1].hand = []; use(0, 'blessing_s3', [0]); var gw = F.chars[1].hand[0];
 ok('Blessing: the gift is Wild, and goes back to its colour when spent', gw && gw.c === 'W' && gw.c0 === 'R');
 c0 = shopF('Barbarian', ['adrenaline_rush_s3']); hand(c0, ['Y3']); var en0 = c0.energy; hp0 = c0.hp; use(0, 'adrenaline_rush_s3', [0]);
-ok('Adrenaline Rush: take 3, Energy back', c0.energy === en0 && c0.hp === hp0 - 3, c0.energy + ' ' + c0.hp);
-c0 = shopF('Rogue', ['sequence_ward_s3']); hand(c0, ['B1', 'Y2', 'R3']); use(0, 'sequence_ward_s3', [0, 1, 2]); ok('Sequence Ward: (1+B) per die in the straight', c0.armor === 6, c0.armor);
+ok('Adrenaline Rush: 0 Energy, take 3, +1 Energy', c0.energy === en0 + 1 && c0.hp === hp0 - 3, c0.energy + ' ' + c0.hp);
+c0 = shopF('Rogue', ['sequence_ward_s3']); hand(c0, ['B1', 'Y2', 'R3']); use(0, 'sequence_ward_s3', [0, 1, 2]); ok('Sequence Ward: 2 per die, +2B once', c0.armor === 8, c0.armor);
 c0 = shopF('Mage', ['triple_threat_s3']); hand(c0, ['Y2', 'Y2', 'Y2']); var tb = F.boss.hp; use(0, 'triple_threat_s3', [0, 1, 2]); ok('Triple Threat: 3 three times', tb - F.boss.hp >= 9, tb - F.boss.hp);
 c0 = shopF('Rogue', ['flicker_knife_s3']); hand(c0, ['Y1']); en0 = c0.energy; tb = F.boss.hp; use(0, 'flicker_knife_s3', [0]); ok('Flicker Knife: 5, no Energy', c0.energy === en0 && tb - F.boss.hp >= 5, (tb - F.boss.hp) + ' dealt');
 c0 = shopF('Mage', ['capacitor_s3']); ok('Capacitor: one more Store a round', c0.t6.storeN === 1);
 c0 = shopF('Warrior', ['bracing_roar_s3']); hand(c0, ['Y3', 'Y4']); use(0, 'bracing_roar_s3', [0, 1]); ok('Bracing Roar (Tier 3): 3 per character', c0.armor >= 9, c0.armor);
+c0 = shopF('Rogue', ['whetstone_s3']); hand(c0, ['R3', 'Y5', 'B4']); en0 = c0.energy; use(0, 'whetstone_s3', [0]); ok('Whetstone costs 0 Energy, once a round', c0.energy === en0 && use(0, 'whetstone_s3', [0]) !== '');
+fight('behemoth', ['Barbarian', 'Cleric'], [[]]); F.card = F.boss.def.cards.filter(function (c) { return c.n === 'Reinforce'; })[0]; c0 = F.chars[0]; c0.pos = [F.boss.pos[0] + 1, F.boss.pos[1]];
+hand(c0, ['R5']); c0.energy = 5; c0.next = 8; use(0, 'iron_maul', [0]); ok('Behemoth: a 10+ hit from next to him breaks Reinforce', F.reinfBroken === F.round);
+fight('behemoth', ['Cleric', 'Barbarian'], [['cairn_prayer']]); c0 = F.chars[0]; c0.hp = 5; c0.discard = ['R', 'R', 'Y']; hand(c0, ['B2']); use(0, 'cairn_prayer', [0]);
+ok('Cairn Prayer: 5(+B) +1 per discard die', c0.hp === 5 + 5 + 1 + 4, c0.hp);      // the paid die is in the discard by then
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

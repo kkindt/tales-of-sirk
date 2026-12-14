@@ -15,6 +15,7 @@ var D = {}, DEF = {};
   DEF['sequence_ward_' + t] = { t: t, n: 'Sequence Ward', c: 'straight3', b: 1, k: [['arPerDie', 1]], lo: 1, hi: 6, text: 'Gain N(+B) Armor for each die in the straight.' };
   DEF['ash_shield_' + t] = { t: t, n: 'Ash Shield', c: 'odd', b: 0, k: [['ar', 1]], lo: 1, hi: 12, text: 'Gain Armor equal to the dice in your discard (up to +N); counted as the cap.' };
 });
+if (process.env.FIX) { D = {}; DEF = {}; JSON.parse(process.env.FIX).forEach(function (d, i) { d.lo = d.hi = d.N; d.k = [['d', 1]]; d.d = d.N; D['fx' + i] = d; }); }      // fixed variants: FIX='[{"t":3,"n":"x","c":"gte5","N":2,"r":2,"times":1.8}]'
 function setN(d, N) { d.k.forEach(function (f) { d[f[0]] = Math.round(N * f[1] * 10) / 10; }); }
 var CL = Object.keys(B.KIT), CO = { n: NR, active: false };
 function kit(c, sw) { return B.KIT[c].map(function (id) { return sw && sw[id] ? sw[id] : id; }); }
