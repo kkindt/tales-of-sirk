@@ -634,6 +634,43 @@
     if (V.rockMark) { k.mark = 'chars'; k.md = V.rockMark; }
     k = b.stages[1].card; k.t = 'Shuffle. Move up to 3 toward the target. Heavy: deal ' + V.stomp + ' damage; the target gains 1 Crushed. Then deal ' + V.stompAdj + ' damage to every other character next to him.'; k.ops = [['move', 3, 'toward'], ['heavy', V.stomp], ['crushed'], ['dmg', V.stompAdj, 'adjB']];
   })();
+  /* ---------- Tier 5 Boss Tier drops for v5 (user marks 2026-12-14, Drop mapping rows 96-111): three Capstones per boss + one
+     theme action. A Capstone is a class-locked Trinket that upgrades the class passive or active (one per hero). Numbers from
+     tools/v5caps.js (Tier 5 kit, passive + active on, against the class's best Tier 5.5 drop as a fifth action x 2.75 / 2.25). ---------- */
+  S.v5capN = { mountains: 3, quarry: 2, sightMove: 8, sightStay: 6, avalanche: 1, maelstrom: 3, eclipse: 3, provoke: 2, moonwell: 10, sunplate: 6 };
+  function cap(id, cls, n, kind, t) { nd(id, { n: n, type: 'Trinket', cls: cls, cap: true, tier: 6.5, t: 'Capstone (' + kind + '). ' + t, fx: { eq: {}, cap5: id } }); }
+  cap('mountains_fury', 'Barbarian', "Mountain's Fury", 'passive', 'Your passive becomes: if you took damage last round, your first attack this round deals +3 and every other attack +1.');      // 0.93
+  cap('summit_sight', 'Archer', 'Summit Sight', 'active', "Hunter's Dash becomes: move up to 3 and your next attack this round deals +8, or stay put and your next two attacks this round deal +6 each.");      // 1.08
+  cap('avalanche_mind', 'Mage', 'Avalanche Mind', 'active', 'Overcharge becomes: gain 1 Energy this round and draw a die.');
+  cap('riptide', 'Rogue', 'Riptide', 'passive', "Your passive becomes: after you move, your first two attacks this round deal +2 each, +2 more from the boss's rear.");      // 0.94
+  cap('tidecaller', 'Cleric', 'Tidecaller', 'passive', 'Your passive becomes: twice per round, give an ally one of the dice in your hand; you may raise or lower the die you give by 1.');
+  cap('maelstrom_mind', 'Mage', 'Maelstrom Mind', 'passive', 'Your passive becomes: hold up to 4 dice for next round. An attack paid with a held die deals +3.');
+  cap('sunplate_guard', 'Warrior', 'Sunplate Guard', 'passive', 'Your passive becomes: Armor you gain also covers one adjacent ally. Once per round, when a boss hit on you is stopped by your Armor while you are next to the boss, it takes that much damage (up to 6).');
+  cap('eclipse_dance', 'Rogue', 'Eclipse Dance', 'active', "Shadow Dance becomes: you may teleport to a hex in the boss's rear within 3, then reroll any number of dice. Your next action this round costs 0 Energy, and your next attack this round deals +3.");      // 0.95
+  cap('moonwell', 'Cleric', 'Moonwell', 'active', 'Sanctify becomes: heal yourself and each ally within 2 for 10; healing past full Health becomes Armor this round.');      // 0.81 before the overheal
+  cap('provoke', 'Warrior', 'Provoke', 'active', "Challenge becomes: choose which character this round's single-target boss ability targets and gain 3 Armor; the boss turns to face that character, and every hit on the boss this round deals +2.");      // 1.28 with one ally
+  cap('quarry_rage', 'Barbarian', 'Quarry Rage', 'active', 'Blood Rage becomes: take 2 damage; every attack you make this round deals +2.');      // 1.03
+  cap('eagle_eye', 'Archer', 'Eagle Eye', 'passive', 'Your passive becomes: your ranged attacks deal +1 damage per hex past 1 between you and the target (was past 3).');      // 1.24
+  A.give_die.fx.perRound = 1; A.give_die.fx.perRoundCap = 'tidecaller';      // Tidecaller: Give a Die twice a round (checked in app.js)
+  patch('climbing_hooks', { t: "Gain 6(+B) Armor this round. You can't be knocked back, pushed or pulled this round.", fx: { ar: 6, b: 1, noPush: true } });      // set by hand: a step above Juggernaut Plate 5(+B)
+  patch('anchor_chain', { t: 'Gain 6(+B) Armor this round. If you end the round in water, lava or a marked hex, gain 1 Energy next round.', fx: { ar: 6, b: 1, anchorE: true } });
+  boss('peak_tyrant').drops = ['mountains_fury', 'summit_sight', 'avalanche_mind', 'climbing_hooks'];
+  boss('tide_leviathan').drops = ['riptide', 'tidecaller', 'maelstrom_mind', 'anchor_chain'];
+  boss('twins').drops = ['sunplate_guard', 'eclipse_dance', 'moonwell', 'twinned_step'];
+  boss('behemoth').drops = ['provoke', 'quarry_rage', 'eagle_eye', 'cairn_prayer'];      // row 111 waits for the user: Cairn Prayer proposed in place of Bedrock Charm
+  /* Relic pool (user 2026-12-14): each Tier 5 boss's second drop per hero rolls here. Any-class Capstones count toward the one-Capstone
+     limit. Numbers set by hand for v5 (hands of 4+ dice make [6]s and Chains more common): to check in bot fights and hand play. */
+  patch('executioners_mark', { tier: 6.5, t: 'Equipped: attacks paid with a [6] deal +6 damage.', fx: { eq: {}, six: 6 } });
+  patch('prayer_beads', { tier: 6.5, t: 'Equipped: every Chain repeat deals +6 damage.', fx: { eq: {}, chainB: 6 } });
+  patch('momentum_band', { tier: 6.5, t: 'Equipped: once per round, when you end a move next to an enemy, deal damage equal to the hexes you moved, +2.', fx: { eq: {}, momHit: 2 } });
+  patch('menders_charm', { tier: 6.5, t: 'Equipped: your heals (not Consumables) heal +4, and an ally you heal may move 1.', fx: { eq: {}, mend: 4 } });
+  patch('ward_stone', { tier: 6.5, t: 'Equipped: gain 1 Armor for every blue die in your discard (up to +6 Armor).', fx: { eq: {}, ward: [1, 6, 'B'] } });
+  patch('anchor_sigil', { tier: 6.5, t: "Equipped: while you haven't moved this round, your attacks deal +2 damage.", fx: { eq: {}, anchor: 2 } });
+  patch('hourglass', { tier: 6.5, t: 'Equipped: once per round, the first die you park on a Countdown counts +4.', fx: { eq: {}, hg: 4 } });
+  patch('weighted_die', { tier: 6.5 });
+  patch('bedrock_charm', { tier: 6.5, t: "Equipped: +4 Armor while you haven't moved this round (being pushed, pulled or knocked back doesn't count).", fx: { eq: {}, stillAr: 4 } });
+  ['omni_orb', 'colorcast', 'pegasian_shoes', 'observation_haki'].forEach(function (id) { patch(id, { tier: 6.5 }); });
+  S.v5relics = ['omni_orb', 'colorcast', 'pegasian_shoes', 'observation_haki', 'executioners_mark', 'prayer_beads', 'momentum_band', 'menders_charm', 'ward_stone', 'anchor_sigil', 'hourglass', 'weighted_die', 'bedrock_charm'];
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)

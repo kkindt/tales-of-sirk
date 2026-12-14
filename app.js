@@ -187,7 +187,7 @@ function startFight(bid) {
       cons: (function () { var o = {}; pc.load.filter(isCons).forEach(function (id) { o[id] = stackOf(pc, id); }); return o; })(), drank: {},
       rosary: pc.load.reduce(function (t, id) { return t + (A[id].fx.rosary || 0); }, 0), eyeMax: pc.load.reduce(function (t, id) { return t + (A[id].fx.rerolls || 0); }, 0), eye: 0,
       fuse: pc.load.reduce(function (t, id) { return t + (A[id].fx.fuse || 0); }, 0),
-      t6: (function () { var o = { six: 0, chainB: 0, mom: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0, rhythm: 0, reson: 0, lungs: 0, refrain: 0, cycle: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'anchor', 'hg', 'mend', 'nudge', 'setCost', 'rhythm', 'reson', 'lungs', 'refrain', 'cycle'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
+      t6: (function () { var o = { six: 0, chainB: 0, mom: 0, momHit: 0, anchor: 0, hg: 0, mend: 0, nudge: 0, ward: null, setAny: false, setCost: 0, rhythm: 0, reson: 0, lungs: 0, refrain: 0, cycle: 0 }; pc.load.forEach(function (id) { var fx = A[id].fx; ['six', 'chainB', 'mom', 'momHit', 'anchor', 'hg', 'mend', 'nudge', 'setCost', 'rhythm', 'reson', 'lungs', 'refrain', 'cycle'].forEach(function (k) { o[k] += fx[k] || 0; }); if (fx.ward) o.ward = fx.ward; if (fx.setAny) o.setAny = true; if (fx.cap5) o.cap5 = fx.cap5; }); return o; })() });      // Tier 6 Lane Trinkets (proposed 2026-11-22)
   });
   if (b.twins) {      // Twin bosses: Sol at the boss's spot, Luna 2 hexes away (Bond is on from the start)
     var tn = C.party.length;
@@ -446,16 +446,18 @@ function reveal() {
   }
   if (alive()[0] && F.chars[F.sel.ci].hp <= 0) F.sel.ci = F.chars.indexOf(alive()[0]);
 }
+function cap5(c, k) { return !!(V5 && c && c.t6 && c.t6.cap5 === k); }      /* v5 Capstones (2026-12-14): a Trinket that upgrades the class passive or active */
 function endRound() {
+  F.provoke = 0;
   F.chars.forEach(function (c) {
     var keep = [];
     if (V5 && c.hp > 0 && c.cls === 'Mage') {      // Mage passive: the dice she chose to hold (up to 2) stay for next round
-      keep = c.hand.filter(function (d) { return d.held; }).slice(0, 2);
-      keep.forEach(function (d) { d.held = false; });
+      keep = c.hand.filter(function (d) { return d.held; }).slice(0, cap5(c, 'maelstrom_mind') ? 4 : 2);
+      keep.forEach(function (d) { d.held = false; d.kept = true; });
       if (keep.length) log('', c.name + ' keeps ' + keep.map(dieTxt).join(' + ') + ' for next round (Mage passive).');
     }
     c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c); }); c.hand = keep;
-    c.apUsed = false; c.nextR = 0; c.zeroE = false;
+    c.apUsed = false; c.apN = 0; c.allAtk = 0; c.next2 = 0; c.next2n = 0; c.sunUsed = false; c.nextR = 0; c.zeroE = false;
     for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c); });
     c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
     c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0; c.lowBlow = 0; c.cycleUsed = false; c.halfDmg = false;
@@ -498,7 +500,7 @@ function canUse(ci, aid) {
   if (c.energy < e && !(c.free && a.type !== 'Cons') && !(c.zeroE && a.type !== 'Cons') && !(dice[0] && dice[0].freeE) && !(a.fx.repFree && c.once['rf_' + aid])) return 'Not enough Energy.';
   if (V5 && e === 0 && !a.fx.passive && !a.fx.perRound && c.once['e0_' + aid]) return 'A 0-Energy action can be used once per round.';
   if (a.fx.once && c.once[aid]) return 'Once per round.';
-  if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
+  if (a.fx.perRound && (c.once[aid] || 0) >= a.fx.perRound + (a.fx.perRoundCap && cap5(c, a.fx.perRoundCap) ? 1 : 0)) return a.fx.perRound === 2 ? 'Twice per round.' : 'Only ' + a.fx.perRound + ' times per round.';
   if (a.type === 'Cons' && !(c.cons[aid] > 0)) return 'None left in the stack.';
   if (a.fx.fightOnce && c.fonce && c.fonce[aid]) return 'Once per fight.';
   if (a.fx.chain && c.chain[aid] != null && c.chain[aid] + (a.fx.chainUp ? 1 : 0) !== dice[0].v && !(c.t6 && c.t6.rhythm && Math.abs(c.chain[aid] + (a.fx.chainUp ? 1 : 0) - dice[0].v) <= 1)) return a.fx.chainUp ? 'Climbing Chain: the next die must be one higher than the last (' + (c.chain[aid] + 1) + ').' : 'Chain: the die must match the last one spent on it (' + c.chain[aid] + ').';
@@ -558,7 +560,7 @@ function stagger(c, why, heavy) {      /* v5 Staggered (2026-12-10): 1 less Ener
   if (c.noStagger || (heavy && c.staggerProof)) { log('', '  ' + c.name + " can't be Staggered" + (why ? ' (' + why + ')' : '') + '.'); return false; }
   c.lost = Math.max(c.lost || 0, 1); log('', '  ' + (why ? why + ': ' : '') + c.name + ' is Staggered (1 less Energy next round).'); return true;
 }
-function armorOf(c) { return c.armor + c.baseArmor + (c.still && !c.moved && !(c.stillNoHit && c.hitThis) ? c.still : 0) - 2 * (c.sunder || 0) + (c.bedrock ? Math.min(c.bedrock, c.discard.length) : 0) + (c.t6 && c.t6.ward ? Math.min(c.t6.ward[1], Math.floor(c.discard.length / c.t6.ward[0])) : 0); }      /* Ward Stone (Tier 6): Armor from the discard */      /* Sunder: -2 Armor per stack, and below 0 it adds damage taken (decided 2026-11-19) */
+function armorOf(c) { return c.armor + c.baseArmor + (c.still && !c.moved && !(c.stillNoHit && c.hitThis) ? c.still : 0) - 2 * (c.sunder || 0) + (c.bedrock ? Math.min(c.bedrock, c.discard.length) : 0) + (c.t6 && c.t6.ward ? Math.min(c.t6.ward[1], Math.floor((c.t6.ward[2] ? c.discard.filter(function (x) { return x === c.t6.ward[2]; }).length : c.discard.length) / c.t6.ward[0])) : 0); }      /* Ward Stone (Tier 6): Armor from the discard */      /* Sunder: -2 Armor per stack, and below 0 it adds damage taken (decided 2026-11-19) */
 function bossDown() {                  // 0 Health: defeated, or the 2nd phase starts (Tide Leviathan: on his back)
   if (F.boss.def.back && !F.back) { startBack(); return true; }
   if (F.boss.def.twins && F.twin && F.twin.hp > 0 && !F.p2) { startGrief(); return true; }
@@ -693,9 +695,15 @@ function runFx(ci, aid, v, col, die) {
     if (V5 && !fx.flat) {      // class passives that add damage (v5, section 6)
       var ranged = !!(a.rg && a.rg[0] >= 2), tpos = tgt() ? tgt().pos : F.boss.pos;
       if (ranged && c.nextR) { per += c.nextR; log('', '  Disengage: +' + c.nextR + '.'); c.nextR = 0; }
-      if (c.cls === 'Archer' && ranged && dist(c.pos, tpos) > 3) { per += dist(c.pos, tpos) - 3; log('', '  Archer passive: +' + (dist(c.pos, tpos) - 3) + ' for the distance.'); }
-      if (c.cls === 'Rogue' && c.moved && !c.apUsed) { var rr = !tgt() && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear'; per += rr ? 2 : 1; c.apUsed = true; log('', '  Rogue passive: +' + (rr ? '2 (moved, from the rear)' : '1 (moved)') + '.'); }
-      if (c.cls === 'Barbarian' && c.hurtLast && !c.apUsed) { per += 1; c.apUsed = true; log('', '  Barbarian passive: +1 (took damage last round).'); }
+      var hexFrom = cap5(c, 'eagle_eye') ? 1 : 3;      // Capstone Eagle Eye: +1 per hex past 1
+      if (c.cls === 'Archer' && ranged && dist(c.pos, tpos) > hexFrom) { per += dist(c.pos, tpos) - hexFrom; log('', '  Archer passive' + (hexFrom === 1 ? ' (Eagle Eye)' : '') + ': +' + (dist(c.pos, tpos) - hexFrom) + ' for the distance.'); }
+      var rip = cap5(c, 'riptide');      // Capstone Riptide: the first two attacks after a move, +2 (+2 more from the rear)
+      if (c.cls === 'Rogue' && c.moved && (c.apN || 0) < (rip ? 2 : 1)) { var rr = !tgt() && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear'; var rb5 = rip ? (rr ? 4 : 2) : (rr ? 2 : 1); per += rb5; c.apN = (c.apN || 0) + 1; c.apUsed = true; log('', '  Rogue passive' + (rip ? ' (Riptide)' : '') + ': +' + rb5 + (rr ? ' (moved, from the rear)' : ' (moved)') + '.'); }
+      if (c.cls === 'Barbarian' && c.hurtLast) { var mf = cap5(c, 'mountains_fury'); if (!c.apUsed) { per += mf ? 3 : 1; c.apUsed = true; log('', '  Barbarian passive' + (mf ? " (Mountain's Fury)" : '') + ': +' + (mf ? 3 : 1) + ' (took damage last round).'); } else if (mf) { per += 1; log('', "  Mountain's Fury: +1."); } }
+      if (c.allAtk) { per += c.allAtk; log('', '  Quarry Rage: +' + c.allAtk + '.'); }
+      if (c.next2n > 0) { per += c.next2; c.next2n--; log('', '  Summit Sight: +' + c.next2 + '.'); }
+      if (F.provoke) { per += F.provoke; log('', '  Provoke: +' + F.provoke + '.'); }
+      if (cap5(c, 'maelstrom_mind') && cdice && cdice.some(function (x) { return x.kept; })) { per += S.v5capN.maelstrom; log('', '  Maelstrom Mind: +' + S.v5capN.maelstrom + ' (paid with a held die).'); }
     }
     if (fx.still && !c.moved) per += fx.still;
     if (fx.perDie && cdice) { per += fx.perDie * cdice.length; log('', '  ' + cdice.length + ' dice: +' + fx.perDie * cdice.length + '.'); }
@@ -951,25 +959,35 @@ function special(ci, aid, fx, v, col, die) {
       var hd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0]; if (!hd) break;
       if (hd.held) { hd.held = false; log('', '  ' + c.name + ' lets go of ' + dieTxt(hd) + '.'); break; }
       var nh = c.hand.filter(function (x) { return x.held; }).length;
-      if (nh >= 2) { toast('The Mage can keep at most 2 dice. Tap a held die with Hold to let it go.'); break; }
+      var hmax = cap5(c, 'maelstrom_mind') ? 4 : 2; if (nh >= hmax) { toast('The Mage can keep at most ' + hmax + ' dice. Tap a held die with Hold to let it go.'); break; }
       hd.held = true; log('', '  ' + c.name + ' will keep ' + dieTxt(hd) + ' for next round (if unspent).'); break; }
     case 'draw1': { var hn1 = c.hand.length; draw(c, 1); log('', '  ' + c.name + (c.hand.length > hn1 ? ' draws ' + dieTxt(c.hand[c.hand.length - 1]) : ' has no die left to draw') + '.'); break; }
     case 'give': {      // Cleric passive: once per round, give an ally one of your dice
       var gd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0], to = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0; });
       if (!gd || !to.length) { log('', '  No ally to give it to.'); break; }
-      ask('Give ' + dieTxt(gd) + ' to', to.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { var j = c.hand.indexOf(gd); if (j < 0) return; c.hand.splice(j, 1); F.chars[i].hand.push(gd); log('', '  ' + c.name + ' gives ' + dieTxt(gd) + ' to ' + F.chars[i].name + '.'); });
+      ask('Give ' + dieTxt(gd) + ' to', to.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { var j = c.hand.indexOf(gd); if (j < 0) return; c.hand.splice(j, 1); F.chars[i].hand.push(gd); log('', '  ' + c.name + ' gives ' + dieTxt(gd) + ' to ' + F.chars[i].name + '.');
+        if (cap5(c, 'tidecaller')) ask('Tidecaller: change ' + dieTxt(gd) + '?', [{ label: 'Keep it', val: 0 }].concat(gd.v < 6 ? [{ label: 'Raise to ' + (gd.v + 1), val: 1 }] : []).concat(gd.v > 1 ? [{ label: 'Lower to ' + (gd.v - 1), val: -1 }] : []), function (dv) { if (dv) { gd.v += dv; log('', '  Tidecaller: the die becomes ' + dieTxt(gd) + '.'); } }); });
       break; }
     /* v5 class actives (free [12!] Countdowns, no color bonus) */
-    case 'v5_shadow': c.zeroE = true; log('', '  Shadow Dance: the next action this round costs 0 Energy.'); if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; break;
+    case 'v5_shadow': c.zeroE = true; log('', '  Shadow Dance: the next action this round costs 0 Energy.');
+      if (cap5(c, 'eclipse_dance')) { c.next += S.v5capN.eclipse; log('', '  Eclipse Dance: next attack this round +' + S.v5capN.eclipse + '. Teleport to a hex in the boss\'s rear within 3, or tap Done to stay.'); startMove(ci, 3, { tp: true, rear: true, then: function () { if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; } }); break; }
+      if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; break;
     case 'v5_challenge':
       c.armor += 3; log('', '  ' + c.name + ' gains 3 Armor this round.'); warriorShare(ci, 3);
       ask("Who does this round's single-target boss ability target? (Challenge)", F.chars.map(function (o, i) { return { label: o.name, val: i }; }).filter(function (o) { return F.chars[o.val].hp > 0; }),
-        function (i) { F.force = i; log('', '  ' + c.name + ' decides: the boss targets ' + F.chars[i].name + ' this round.'); });
+        function (i) { F.force = i; log('', '  ' + c.name + ' decides: the boss targets ' + F.chars[i].name + ' this round.');
+          if (cap5(c, 'provoke')) { F.provoke = S.v5capN.provoke; if (F.boss.def.facing && F.boss.face != null) { var nf5 = bestFace(F.boss.pos, F.chars[i].pos, i, F.chars.map(function (o) { return o.pos; })); if (nf5 != null) F.boss.face = nf5; } log('', '  Provoke: ' + F.boss.def.n + ' turns to face ' + F.chars[i].name + '; every hit on him this round +' + F.provoke + '.'); } });
       break;
-    case 'v5_hunt': c.next += 2; log('', '  Next attack this round: +' + c.next + '.'); startMove(ci, 3, {}); break;
-    case 'v5_over': c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.'); break;
-    case 'v5_sanct': F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2)) { var b0 = o.hp, h4 = o.blight > 0 ? 2 : 4; o.hp = Math.min(o.max, o.hp + h4); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); } }); break;
-    case 'v5_blood': c.hp -= 2; c.hurt = true; c.next += 3; log('', '  ' + c.name + ' takes 2. Next attack this round: +' + c.next + '.'); break;
+    case 'v5_hunt':
+      if (cap5(c, 'summit_sight')) { ask('Summit Sight', [{ label: 'Move up to 3, next attack +' + S.v5capN.sightMove, val: 'move' }, { label: 'Stay: next two attacks +' + S.v5capN.sightStay + ' each', val: 'stay' }], function (ch) { if (ch === 'stay') { c.next2 = S.v5capN.sightStay; c.next2n = 2; log('', '  Summit Sight: the next two attacks this round +' + c.next2 + ' each.'); } else { c.next += S.v5capN.sightMove; log('', '  Next attack this round: +' + c.next + '.'); startMove(ci, 3, {}); } }); break; }
+      c.next += 2; log('', '  Next attack this round: +' + c.next + '.'); startMove(ci, 3, {}); break;
+    case 'v5_over': c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.');
+      if (cap5(c, 'avalanche_mind')) { var hn5 = c.hand.length; draw(c, S.v5capN.avalanche); log('', '  Avalanche Mind: draws ' + (c.hand.length - hn5) + ' ' + (c.hand.length - hn5 === 1 ? 'die' : 'dice') + '.'); } break;
+    case 'v5_sanct': var mw = cap5(c, 'moonwell'), hN = mw ? S.v5capN.moonwell : 4;      // Capstone Moonwell: heals more, overheal becomes Armor
+      F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2)) { var b0 = o.hp, h4 = o.blight > 0 ? Math.ceil(hN / 2) : hN; o.hp = Math.min(o.max, o.hp + h4); var ov5 = mw ? h4 - (o.hp - b0) : 0; if (ov5 > 0) o.armor += ov5; log('', '  ' + o.name + ' heals ' + (o.hp - b0) + (ov5 > 0 ? ' and gains ' + ov5 + ' Armor (Moonwell)' : '') + '.'); } }); break;
+    case 'v5_blood': c.hp -= 2; c.hurt = true;
+      if (cap5(c, 'quarry_rage')) { c.allAtk = S.v5capN.quarry; log('', '  ' + c.name + ' takes 2. Quarry Rage: every attack this round +' + c.allAtk + '.'); break; }
+      c.next += 3; log('', '  ' + c.name + ' takes 2. Next attack this round: +' + c.next + '.'); break;
     case 'cdplus2': for (var kk in c.cd) c.cd[kk].val += 2; log('', '  All Countdowns +2.'); break;
     default: log('', '  Apply this effect by hand (Tools).');
   }
@@ -1054,10 +1072,16 @@ function reach(ci, m) {
 }
 function startMove(ci, n, o) {
   if (F.chars[ci].rooted) { log('', '  ' + F.chars[ci].name + ' is stone and can\'t move this round.'); if (o.then) o.then(); return; }
-  F.mode = { k: 'move', ci: ci, left: n, tp: o.tp, exact: o.exact, adjBoss: o.adjBoss, rear: o.rear, nocount: o.nocount, then: o.then };
+  F.mode = { k: 'move', ci: ci, left: n, n0: n, tp: o.tp, exact: o.exact, adjBoss: o.adjBoss, rear: o.rear, nocount: o.nocount, then: o.then };
   F.sel.ci = ci;
 }
-function endMove() { var m = F.mode; F.mode = null; if (m && m.then) m.then(); }
+function endMove() { var m = F.mode; F.mode = null; if (m && m.k === 'move' && !m.tp && m.n0 != null) momentumHit(m.ci, m.n0 - m.left); if (m && m.then) m.then(); }
+function momentumHit(ci, hexes) {      // v5 Momentum Band (Relic): once per round, a move that ends next to an enemy deals the hexes moved +N
+  var c = F.chars[ci]; if (!V5 || !c || !c.t6 || !c.t6.momHit || c.momUsed || hexes <= 0) return;
+  var adj = dist(c.pos, F.boss.pos) === 1 ? null : F.adds.filter(function (x) { return dist(c.pos, x.pos) === 1; })[0];
+  if (dist(c.pos, F.boss.pos) !== 1 && !adj) return;
+  c.momUsed = true; hitEnemy(ci, hexes + c.t6.momHit, 'Momentum Band', adj || null);
+}
 function placeOk(p, h) {
   if (same(h, F.boss.pos)) return false;
   if (p.kind === 'soak') return dist(h, F.boss.pos) === p.ring && !isPillar(h) && !F.soaks.some(function (t) { return same(t.hex, h); });
@@ -1706,6 +1730,7 @@ function applyPlan() {
       var tot = 0;
       for (var t = 0; t < s.times; t++) tot += Math.max(0, Number(s.amt) + (t === 0 ? c.vuln : 0) - (s.pa ? 0 : armorOf(c)));      // pa: past Armor
       if (c.halfDmg && tot > 0) tot = Math.ceil(tot / 2);      // Last Stand
+      if (cap5(c, 'sunplate_guard') && !c.sunUsed && !s.pa && armorOf(c) > 0 && dist(c.pos, b.pos) === 1 && b.hp > 0) { var sg = Math.min(armorOf(c), Number(s.amt) || 0, S.v5capN.sunplate); if (sg > 0) { c.sunUsed = true; b.hp -= sg; log('', '  Sunplate Guard: ' + b.def.n + ' takes ' + sg + ' back.'); } }      /* Capstone: once per round, the Armor a boss hit uses up comes back as damage */
       c.vuln = 0; c.hp -= tot; if (tot > 0) c.hurt = true;
       if (s.tag === 'ring') ringHits++;
       if (s.tag === 'mark') { markHits++; if (b.def.scorch) c.scorch = true; }
@@ -1806,7 +1831,7 @@ function rollLoot() {
   spendCons();
   var b = F.boss.def, first = b.first && !C.wins[b.id];
   LOOT = { boss: b, drops: C.party.map(function (pc) { var pool = lootPool(pc, b); return first ? b.first : pool[rnd(pool.length)]; }) };
-  LOOT.extra = C.party.map(function (pc) { if (b.tier < 5) return null; var pool = lootPool(pc, b); return pool[rnd(pool.length)]; });      // Tier 5 bosses: two drops per character (decided 2026-11-20)
+  LOOT.extra = C.party.map(function (pc) { if (b.tier < 5) return null; if (V5 && S.v5relics) return S.v5relics[rnd(S.v5relics.length)]; var pool = lootPool(pc, b); return pool[rnd(pool.length)]; });      // v5: the second drop rolls on the Relic pool (user 2026-12-14)      // Tier 5 bosses: two drops per character (decided 2026-11-20)
   LOOT.cons = C.party.map(function () { return Math.random() < (S.consChance == null ? 1 : S.consChance) ? drawCons(b) : null; });      // each character finds a consumable only some of the time (proposed 2026-11-26: half)
   C.found = C.found || {};
   C.party.forEach(function (pc, i) { stash().push(LOOT.drops[i]); if (LOOT.extra[i]) stash().push(LOOT.extra[i]); if (LOOT.cons[i]) { stash().push(LOOT.cons[i]); if (A[LOOT.cons[i]].fam === 'Remedy') C.found[LOOT.cons[i]] = true; } });
@@ -2009,9 +2034,11 @@ function botValue(ci, aid, dice, reckless, base) {
       if (c.called && v === c.called.v) v5d += c.called.n;
       if (c.markHex && rng5) v5d += Math.max(0, dist(c.pos, tp5) - 2);
       if (rng5 && c.nextR) v5d += c.nextR;
-      if (c.cls === 'Archer' && rng5) v5d += Math.max(0, dist(c.pos, tp5) - 3);
-      if (c.cls === 'Rogue' && !c.apUsed && (c.moved || fx.mvFirst)) v5d += !t && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? 2 : 1;
-      if (c.cls === 'Barbarian' && c.hurtLast && !c.apUsed) v5d += 1;
+      if (c.cls === 'Archer' && rng5) v5d += Math.max(0, dist(c.pos, tp5) - (cap5(c, 'eagle_eye') ? 1 : 3));
+      var rip5 = cap5(c, 'riptide'), rear5 = !t && F.boss.def.facing && F.boss.face != null && zone(c.pos, F.boss.pos, F.boss.face) === 'rear';
+      if (c.cls === 'Rogue' && (c.apN || 0) < (rip5 ? 2 : 1) && (c.moved || fx.mvFirst)) v5d += rip5 ? (rear5 ? 4 : 2) : (rear5 ? 2 : 1);
+      if (c.cls === 'Barbarian' && c.hurtLast) v5d += !c.apUsed ? (cap5(c, 'mountains_fury') ? 3 : 1) : (cap5(c, 'mountains_fury') ? 1 : 0);
+      v5d += (c.allAtk || 0) + (c.next2n > 0 ? c.next2 : 0) + (F.provoke || 0);      // Capstones: Quarry Rage, Summit Sight, Provoke
       if (!t && F.boss.def.facing && F.boss.face != null) { var z5 = zone(c.pos, F.boss.pos, F.boss.face);
         if (F.boss.status.bulwark && z5 === 'front') v5d -= 2;
         if (F.boss.status.regen && z5 !== 'rear') v5d -= 2;

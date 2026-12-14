@@ -174,7 +174,7 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         if (a.dump) e = Math.max(e, en);      // v5 Energy dump: spend all your remaining Energy
         var mult = st.mult && !a.flat ? st.mult : 1;      // Divine Focus: the next action has triple effect
         if (a.chain && st.chain != null && dice[0].v !== (a.chainUp ? st.chain + 1 : st.chain)) return;
-        var hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
+        var nx2n = st.nx2n || 0, hexUsed = st.hexUsed, mv = st.mv, nx = st.nx, nxr = st.nxr, moved = st.moved, away = st.away, dmg = st.dmg, apUsed = st.apUsed;
         var step = ((a.mv || 0) + (a.mvDiff ? Math.abs(dice[0].v - dice[1].v) : 0) + (Y && !a.flat ? (a.y || 0) : 0)) * mult;
         var cols = (st.cols || 0); dice.forEach(function (x) { cols |= x.c === 'R' ? 1 : x.c === 'Y' ? 2 : x.c === 'B' ? 4 : 0; });
         if (step && a.mvFirst) { mv += step; moved = true; }
@@ -197,8 +197,10 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
           if (!a.flat) {
             per += nx; nx = 0;
             if (a.ranged) { per += nxr; nxr = 0; if (P.perHex && !(P.hexOnce && st.hexUsed)) { per += P.perHex * Math.max(0, Math.min(a.ranged, DIST + (away ? 1 : 0)) - (P.hexFrom || 2)); hexUsed = true; } }
-            if (P.hurtHit && st.hurt && !apUsed) { per += P.hurtHit; apUsed = true; }
-            if (P.afterMove && moved && !apUsed) { per += P.afterMove + (P.rear || 0) * REAR_SHARE; apUsed = true; }
+            if (P.hurtHit && st.hurt) { if ((apUsed || 0) < 1) { per += P.hurtHit; apUsed = (apUsed || 0) + 1; } else if (P.hurtAll) per += P.hurtAll; }      // Capstone Mountain's Fury: hurtAll on the later attacks
+            if (P.afterMove && moved && (apUsed || 0) < (P.apCount || 1)) { per += P.afterMove + (P.rear || 0) * REAR_SHARE; apUsed = (apUsed || 0) + 1; }      // Capstone Riptide: apCount 2
+            if (st.allAtk) per += st.allAtk;      // Capstones Quarry Rage, Provoke: every attack this round
+            if (nx2n > 0) { per += st.nx2; nx2n--; }      // Capstone Summit Sight: the next two attacks
             per *= mult;      // triple effect, bonuses included
           }
           dmg += per;
@@ -215,11 +217,11 @@ function plan(ids, hand, spare, energy, cls, opts, need, hurt, start) {
         var rep = st.rep; if (a.repFree) { rep = {}; for (var rk in st.rep || {}) rep[rk] = 1; rep[id] = 1; }
         var h2 = h, drawn = st.drawn; if (a.draw && spare.length > drawn) { h2 = h.concat(spare.slice(drawn, drawn + a.draw)); drawn += a.draw; }
         var uses = st.uses.slice(); uses.push(id);
-        rec(h2, used2, en - e, { mult: mult > 1 ? 0 : st.mult, cols: cols, called: called, markHex: markHex, free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn, rep: rep });
+        rec(h2, used2, en - e, { mult: mult > 1 ? 0 : st.mult, cols: cols, called: called, markHex: markHex, free: 0, hurt: st.hurt, dmg: dmg, mv: mv, nx: nx, nxr: nxr, moved: moved, away: away, apUsed: apUsed, allAtk: st.allAtk, nx2: st.nx2, nx2n: nx2n, hexUsed: hexUsed, chain: a.chain ? dice[0].v : st.chain, chainN: a.chain ? (st.chainN || 0) + 1 : st.chainN, uses: uses, drawn: drawn, rep: rep });
       });
     });
   }
-  rec(hand, 0, energy + (start.en || 0), { mult: start.mult || 0, free: start.free || 0, hurt: !!hurt, dmg: start.dmg || 0, mv: start.mv || 0, nx: start.nx || 0, nxr: 0, moved: false, away: false, apUsed: false, hexUsed: false, chain: null, uses: [], drawn: 0 });
+  rec(hand, 0, energy + (start.en || 0), { mult: start.mult || 0, free: start.free || 0, hurt: !!hurt, dmg: start.dmg || 0, mv: start.mv || 0, nx: start.nx || 0, nxr: 0, moved: false, away: false, apUsed: 0, allAtk: start.allAtk || 0, nx2: start.nx2 || 0, nx2n: start.nx2 ? 2 : 0, hexUsed: false, chain: null, uses: [], drawn: 0 });
   return best;
 }
 
@@ -272,20 +274,23 @@ function fiveRounds(ids, cls, rand, opts) {
   for (var r = 0; r < 5; r++) {
     if (!deck.length) { deck = DECK.slice(); for (var i = deck.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), t = deck[i]; deck[i] = deck[j]; deck[j] = t; } }
     var energy = deck.pop(), hurt = r > 0 && rand() < TOOK_HIT, extra = (opts.intel || 0) + (P.hurtDraw && hurt ? P.hurtDraw : 0);
-    var hand = kept.concat(pool.draw(HAND + extra)); kept = [];
+    var hadKept = kept.length, hand = kept.concat(pool.draw(HAND + extra)); kept = [];
     var need = rand() < BOSS_MOVED ? 1 : 0, spare = pool.draw(2), AC = opts.active === false ? null : ACTIVE[cls];
     DISC_NOW = pool.discard.length;
-    var best = planX(ids, hand, spare, energy, cls, opts, need, hurt, opts.bonusEn ? { en: opts.bonusEn } : null, rand), bestPark = [];
+    var st0 = {}; if (opts.bonusEn) st0.en = opts.bonusEn; if (P.keptNx && hadKept) st0.nx = P.keptNx;      // Capstone: an attack paid with a held die (as the next attack)
+    var best = planX(ids, hand, spare, energy, cls, opts, need, hurt, st0, rand), bestPark = [];
     if (AC) {      // try topping up the Countdown at the start of the turn to fire the active now
       var idx = hand.map(function (x, i) { return i; }), tries = cd >= CD ? [[]] : allSubsets(idx).filter(function (sb) { var t = cd; sb.forEach(function (i) { t += hand[i].v; }); return t >= CD && sb.every(function (i) { var t2 = t - hand[i].v; return t2 < CD; }); });
-      tries.forEach(function (sb) {
-        var rest = hand.filter(function (x, i) { return sb.indexOf(i) < 0; }), st = { dmg: (AC.value || 0) - (AC.self || 0) * SELF_HP, mv: AC.mv || 0, nx: AC.nx || 0, en: AC.en || 0, free: AC.free || 0 };
+      var ACs = [AC].concat(AC.alt || []);      // an active with a choice (Summit Sight)
+      tries.forEach(function (sb) { ACs.forEach(function (AC) {
+        var rest = hand.filter(function (x, i) { return sb.indexOf(i) < 0; }), st = { dmg: (AC.value || 0) - (AC.self || 0) * SELF_HP, mv: AC.mv || 0, nx: AC.nx || 0, en: AC.en || 0, free: AC.free || 0, allAtk: AC.allAtk || 0, nx2: AC.nx2 || 0, mult: AC.mult || 0 };
         var hands = [rest];
         if (AC.reroll) hands = [rest.map(function (x) { return x.v <= 3 ? x : { v: 1 + Math.floor(rand() * 6), c: x.c }; })];      // reroll the high dice (a simple rule, no hindsight)
         if (AC.addDie) hands = [1, 2, 3, 4, 5, 6].map(function (v) { return rest.concat([{ v: v, c: 'W' }]); });
-        if (opts.bonusEn) st.en += opts.bonusEn;
+        if (AC.addRand) { var ad = []; for (var q = 0; q < AC.addRand; q++) ad.push({ v: 1 + Math.floor(rand() * 6), c: 'RYB'[Math.floor(rand() * 3)] }); hands = [rest.concat(ad)]; }      // draw dice
+        if (opts.bonusEn) st.en += opts.bonusEn; if (P.keptNx && hadKept) st.nx += P.keptNx;
         hands.forEach(function (h2) { var b = planX(ids, h2, spare, energy, cls, opts, need, hurt, st, rand); if (b.score > best.score) { best = b; bestPark = sb; best.fired = true; } });
-      });
+      }); });
       if (best.fired) { cd = 0; fires++; }
     }
     pool.back(spare.slice(best.drawn));

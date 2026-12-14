@@ -7,7 +7,7 @@ global.document = { getElementById: function () { return { innerHTML: '', scroll
 global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
 ['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
 var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
-vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw };\n})();', { filename: 'app.js' });
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw };\n})();', { filename: 'app.js' });
 var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
 function startFight(b) { T.C = C; T.startFight(b); F = T.F; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
 function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
@@ -105,4 +105,33 @@ hand(F.chars[0], ['R6', 'Y2']); ANSWER = function (o) { return o[o.length - 1].v
 fight('red_knight', ['Mage', 'Cleric'], [['balance']]); hand(F.chars[0], ['R3', 'Y4']); ok('Equilibrium twice a round', use(0, 'balance', [0]) === '' && use(0, 'balance', [1]) === '' && use(0, 'balance', [0]) !== '');
 fight('red_knight', ['Barbarian', 'Cleric'], [['rage_moar']]); hand(F.chars[0], ['R3', 'Y4']); ok('Rage twice a round', use(0, 'rage_moar', [0]) === '' && use(0, 'rage_moar', [1]) === '' && use(0, 'rage_moar', [0]) !== '');
 ok('Steady Aim [7!], Divine Focus [8!]', A.steadier_aim.c[1] === 7 && A.divine_fervor.c[1] === 8);
+// Capstones (2026-12-14): one per hero, upgrading the class passive or active
+function capFight(boss, cls, capId) { fight(boss, [cls, 'Cleric'], [[capId]]); return F.chars[0]; }
+function atk(ci, aid, dice) { var c = F.chars[ci], b0 = F.boss.hp; if (!(A[aid].rg && A[aid].rg[0] >= 2)) { c.pos = [F.boss.pos[0] + 1, F.boss.pos[1]]; F.chars.forEach(function (o, i) { if (i !== ci && o.pos[0] === c.pos[0] && o.pos[1] === c.pos[1]) o.pos = [F.boss.pos[0] - 2, F.boss.pos[1]]; }); } hand(c, dice); c.energy = 5; use(ci, aid, [0]); return b0 - F.boss.hp; }
+var c0;
+c0 = capFight('red_knight', 'Rogue', 'riptide'); c0.moved = true; F.boss.def.facing = false;
+var r1 = atk(0, 'iron_dagger', ['Y2']), r2 = atk(0, 'iron_dagger', ['Y2']), r3 = atk(0, 'iron_dagger', ['Y2']);
+ok('Riptide: first two attacks after a move +2', r1 === 4 && r2 === 4 && r3 === 2, [r1, r2, r3].join(','));
+c0 = capFight('red_knight', 'Barbarian', 'mountains_fury'); c0.hurtLast = true;
+var m1 = atk(0, 'iron_maul', ['Y3']), m2 = atk(0, 'iron_maul', ['Y3']);
+ok("Mountain's Fury: +3 then +1", m1 === 6 && m2 === 4, m1 + ',' + m2);
+c0 = capFight('red_knight', 'Barbarian', 'quarry_rage'); T.special(0, 'bg', { sp: 'v5_blood' }, 0, null, null);
+var q1 = atk(0, 'iron_maul', ['Y3']), q2 = atk(0, 'iron_maul', ['Y3']);
+ok('Quarry Rage: every attack +2', q1 === 5 && q2 === 5 && c0.hp === c0.max - 2, q1 + ',' + q2);
+c0 = capFight('red_knight', 'Warrior', 'provoke'); ANSWER = function (o) { return o[0].val; }; T.special(0, 'bg', { sp: 'v5_challenge' }, 0, null, null); ANSWER = null;
+var p1 = atk(1, 'old_tome', ['Y2']);
+ok('Provoke: every hit on the boss +2 (an ally too)', F.provoke === 2 && p1 === 4, p1);
+c0 = capFight('red_knight', 'Cleric', 'moonwell'); c0.hp = c0.max - 3; T.special(0, 'bg', { sp: 'v5_sanct' }, 0, null, null);
+ok('Moonwell: heals 10, the rest becomes Armor', c0.hp === c0.max && c0.armor === 7, c0.hp + '/' + c0.max + ' Armor ' + c0.armor);
+c0 = capFight('red_knight', 'Mage', 'avalanche_mind'); hand(c0, ['R1']); var e0 = c0.energy; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null);
+ok('Avalanche Mind: +1 Energy and a die', c0.energy === e0 + 1 && c0.hand.length === 2);
+c0 = capFight('red_knight', 'Archer', 'summit_sight'); ANSWER = function (o) { return o[1].val; }; T.special(0, 'bg', { sp: 'v5_hunt' }, 0, null, null); ANSWER = null;
+ok('Summit Sight: stay, next two attacks +6', c0.next2 === 6 && c0.next2n === 2);
+c0 = capFight('red_knight', 'Cleric', 'tidecaller'); hand(c0, ['R3', 'Y4', 'B2']); ANSWER = function (o) { return o[o.length - 1].val; };
+var g1 = use(0, 'give_die', [0]), g2 = use(0, 'give_die', [0]), g3 = use(0, 'give_die', [0]); ANSWER = null;
+ok('Tidecaller: Give a Die twice a round, +-1', g1 === '' && g2 === '' && g3 !== '' && F.chars[1].hand.length >= 2, [g1, g2, g3].join('|'));
+c0 = capFight('red_knight', 'Mage', 'maelstrom_mind'); hand(c0, ['R1', 'R2', 'R3', 'R4', 'R5']); [0, 1, 2, 3, 4].forEach(function (i) { use(0, 'hold_die', [i]); });
+ok('Maelstrom Mind: hold up to 4', c0.hand.filter(function (d) { return d.held; }).length === 4);
+c0 = capFight('red_knight', 'Archer', 'eagle_eye'); c0.pos = F.boss.pos.slice(); c0.pos[0] += 3; var ee = atk(0, 'oak_bow', ['R6']);
+ok('Eagle Eye: +1 per hex past 1', ee === 4 + 1 + 2 || ee >= 6, ee);
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
