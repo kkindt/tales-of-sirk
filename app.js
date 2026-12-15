@@ -494,7 +494,7 @@ function endRound() {
     if (c.hp < 0) c.hp = 0;
   });
   F.slow = 0;
-  F.sel.dice = []; F.mode = null; F.plan = null; F.target = null; F.marks = null; F.rt = null; F.tgthex = null; F.safe = null; F.soaks = []; F.trail = null; F.delayed = []; F.force = null; F.noTurn = false; F.bastion = null;
+  F.sel.dice = []; F.mode = null; F.plan = null; F.target = null; F.marks = null; F.rt = null; F.tgthex = null; F.safe = null; F.soaks = []; F.trail = null; F.delayed = []; F.force = null; F.noTurn = false; F.bastion = null; F.moonwell = false;
   if (F.exposed && F.round >= F.exposed.round) F.exposed = null;
   if (!alive().length) { F.phase = 'lost'; log('hd', 'The party is defeated.'); return; }
   if (F.card.shuffle) { F.deck = []; log('', 'The boss deck is reshuffled.'); }
@@ -536,6 +536,7 @@ function canUse(ci, aid) {
   if (a.rg && !inRange(c, a.rg)) return 'Out of Range (' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') + ').';
   return '';
 }
+function moonAr(o, over, src) { if (over > 0) { o.armor += over; log('', '  ' + (src || 'Moonwell') + ': ' + o.name + ' gains ' + over + ' Armor this round.'); } }      // overheal becomes Armor (Sanctify, Moonwell)
 var TRACE = null;      // test hook (tools/v5move.js): records action uses and moves when set
 function useAction(ci, aid) {
   var why = canUse(ci, aid); if (why) { toast(why); return; }
@@ -680,7 +681,9 @@ function hitEnemy(ci, n, src, add, pierce) {
   if (b.status.open) { n += 1; note += ' (+1 Open Stance)'; }
   if (b.status.bulwark && (!bz || bz === 'front')) { n = Math.max(0, n - 2); note += ' (-2 Bulwark' + (bz ? ', from his front' : '') + ')'; }
   if (b.status.counter && bz === 'front' && n > 0 && c.hp > 0) { c.hp -= 2; c.hurt = true; note += ' (Counter Stance: ' + c.name + ' takes 2)'; }
-  if (F.bastion && F.bastion.hp > 0 && n > 0) { var ab = Math.min(n, F.bastion.hp); F.bastion.hp -= ab; n -= ab; note += ' (the Bastion absorbs ' + ab + (F.bastion.hp > 0 ? ', ' + F.bastion.hp + ' left' : ': it shatters') + ')'; }
+  if (F.bastion && F.bastion.hp > 0 && n > 0) {      // Bastion rear option (proposed 2026-12-15): hits from his rear count double against the shield
+    var brr = S.v5basRear && F.boss.def.facing && F.boss.face != null && zone(c.pos, b.pos, b.face) === 'rear' ? 2 : 1, ab = Math.min(n, Math.ceil(F.bastion.hp / brr)); F.bastion.hp = Math.max(0, F.bastion.hp - ab * brr); n -= ab;
+    note += ' (the Bastion absorbs ' + ab + (brr > 1 ? ' from his rear, double' : '') + (F.bastion.hp > 0 ? ', ' + F.bastion.hp + ' left' : ': it shatters') + ')'; }
   if (b.def.plating && n > 0) {      // Plating: each plate takes 1 off every hit; a hit of crack or more (before Plating) cracks a plate
     var raw0 = n; if (F.plates) { n = Math.max(0, n - F.plates); note += ' (Plating ' + F.plates + ': -' + Math.min(raw0, F.plates) + ')'; }
     if (F.plates > 0 && raw0 >= b.def.plating.crack) { F.plates--; note += ', and it cracks a plate (' + F.plates + ' left)'; }
@@ -796,7 +799,8 @@ function runFx(ci, aid, v, col, die) {
     ask('Heal ' + amt + ': who?', opts.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) {
       var o = F.chars[i], before = o.hp; if (c.rosary && A[aid].type !== 'Cons' && o.blight > 0) { o.blight--; log('', '  The Rosary removes 1 Blight from ' + o.name + '.'); }
       var ha = o.blight > 0 ? Math.floor(amt / 2) : amt; /* Blight halves healing (3.2) */ o.hp = Math.min(o.max, o.hp + ha);
-      if (fx.overAr) { var ovh = Math.floor(Math.max(0, before + ha - o.max) * fx.overAr); if (ovh > 0) { o.armor += ovh; log('', '  Overheal: ' + o.name + ' gains ' + ovh + ' Armor this round.'); } }      // Capstone: healing past full becomes Armor log('', '  ' + o.name + ' heals ' + (o.hp - before) + (ha < amt ? ' (Blight halves it)' : '') + '.'); if (c.t6 && c.t6.mend && i !== ci && A[aid].type !== 'Cons') log('', "  Mender's Charm: " + o.name + ' may move 1 (use Tools to place them).');
+      if (F.moonwell && before + ha > o.max) moonAr(o, before + ha - o.max); else if (fx.overAr) { var ovh = Math.floor(Math.max(0, before + ha - o.max) * fx.overAr); if (ovh > 0) { o.armor += ovh; log('', '  Overheal: ' + o.name + ' gains ' + ovh + ' Armor this round.'); } }      // Capstone: healing past full becomes Armor log('', '  ' + o.name + ' heals ' + (o.hp - before) + (ha < amt ? ' (Blight halves it)' : '') + '.'); if (c.t6 && c.t6.mend && i !== ci && A[aid].type !== 'Cons') log('', "  Mender's Charm: " + o.name + ' may move 1 (use Tools to place them).');
+      if (fx.revive && o.discard && o.discard.length) { var rvc = o.discard.splice(rnd(o.discard.length), 1)[0], rvd = { id: F.dieId++, v: roll(rvc), c: rvc }; o.hand.push(rvd); log('', '  ' + o.name + ' rerolls a die from the discard: ' + dieTxt(rvd) + '.'); }
       if (fx.scorchT) { o.scorch = true; log('', '  ' + o.name + ' is Scorched: 1 fewer die next round.'); }
     });
   }
@@ -817,9 +821,9 @@ function runFx(ci, aid, v, col, die) {
   }
   if (fx.sp === 'twinprayer') {
     var hs = fx.hlSelf + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0), ha2 = fx.hlAlly + (isB ? fx.b : 0);
-    var hb0 = c.hp; c.hp = Math.min(c.max, c.hp + (c.blight > 0 ? Math.floor(hs / 2) : hs)); log('', '  ' + c.name + ' heals ' + (c.hp - hb0) + '.');
+    var hb0 = c.hp, hsa = c.blight > 0 ? Math.floor(hs / 2) : hs; c.hp = Math.min(c.max, c.hp + hsa); if (F.moonwell) moonAr(c, hb0 + hsa - c.max); log('', '  ' + c.name + ' heals ' + (c.hp - hb0) + '.');
     var allies = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
-    if (allies.length) ask('Twin Prayer: heal which ally for ' + ha2 + '?', allies.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) { var o = F.chars[i], b0 = o.hp; o.hp = Math.min(o.max, o.hp + (o.blight > 0 ? Math.floor(ha2 / 2) : ha2)); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); });
+    if (allies.length) ask('Twin Prayer: heal which ally for ' + ha2 + '?', allies.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) { var o = F.chars[i], b0 = o.hp, ha3 = o.blight > 0 ? Math.floor(ha2 / 2) : ha2; o.hp = Math.min(o.max, o.hp + ha3); if (F.moonwell) moonAr(o, b0 + ha3 - o.max); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); });
     else log('', '  No ally within 3 to heal.');
   }
   if (fx.addsNear) F.adds.filter(function (x) { return dist(x.pos, F.boss.pos) === 1; }).forEach(function (x) { if (F.phase !== 'won') hitEnemy(ci, fx.addsNear, a.n, x); });
@@ -1030,7 +1034,7 @@ function special(ci, aid, fx, v, col, die) {
     case 'v5_over': c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.');
       if (cap5(c, 'avalanche_mind')) { var hn5 = c.hand.length; draw(c, S.v5capN.avalanche); log('', '  Avalanche Mind: draws ' + (c.hand.length - hn5) + ' ' + (c.hand.length - hn5 === 1 ? 'die' : 'dice') + '.'); } break;
     case 'v5_sanct': var mw = cap5(c, 'moonwell'), hN = mw ? S.v5capN.moonwell : 4;      // Capstone Moonwell: heals more, overheal becomes Armor
-      F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2)) { var b0 = o.hp, h4 = o.blight > 0 ? Math.ceil(hN / 2) : hN; o.hp = Math.min(o.max, o.hp + h4); var ov5 = mw ? h4 - (o.hp - b0) : 0; if (ov5 > 0) o.armor += ov5; log('', '  ' + o.name + ' heals ' + (o.hp - b0) + (ov5 > 0 ? ' and gains ' + ov5 + ' Armor (Moonwell)' : '') + '.'); } }); break;
+      F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2)) { var b0 = o.hp, h4 = o.blight > 0 ? Math.ceil(hN / 2) : hN; o.hp = Math.min(o.max, o.hp + h4); var ov5 = mw || S.v5sanctOver ? h4 - (o.hp - b0) : 0; if (ov5 > 0) o.armor += ov5; log('', '  ' + o.name + ' heals ' + (o.hp - b0) + (ov5 > 0 ? ' and gains ' + ov5 + ' Armor (' + (mw ? 'Moonwell' : 'Sanctify') + ')' : '') + '.'); } }); if (mw && S.v5moonAll) { F.moonwell = true; log('', '  Moonwell: all healing past full Health becomes Armor this round.'); } break;
     case 'v5_blood': c.hp -= 2; c.hurt = true;
       if (cap5(c, 'quarry_rage')) { c.allAtk = S.v5capN.quarry; log('', '  ' + c.name + ' takes 2. Quarry Rage: every attack this round +' + c.allAtk + '.'); break; }
       c.next += 3; log('', '  ' + c.name + ' takes 2. Next attack this round: +' + c.next + '.'); break;
@@ -2117,7 +2121,7 @@ function botValue(ci, aid, dice, reckless, base) {
     var d = per * (fx.times || 1) + c.next + (fx.stay || 0) * 0.5 + (fx.ifMoves || 0) * 0.5;
     if (!t && F.boss.def.plating && !fx.aoe) { var hn = fx.times || 1; d = Math.max(0, d - Math.min(per, F.plates || 0) * hn); if (F.plates > 0 && per + c.next >= F.boss.def.plating.crack) d += 6; if (F.card && F.card.breakable && F.reinfBroken !== F.round && per + c.next >= F.boss.def.plating.crack && dist(c.pos, F.boss.pos) === 1) d += 12; }      // Plating: small hits lose most; cracking a plate is worth a lot
     if (!t && F.exposed && !c.openUsed && zone(c.pos, F.boss.pos, F.boss.face) === 'rear') d += F.exposed.n;
-    if (!t && F.bastion && F.bastion.hp > 0) d += Math.min(d, F.bastion.hp) * 0.8 + (d >= F.bastion.hp ? 12 : 0);      // break the Bastion
+    if (!t && F.bastion && F.bastion.hp > 0) { var bm = S.v5basRear && F.boss.def.facing && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? 2 : 1; d += Math.min(d * bm, F.bastion.hp) * 0.8 + (d * bm >= F.bastion.hp ? 12 : 0); }      // break the Bastion
     if (fx.aoe) d = d * enemiesNear(c, fx.aoe);
     else if (t && t.bomb) {
       var bb = F.boss.def.bombs; d = (dist(F.boss.pos, t.pos) <= 1 ? bb.boss : 0) + (t.fuse <= 1 ? 2 : 0);

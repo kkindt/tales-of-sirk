@@ -725,10 +725,10 @@
       // phase 2: Get Back the Orb (weaker Sentries made it harder: they are what stops the Beam)
       summon: 3, sentryHp: 20, surge: 14, lance: 46, hex: 10, audit: 2, annih: 40, burnBase: 3, burnStep: 2,
       // phase 3: Unbound, the climax (Sword Sweep turns on reveal, so the closest hero can step behind him; Bastion: small shield, big miss)
-      sweep: 46, rune: 22, fallAll: 3, mSoak: 4, mBlast: 16, mBoss: 16, shield: 15, cata: 24, opening: 4, lavaMove: 2, lavaEnd: 4, rockRage: 2, rageQuit: 12
+      sweep: 46, rune: 22, fallAll: 3, mSoak: 4, mBlast: 16, mBoss: 16, shield: 15, cata: 24, opening: 4, sweepOpen: 4, basRear: 0, lavaMove: 2, lavaEnd: 4, rockRage: 2, rageQuit: 12
     };
     if (typeof process !== 'undefined' && process.env && process.env.MGV) { var o = JSON.parse(process.env.MGV); for (var k in o) V[k] = o[k]; }
-    S.v5mg = V;
+    S.v5mg = V; S.v5basRear = !!V.basRear;
     var P = b.phases;
     function cd(list, n) { return list.filter(function (c) { return c.n === n; })[0]; }
     var c, k;
@@ -752,12 +752,12 @@
     k.t = 'Shuffle. The beam tracks its target: when it resolves, it fires along the line from him through the Orb holder (no holder: the furthest character) to the arena edge. Deal ' + V.annih + ' damage to every character on that line, until an Elemental Sentry (or a rock) on it stops the beam.';
     // Phase 3
     P[2].hp = V.hp3; P[2].lava = { move: V.lavaMove, end: V.lavaEnd }; P[2].meteor = { soak: V.mSoak, blast: V.mBlast, boss: V.mBoss }; P[2].rockRage = V.rockRage; P[2].rageQuit = V.rageQuit; c = P[2].cards;
-    k = cd(c, 'Sword Sweep'); k.tg = 'all'; delete k.rg; k.faceRev = 'closest'; k.opening = V.opening; k.ops = [['zone', 'front', V.sweep, 1]]; k.t = 'When revealed, he turns to face the closest character. Deal ' + V.sweep + ' damage to every character in front of and next to him: get behind him. Opening ' + V.opening + ': his rear takes +' + V.opening + ' next round.';
+    k = cd(c, 'Sword Sweep'); k.tg = 'all'; delete k.rg; k.faceRev = 'closest'; k.opening = V.sweepOpen; k.ops = [['zone', 'front', V.sweep, 1]]; k.t = 'When revealed, he turns to face the closest character. Deal ' + V.sweep + ' damage to every character in front of and next to him: get behind him. Opening ' + V.sweepOpen + ': his rear takes +' + V.sweepOpen + ' next round.';
     k = cd(c, 'Runeblade Strike'); k.ops = [['move', 3, 'toward'], ['heavy', V.rune]]; k.t = 'Move up to 3 toward whoever last dealt damage. Heavy: ' + V.rune + ' damage.';
     k = cd(c, 'Meteor Fall'); k.ops = [['dmg', V.fallAll, 'all']];
     k.t = "Party Count. When revealed: a meteor is marked on every character's hex; it lands at the end of the next round. A character on it soaks it (" + V.mSoak + '); if he stands on it he takes ' + V.mBoss + '; otherwise it blasts everyone for ' + V.mBlast + ' and leaves a rock. Deal ' + V.fallAll + ' damage to every character.';
     k = cd(c, 'Arcane Bastion'); k.bastion = V.shield; k.ops = [['bastion', V.cata, V.opening]];
-    k.t = 'Shuffle. When revealed: he stands still behind a ' + V.shield + '-point shield (for two characters; your hits break it first). If it still stands when this card resolves: Cataclysm, ' + V.cata + ' damage to every character. If it breaks: he is Exposed (Opening ' + V.opening + ').';
+    k.t = 'Shuffle. When revealed: he stands still behind a ' + V.shield + '-point shield (for two characters; your hits break it first). If it still stands when this card resolves: Cataclysm, ' + V.cata + ' damage to every character. If it breaks: he is Exposed (Opening ' + V.opening + ').'; if (V.basRear) k.t += ' Hits from his rear count double against the shield.';
     b.hp = V.hp1;
   })();
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
@@ -772,6 +772,8 @@
   if (typeof process !== 'undefined' && process.env && process.env.TOME) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id]) A[id].c = process.env.TOME; });      // test: Tome cost (e.g. odd)
   if (typeof process !== 'undefined' && process.env && process.env.GIFTE) S.v5giftE = true;      // test: Give a Die also gives the ally 1 Energy this round
   if (typeof process !== 'undefined' && process.env && process.env.TOMED) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id] && A[id].fx) A[id].fx.d = Math.max(1, A[id].fx.d + +process.env.TOMED); });      // test: Tome damage change
+  if (typeof process !== 'undefined' && process.env && process.env.CLER) { S.v5sanctOver = true; S.v5moonAll = true; }      // test (user idea 2026-12-15): Sanctify overheal becomes Armor; Moonwell makes all overheal Armor this round
+  if (typeof process !== 'undefined' && process.env && process.env.MPRAY && A.moonwell_prayer) A.moonwell_prayer.fx.revive = true;      // test: Moonwell Prayer also brings back a die from the discard
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };
