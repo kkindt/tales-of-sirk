@@ -536,6 +536,7 @@ function canUse(ci, aid) {
   if (a.rg && !inRange(c, a.rg)) return 'Out of Range (' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') + ').';
   return '';
 }
+var TRACE = null;      // test hook (tools/v5move.js): records action uses and moves when set
 function useAction(ci, aid) {
   var why = canUse(ci, aid); if (why) { toast(why); return; }
   var c = F.chars[ci], a = A[aid], dice = selDice(c), d0 = dice[0];
@@ -557,6 +558,7 @@ function useAction(ci, aid) {
   if (c.t6 && c.t6.cycle && !c.cycleUsed && dice.some(function (x) { return x.v === 1; })) { c.cycleUsed = true; var hc = c.hand.length; draw(c, 1); if (c.hand.length > hc) log('', '  Cycle Charm: ' + c.name + ' draws ' + dieTxt(c.hand[c.hand.length - 1]) + '.'); }
   if (refund) log('', '  Paid with ' + (a.fx.refundB ? 'a blue die' : 'a [1]') + ': the Energy is refunded.');
   log('', c.name + ' uses ' + a.n + ' with ' + dice.map(dieTxt).join(' + ') + (free ? ' (Blank Scroll: no Energy, the die stays)' : '') + '.');
+  if (TRACE) TRACE.push({ k: 'use', round: F.round, ci: ci, cls: c.cls, aid: aid, type: a.type, e: paidE, nd: dice.length, adj: dist(c.pos, F.boss.pos) <= 1 });
   if (free) { /* the die stays in hand */ }
   else if (a.fx.linger) { c.hand.splice(c.hand.indexOf(d0), 1); if (dice.length > 1) spend(c, dice.slice(1)); c.lingers.push({ aid: aid, v: d0.v, c: d0.c, c0: d0.c0, diff: dice.length > 1 ? Math.abs(dice[0].v - dice[1].v) : null }); F.sel.dice = []; }
   else if (a.fx.back1 && dice.length > 1) { spend(c, dice.slice(1)); F.sel.dice = []; log('', '  ' + dieTxt(d0) + ' goes back to ' + c.name + "'s hand."); }      // v5 Hundred Fists: one of the dice returns
@@ -1177,6 +1179,7 @@ function tapHex(h) {
   c = F.chars[m.ci];
   if (F.trail === m.ci && F.safe) (m.tp ? [h] : pathTo(m.ci, h)).forEach(function (x) { F.safe.hex[key(x)] = 1; });
   if (F.boss.def.lava) { var lc = m.tp ? (isLava(h) ? 1 : 0) : (lavaBFS(m.ci)[key(h)] || 0), la = lc * F.boss.def.lava.move; if (la) { c.hp -= la; c.hurt = true; log('', '  ' + c.name + ' crosses ' + lc + ' lava hex' + (lc === 1 ? '' : 'es') + ': loses ' + la + ' Health (past Armor). Health ' + Math.max(0, c.hp) + '.'); if (c.hp <= 0) log('', '  ' + c.name + ' is defeated.'); } }
+  if (TRACE && !m.nocount) { var tf = c.pos.slice(), tb = F.boss.pos; TRACE.push({ k: 'move', round: F.round, ci: m.ci, cls: c.cls, aid: m.aid || (F.cur && F.cur.aid) || null, d: d, tp: !!m.tp, adjB: dist(tf, tb) <= 1, adjA: dist(h, tb) <= 1, thB: threatAt(m.ci, tf), thA: threatAt(m.ci, h), rearA: !!(F.boss.def.facing && F.boss.face != null && zone(h, tb, F.boss.face) === 'rear'), rearB: !!(F.boss.def.facing && F.boss.face != null && zone(tf, tb, F.boss.face) === 'rear') }); }
   c.pos = h; if (!m.nocount) { c.moved = true; trigger(m.ci, 'move'); }
   if (V5 && S.v5rogueAr && c.cls === 'Rogue' && !m.nocount && !m.tp && d > 0) {      // Rogue passive option (proposed 2026-12-14): +Armor this round per hex he moves himself
     var rga = Math.min(d * S.v5rogueAr.per, S.v5rogueAr.cap - (c.rogueAr || 0)); if (rga > 0) { c.rogueAr = (c.rogueAr || 0) + rga; c.armor += rga; log('', '  Shadow Dance: ' + c.name + ' gains ' + rga + ' Armor this round (' + c.rogueAr + ' from moving).'); }
@@ -2945,6 +2948,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
     setPick: function (id) { PICK = id; }, botPlace: function () { AUTO = true; try { botPlace(); } finally { AUTO = false; } } },
   zone: zone, lastLog: function () { return LASTLOG; },
   fight1: function (bid, reckless) { AUTO = true; try { return botFight(bid, reckless); } finally { AUTO = false; F = null; V = 'camp'; } },
+  trace: function (arr) { TRACE = arr || null; },
   botOne: function (bid, reckless) { AUTO = true; try { return botFight(bid, reckless); } finally { AUTO = false; F = null; V = 'camp'; } },      // one fight with its full result (phases, first death, Health per phase)
   bot: function (bid, n, reckless) { AUTO = true; var w = 0, r = 0; try { for (var i = 0; i < n; i++) { var x = botFight(bid, reckless); w += x.won ? 1 : 0; r += x.rounds; } } finally { AUTO = false; F = null; V = 'camp'; } return { win: w / n, rounds: r / n }; } };
 render();
