@@ -765,6 +765,9 @@
   if (typeof process !== 'undefined' && process.env && process.env.ROGFLIP) S.v5rogueFlip = true;      // test: Rogue flips one die a round to 7 - its value
   ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', 4]; });      // Shiv costs [4+] at every Tier (user 2026-12-15): low dice to the Dagger, high dice to the Shiv
   if (typeof process !== 'undefined' && process.env && process.env.SHIV) ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', +process.env.SHIV]; });      // test: Shiv costs [N+]
+  ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) {      // Tome line costs [Odd], 1 less damage (user 2026-12-15): odd dice to the Tome, even dice to the heals
+    var a = A[id]; if (!a) return; a.c = 'odd'; a.fx.d -= 1; a.t = 'Deal ' + a.fx.d + '(' + (a.fx.r > 1 ? '+' + a.fx.r + 'R' : '+R') + ') damage.';
+  });
   if (typeof process !== 'undefined' && process.env && process.env.NOGIFT) S.v5noGift = true;      // test: the bot never uses the Cleric's Give a Die
   if (typeof process !== 'undefined' && process.env && process.env.TOME) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id]) A[id].c = process.env.TOME; });      // test: Tome cost (e.g. odd)
   if (typeof process !== 'undefined' && process.env && process.env.GIFTE) S.v5giftE = true;      // test: Give a Die also gives the ally 1 Energy this round

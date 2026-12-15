@@ -119,8 +119,8 @@ c0 = capFight('red_knight', 'Barbarian', 'quarry_rage'); T.special(0, 'bg', { sp
 var q1 = atk(0, 'iron_maul', ['Y3']), q2 = atk(0, 'iron_maul', ['Y3']);
 ok('Quarry Rage: every attack +2', q1 === 5 && q2 === 5 && c0.hp === c0.max - 2, q1 + ',' + q2);
 c0 = capFight('red_knight', 'Warrior', 'provoke'); ANSWER = function (o) { return o[0].val; }; T.special(0, 'bg', { sp: 'v5_challenge' }, 0, null, null); ANSWER = null;
-var p1 = atk(1, 'old_tome', ['Y2']);
-ok('Provoke: every hit on the boss +2 (an ally too)', F.provoke === 2 && p1 === 4, p1);
+var p1 = atk(1, 'old_tome', ['Y3']);
+ok('Provoke: every hit on the boss +2 (an ally too)', F.provoke === 2 && p1 === 3, p1);
 c0 = capFight('red_knight', 'Cleric', 'moonwell'); c0.hp = c0.max - 3; T.special(0, 'bg', { sp: 'v5_sanct' }, 0, null, null);
 ok('Moonwell: heals 10, the rest becomes Armor', c0.hp === c0.max && c0.armor === 7, c0.hp + '/' + c0.max + ' Armor ' + c0.armor);
 c0 = capFight('red_knight', 'Mage', 'avalanche_mind'); hand(c0, ['R1']); var e0 = c0.energy; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null);
