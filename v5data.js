@@ -765,6 +765,10 @@
   if (typeof process !== 'undefined' && process.env && process.env.ROGFLIP) S.v5rogueFlip = true;      // test: Rogue flips one die a round to 7 - its value
   ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', 4]; });      // Shiv costs [4+] at every Tier (user 2026-12-15): low dice to the Dagger, high dice to the Shiv
   if (typeof process !== 'undefined' && process.env && process.env.SHIV) ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', +process.env.SHIV]; });      // test: Shiv costs [N+]
+  if (typeof process !== 'undefined' && process.env && process.env.NOGIFT) S.v5noGift = true;      // test: the bot never uses the Cleric's Give a Die
+  if (typeof process !== 'undefined' && process.env && process.env.TOME) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id]) A[id].c = process.env.TOME; });      // test: Tome cost (e.g. odd)
+  if (typeof process !== 'undefined' && process.env && process.env.GIFTE) S.v5giftE = true;      // test: Give a Die also gives the ally 1 Energy this round
+  if (typeof process !== 'undefined' && process.env && process.env.TOMED) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id] && A[id].fx) A[id].fx.d = Math.max(1, A[id].fx.d + +process.env.TOMED); });      // test: Tome damage change
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };

@@ -1011,7 +1011,7 @@ function special(ci, aid, fx, v, col, die) {
     case 'give': {      // Cleric passive: once per round, give an ally one of your dice
       var gd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0], to = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0; });
       if (!gd || !to.length) { log('', '  No ally to give it to.'); break; }
-      ask('Give ' + dieTxt(gd) + ' to', to.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { var j = c.hand.indexOf(gd); if (j < 0) return; c.hand.splice(j, 1); F.chars[i].hand.push(gd); log('', '  ' + c.name + ' gives ' + dieTxt(gd) + ' to ' + F.chars[i].name + '.');
+      ask('Give ' + dieTxt(gd) + ' to', to.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { var j = c.hand.indexOf(gd); if (j < 0) return; c.hand.splice(j, 1); F.chars[i].hand.push(gd); if (S.v5giftE) F.chars[i].energy += 1; log('', '  ' + c.name + ' gives ' + dieTxt(gd) + ' to ' + F.chars[i].name + '.');
         if (cap5(c, 'tidecaller')) ask('Tidecaller: change ' + dieTxt(gd) + '?', [{ label: 'Keep it', val: 0 }].concat(gd.v < 6 ? [{ label: 'Raise to ' + (gd.v + 1), val: 1 }] : []).concat(gd.v > 1 ? [{ label: 'Lower to ' + (gd.v - 1), val: -1 }] : []), function (dv) { if (dv) { gd.v += dv; log('', '  Tidecaller: the die becomes ' + dieTxt(gd) + '.'); } }); });
       break; }
     /* v5 class actives (free [12!] Countdowns, no color bonus) */
@@ -2220,6 +2220,11 @@ function botChar(ci, reckless) {
   if (c.setLeft > 0 && F.phase === 'act' && c.hand.length && c.hp > c.t6.setCost + 8) {      // Weighted Die: set the die that gains most, if it beats the Health it costs
     var sb = null; c.hand.forEach(function (d) { var w0 = botDieWorth(ci, d), old = d.v; for (var nv = 1; nv <= 6; nv++) { if (nv === old) continue; d.v = nv; var g = botDieWorth(ci, d) - w0; if (!sb || g > sb.g) sb = { d: d, v: nv, g: g }; } d.v = old; });
     if (sb && sb.g > c.t6.setCost + 1) { sb.d.v = sb.v; c.setLeft = 0; c.hp -= c.t6.setCost; c.hurt = true; log('', c.name + "'s Weighted Die sets a die to " + dieTxt(sb.d) + ' (takes ' + c.t6.setCost + ').'); }
+  }
+  if (V5 && c.cls === 'Cleric' && A.give_die && !c.once.e0_give_die && !S.v5noGift && F.phase === 'act' && c.hand.length) {      // Cleric passive (Give a Die): give the die an ally can use best, if it gains more than it costs him
+    var gb = null; F.chars.forEach(function (o, oi) { if (oi === ci || o.hp <= 0) return; var room = o.energy + (S.v5giftE ? 1 : 0) - o.hand.length, worst = o.hand.length ? Math.min.apply(null, o.hand.map(function (x) { return botDieWorth(oi, x); })) : 0;
+      c.hand.forEach(function (d) { var mine = botDieWorth(ci, d), theirs = botDieWorth(oi, d) - (room > 0 ? 0 : worst), g = theirs - mine; if (o.energy >= 1 && (!gb || g > gb.g)) gb = { d: d, oi: oi, g: g }; }); });
+    if (gb && gb.g > 1) { c.hand.splice(c.hand.indexOf(gb.d), 1); F.chars[gb.oi].hand.push(gb.d); c.once.e0_give_die = true; if (S.v5giftE) F.chars[gb.oi].energy += 1; log('', '  ' + c.name + ' gives ' + dieTxt(gb.d) + ' to ' + F.chars[gb.oi].name + ' (Give a Die)' + (S.v5giftE ? ', with 1 Energy' : '') + '.'); }
   }
   if (V5 && S.v5rogueFlip && c.cls === 'Rogue' && !c.flipped && F.phase === 'act' && c.hand.length) {      // Rogue trick option (proposed 2026-12-15): once a round, flip a die to 7 - its value
     var fb = null; c.hand.forEach(function (d) { var w0 = botDieWorth(ci, d), old = d.v; d.v = 7 - old; var g = botDieWorth(ci, d) - w0; d.v = old; if (!fb || g > fb.g) fb = { d: d, g: g }; });
