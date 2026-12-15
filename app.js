@@ -2012,6 +2012,7 @@ function botWantsBg(ci) {
   if (sp === 'v5_shadow') return c.energy >= 1 && c.hand.length >= 2;
   if (sp === 'v5_over') return c.energy >= 1 && c.hand.length > c.energy;
   if (sp === 'v5_hunt') return c.energy >= 1 && c.hand.length >= 1;
+  if (sp === 'v5_sanct' && (S.v5sanctOver || cap5(c, 'moonwell'))) return true;      // overheal becomes Armor: always worth firing when ready
   if (sp === 'v5_sanct') return F.chars.some(function (o, i) { return o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2) && o.max - o.hp >= 3; });
   if (sp === 'bg_berserk') return c.hp > 10 && c.energy >= 1 && c.hand.length > 0;
   if (sp === 'bg_target') return /closest|furthest|ldd/.test(F.card.tg) && F.force == null;
