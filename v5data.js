@@ -60,7 +60,7 @@
   /* ---------- General Gear: Tiers 1, 3 and 5 only (decided 2026-12-04; numbers 2026-12-05, Rulebook v5.0 9.3) ---------- */
   var T3 = {
     mithril_dagger:  { c: ['lte', 3], t: 'Deal [?]+1(+R) damage.', fx: { dv: 1, d: 1, r: 1 } },
-    mithril_shiv:    { c: ['lte', 2], t: 'Deal 1 damage. Next attack this round deals +6(+2R).', fx: { d: 1, nx: [6, 2, 0] } },
+    mithril_shiv:    { c: ['gte', 4], t: 'Deal 1 damage. Next attack this round deals +6(+2R).', fx: { d: 1, nx: [6, 2, 0] } },
     mithril_sword:   { c: ['lte', 5], t: 'Deal [?]+1(+R) damage.', fx: { dv: 1, d: 1, r: 1 } },
     mithril_shield:  { c: ['gte', 4], t: 'Gain 3(+B) Armor this round.', fx: { ar: 3, b: 1 } },
     yew_bow:         { c: ['eq', 6], t: 'Deal 5(+R) damage.', fx: { d: 5, r: 1 } },
@@ -74,7 +74,7 @@
   };
   var T5 = {
     starmetal_dagger: { c: ['lte', 3], t: 'Deal [?]+2(+3R) damage.', fx: { dv: 1, d: 2, r: 3 } },
-    starmetal_shiv:   { c: ['lte', 2], t: 'Deal 1 damage. Next attack this round deals +7(+3R).', fx: { d: 1, nx: [7, 3, 0] } },
+    starmetal_shiv:   { c: ['gte', 4], t: 'Deal 1 damage. Next attack this round deals +7(+3R).', fx: { d: 1, nx: [7, 3, 0] } },
     starmetal_sword:  { c: ['lte', 5], t: 'Deal [?]+2(+2R) damage.', fx: { dv: 1, d: 2, r: 2 } },
     starmetal_shield: { c: ['gte', 4], t: 'Gain 4(+B) Armor this round.', fx: { ar: 4, b: 1 } },
     elderwood_bow:    { c: ['eq', 6], t: 'Deal 7(+R) damage.', fx: { d: 7, r: 1 } },
@@ -763,6 +763,7 @@
   /* Tiers not yet reworked for v5 can't be played on the v5 build (user 2026-12-07). Raise this as each Tier is updated. */
   if (typeof process !== 'undefined' && process.env && process.env.ROGAR) { var rg0 = process.env.ROGAR.split(','); S.v5rogueAr = { per: +rg0[0], cap: +(rg0[1] || 99) }; }      // test: Rogue +Armor per hex moved (ROGAR=per,cap)
   if (typeof process !== 'undefined' && process.env && process.env.ROGFLIP) S.v5rogueFlip = true;      // test: Rogue flips one die a round to 7 - its value
+  ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', 4]; });      // Shiv costs [4+] at every Tier (user 2026-12-15): low dice to the Dagger, high dice to the Shiv
   if (typeof process !== 'undefined' && process.env && process.env.SHIV) ['iron_shiv', 'steel_shiv', 'mithril_shiv', 'adamant_shiv', 'starmetal_shiv'].forEach(function (id) { if (A[id]) A[id].c = ['gte', +process.env.SHIV]; });      // test: Shiv costs [N+]
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)

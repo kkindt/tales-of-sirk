@@ -84,7 +84,7 @@ var A = {
   swift_step: { n: 'Swift Step', c: 'any', mv: 1, flat: true },
   dashing_shoes: { n: 'Dashing Shoes', c: 'odd', mv: 2, y: 1 },
   iron_dagger: { n: 'Iron Dagger', c: 'lte3', dv: 1, r: 1 },
-  iron_shiv: { n: 'Iron Shiv', c: 'lte2', d: 1, nx: 3, nxR: 1 },
+  iron_shiv: { n: 'Iron Shiv', c: 'gte4', d: 1, nx: 3, nxR: 1 },
   iron_sword: { n: 'Iron Sword', c: 'lte5', dv: 1, r: 1 },
   iron_shield: { n: 'Iron Shield', c: 'gte4', ar: 2, b: 1 },
   oak_bow: { n: 'Oak Bow', c: 'eq6', d: 4, r: 1, ranged: 4 },
@@ -142,13 +142,13 @@ A.fleet_boots = { n: 'Fleet Boots', c: 'any', mv: 3, y: 1 };
 /* Tiers 3 and 5: costs unchanged, each Tier adds at least +1 base (so it never looks like a Smith pip); solved per class by
    tools/v5linsolve.js. Tiers 2 and 4: the Tier below + one Smith pip (+1 colour bonus). */
 var GEAR = {
-  3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 1, r: 1 }, iron_shiv: { n: 'Mithril Shiv', c: 'lte2', d: 1, nx: 6, nxR: 2 },
+  3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 1, r: 1 }, iron_shiv: { n: 'Mithril Shiv', c: 'gte4', d: 1, nx: 6, nxR: 2 },
        iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte4', ar: 3, b: 1 },
        oak_bow: { n: 'Yew Bow', c: 'eq6', d: 5, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 4, ranged: 4 },
        oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 2, ranged: 4 },
        old_tome: { n: 'Gilded Tome', c: 'even', d: 3, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 1 },
        iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 2, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
-  5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 2, r: 3 }, iron_shiv: { n: 'Starmetal Shiv', c: 'lte2', d: 1, nx: 7, nxR: 3 },
+  5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 2, r: 3 }, iron_shiv: { n: 'Starmetal Shiv', c: 'gte4', d: 1, nx: 7, nxR: 3 },
        iron_sword: { n: 'Starmetal Sword', c: 'lte5', dv: 1, d: 2, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte4', ar: 4, b: 1 },
        oak_bow: { n: 'Elderwood Bow', c: 'eq6', d: 7, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 5, ranged: 4 },
        oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 4, ranged: 4 },
