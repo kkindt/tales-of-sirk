@@ -488,7 +488,7 @@ function endRound() {
     c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c0 || d.c); }); c.hand = keep;
     c.apUsed = false; c.apN = 0; c.allAtk = 0; c.next2 = 0; c.next2n = 0; c.sunUsed = false; c.nextR = 0; c.zeroE = false;
     for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c0 || d.c); });
-    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.rogueAr = 0; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
+    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.rogueAr = 0; c.flipped = false; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
     c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0; c.lowBlow = 0; c.cycleUsed = false; c.halfDmg = false;
     c.taunt = false; c.vuln = 0; c.rooted = false; c.hitThis = false; c.mirrorUsed = false; c.passiveUsed = false; c.noPush = false; c.noStagger = false; c.fireproof = false; c.smoke = false; c.noBlight = false; c.openUsed = false; c.halfSoak = false; c.anchorE = false; c.twinMark = null; c.fireTonic = false; c.free = false; c.raw = 0; c.app = 0; c.star = Math.max(0, c.star - 1); c.noStar = false; c.pierce = false; c.bcols = {};
     if (c.hp < 0) c.hp = 0;
@@ -2220,6 +2220,10 @@ function botChar(ci, reckless) {
   if (c.setLeft > 0 && F.phase === 'act' && c.hand.length && c.hp > c.t6.setCost + 8) {      // Weighted Die: set the die that gains most, if it beats the Health it costs
     var sb = null; c.hand.forEach(function (d) { var w0 = botDieWorth(ci, d), old = d.v; for (var nv = 1; nv <= 6; nv++) { if (nv === old) continue; d.v = nv; var g = botDieWorth(ci, d) - w0; if (!sb || g > sb.g) sb = { d: d, v: nv, g: g }; } d.v = old; });
     if (sb && sb.g > c.t6.setCost + 1) { sb.d.v = sb.v; c.setLeft = 0; c.hp -= c.t6.setCost; c.hurt = true; log('', c.name + "'s Weighted Die sets a die to " + dieTxt(sb.d) + ' (takes ' + c.t6.setCost + ').'); }
+  }
+  if (V5 && S.v5rogueFlip && c.cls === 'Rogue' && !c.flipped && F.phase === 'act' && c.hand.length) {      // Rogue trick option (proposed 2026-12-15): once a round, flip a die to 7 - its value
+    var fb = null; c.hand.forEach(function (d) { var w0 = botDieWorth(ci, d), old = d.v; d.v = 7 - old; var g = botDieWorth(ci, d) - w0; d.v = old; if (!fb || g > fb.g) fb = { d: d, g: g }; });
+    if (fb && fb.g > 0.3) { c.flipped = true; var fo = fb.d.v; fb.d.v = 7 - fo; log('', c.name + ' flips a [' + fo + '] to ' + dieTxt(fb.d) + ' (once a round).'); }
   }
   while (c.nudgeLeft > 0 && F.phase === 'act' && c.hand.length) {      // Weighted Die: raise or lower the die that gains most by 1
     var nb = null; c.hand.forEach(function (d) { var w0 = botDieWorth(ci, d); [-1, 1].forEach(function (s) { var nv = d.v + s; if (nv < 1 || nv > 6) return; var old = d.v; d.v = nv; var g = botDieWorth(ci, d) - w0; d.v = old; if (g > 0.5 && (!nb || g > nb.g)) nb = { d: d, s: s, g: g }; }); });
