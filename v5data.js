@@ -783,10 +783,9 @@
     [['healing_light', 3], ['healing_light_2', 4], ['healing_light_4', 5]].forEach(function (r) { set(r[0], { hl: r[1] }, 'Heal yourself or an ally within 1-3 for ' + r[1] + '(+B).'); });
     [['iron_shield', 3], ['mithril_shield', 4], ['starmetal_shield', 5]].forEach(function (r) { set(r[0], { ar: r[1] }, 'Gain ' + r[1] + '(+B) Armor this round.'); });
     // Bracing Roar: with only you and the boss, just behind the Shield; allies make it better
-    [['bracing_roar', 1, 1], ['bracing_roar_s3', 2, 1], ['bracing_roar_s5', 2, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.fx.arPer = r[1]; a.fx.b = r[2];
-      a.t = 'Gain ' + r[1] + ' Armor this round for each character within 2, you and the boss included (up to 4 characters), +' + (r[2] > 1 ? r[2] + 'B' : 'B') + '.'; });
-    // Tier 1 Roar (2026-12-16): 1(+B) per character, so the blue bonus counts for each character (3.2 with you and the boss)
-    A.bracing_roar.fx.bPer = true; A.bracing_roar.t = 'Gain 1(+B) Armor this round for each character within 2, you and the boss included (up to 4 characters).';
+    // Bracing Roar (2026-12-16): blue bonus per character at every Tier: 1(+B) / 1(+2B) / 2(+B) per character (just behind the same Tier's Shield with you and the boss; Tier 3 ties Mithril)
+    [['bracing_roar', 1, 1], ['bracing_roar_s3', 1, 2], ['bracing_roar_s5', 2, 1]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.fx.arPer = r[1]; a.fx.b = r[2]; a.fx.bPer = true;
+      a.t = 'Gain ' + r[1] + '(+' + (r[2] > 1 ? r[2] + 'B' : 'B') + ') Armor this round for each character within 2, you and the boss included (up to 4 characters).'; });
     // Second Wind (2026-12-16): no colour bonus; Ash Shield Tier 5: up to 8
     if (A.second_wind) { A.second_wind.fx.b = 0; A.second_wind.t = 'Heal yourself for half the difference between the two dice, rounded down. Linger.'; }
     if (A.ash_shield_s5) { A.ash_shield_s5.fx.arPerDiscard = [1, 8]; A.ash_shield_s5.t = 'Gain 1 Armor this round for each die in your discard (up to 8).'; }
@@ -799,7 +798,7 @@
     [['twin_prayer_s3', 3, 2, 1], ['twin_prayer_s5', 4, 3, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
       var bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)'; a.t = 'Heal yourself for ' + r[1] + bb + ' and an ally within 1-3 for ' + r[2] + bb + '.'; });
     // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+2(+B)
-    var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 1 }; bw.t = 'Gain [?](+B) Armor this round.';
+    var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 2 }; bw.t = 'Gain [?](+2B) Armor this round.';      // +2B since 2026-12-16
     var ls = A.lockstep; ls.fx = { ar: 3, b: 1, allyAr: 2 }; ls.t = 'Gain 3(+B) Armor this round, and every ally next to you gains 2.';
     set('cauterizing_sigil', { hl: 2 }, 'Heal yourself or an ally within 1-3 for [?]+2(+B). The target is Scorched (draws 1 fewer die next round, minimum 1).');
     // Stoneform: 5 Armor per Energy, +B once
