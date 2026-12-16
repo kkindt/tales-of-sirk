@@ -729,6 +729,7 @@ function runFx(ci, aid, v, col, die) {
   if (fx.selfFirst && fx.self) { c.hp -= fx.self; c.hurt = true; log('', '  ' + c.name + ' takes ' + fx.self + ' first.'); }
   if (fx.colorHits) fx.times = c.ccHits || 1;
   if (fx.arHalfV) fx.ar = Math.ceil(v / 2);      // Bulwark Stance: half [?], rounded up
+  if (fx.arV) fx.ar = v;      // [?] Armor (Bulwark Stance [3-], 2026-12-15)
   if (fx.perHand) { fx.d = (fx.d || 0) + fx.perHand * c.hand.length; log('', '  ' + c.hand.length + ' dice in hand: ' + fx.d + ' damage.'); }      // Capstone: damage per die in hand as it resolves      // Colorcast: one hit per color that filled it
   var hasEffect = fx.d != null || fx.dv || fx.ar || fx.hl || fx.mv || fx.mvv, mult = 1;
   if (hasEffect && c.mult > 1) { mult = c.mult; c.mult = 1; }
@@ -1024,8 +1025,8 @@ function special(ci, aid, fx, v, col, die) {
       });
       break;
     case 'stoneform':                   // spend all Energy: Armor per Energy, rooted for the round
-      var spent = 1 + c.energy, per2 = fx.ars + (col === 'B' || col === 'W' ? (fx.b || 0) : 0); c.energy = 0;
-      c.armor += per2 * spent; c.rooted = true; c.noPush = true; log('', '  ' + c.name + ' turns to stone: ' + spent + ' Energy spent, +' + per2 * spent + ' Armor this round, and can\'t move or be moved.'); break;
+      var spent = 1 + c.energy, bon = col === 'B' || col === 'W' ? (fx.b || 0) : 0, per2 = fx.ars + (fx.bOnce ? 0 : bon); c.energy = 0;
+      c.armor += per2 * spent + (fx.bOnce ? bon : 0); c.rooted = true; c.noPush = true; log('', '  ' + c.name + ' turns to stone: ' + spent + ' Energy spent, +' + (per2 * spent + (fx.bOnce ? bon : 0)) + ' Armor this round, and can\'t move or be moved.'); break;
     case 'haki':                        // Observation Haki: a stance die stays on the action; a matching die dodges the round
       var hd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0];
       if (!hd) break;
@@ -1052,7 +1053,7 @@ function special(ci, aid, fx, v, col, die) {
       if (cap5(c, 'eclipse_dance')) { c.next += S.v5capN.eclipse; log('', '  Eclipse Dance: next attack this round +' + S.v5capN.eclipse + '. Teleport to a hex in the boss\'s rear within 3, or tap Done to stay.'); startMove(ci, 3, { tp: true, rear: true, then: function () { if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; } }); break; }
       if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; break;
     case 'v5_challenge':
-      c.armor += 3; log('', '  ' + c.name + ' gains 3 Armor this round.'); warriorShare(ci, 3);
+      var chA = cap5(c, 'provoke') ? (S.v5capN.provokeAr || 3) : 3; c.armor += chA; log('', '  ' + c.name + ' gains ' + chA + ' Armor this round.'); warriorShare(ci, chA);
       ask("Who does this round's single-target boss ability target? (Challenge)", F.chars.map(function (o, i) { return { label: o.name, val: i }; }).filter(function (o) { return F.chars[o.val].hp > 0; }),
         function (i) { F.force = i; log('', '  ' + c.name + ' decides: the boss targets ' + F.chars[i].name + ' this round.');
           if (cap5(c, 'provoke')) { F.provoke = S.v5capN.provoke; if (F.boss.def.facing && F.boss.face != null) { var nf5 = bestFace(F.boss.pos, F.chars[i].pos, i, F.chars.map(function (o) { return o.pos; })); if (nf5 != null) F.boss.face = nf5; } log('', '  Provoke: ' + F.boss.def.n + ' turns to face ' + F.chars[i].name + '; every hit on him this round +' + F.provoke + '.'); } });
@@ -2087,6 +2088,7 @@ function botValue(ci, aid, dice, reckless, base) {
   if (fx.sp === 'taunt' && (F.boss.def.tier < 4 || reckless || c.taunt)) return 0;
   if (fx.keep || fx.sp === 'split' || fx.sp === 'reroll1' || fx.sp === 'salvage' || fx.sp === 'slow') return 0;
   if (fx.arHalfV) fx.ar = Math.ceil(v / 2);
+  if (fx.arV) fx.ar = v;
   if (fx.sp === 'called') {      // Called Shot: worth it when other dice in hand show the same number and can pay attacks
     var same5 = c.hand.filter(function (x) { return dice.indexOf(x) < 0 && x.v === v; }).length;
     return c.energy - e >= 1 ? Math.min(same5, c.energy - e) * fx.callN * 0.8 - 1 : 0;
@@ -2176,7 +2178,7 @@ function botValue(ci, aid, dice, reckless, base) {
     if (fx.ar) { var ar = fx.ar + (isB ? (fx.b || 0) : 0); val += Math.min(ar * 1.5, base.per[ci]) * 1.3; }
     if (fx.hl && fx.overAr) { var amt0 = fx.hl + (isB ? (fx.b || 0) : 0), mo = 0; F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= (fx.hrg != null ? fx.hrg : 3))) mo = Math.max(mo, o.max - o.hp); }); val += Math.floor(Math.max(0, amt0 - mo) * fx.overAr) * 0.8; }
     if (fx.hl) { var amt = fx.hl + (fx.hlv ? v : 0) + (isB ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, c.discard.length) : 0) + (a.type !== 'Cons' && c.t6 ? c.t6.mend : 0), miss = 0; F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= (fx.hrg != null ? fx.hrg : 3))) miss = Math.max(miss, o.max - o.hp); /* a heal on a Blighted character is halved, but the bot counts it whole: healing more often plays better */ }); val += Math.min(amt, miss) * (fx.scorchT ? 0.7 : 1.1); if (a.type === 'Cons' && (miss < amt || c.hp > c.max * 0.6)) val = 0; }
-    if (fx.sp === 'stoneform') { var sa = (fx.ars + (isB ? (fx.b || 0) : 0)) * c.energy; val += Math.min(sa * 1.5, base.per[ci]) * 1.3 - (c.energy - 1) * 3; }
+    if (fx.sp === 'stoneform') { var sa = fx.bOnce ? fx.ars * c.energy + (isB ? (fx.b || 0) : 0) : (fx.ars + (isB ? (fx.b || 0) : 0)) * c.energy; val += Math.min(sa * 1.5, base.per[ci]) * 1.3 - (c.energy - 1) * 3; }
     if (fx.sp === 'sanctuary') F.chars.forEach(function (o, oi) { if (oi !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1) val += Math.min(fx.hlA + (isB ? fx.b || 0 : 0), o.max - o.hp) * 1.1 * 1.8; });      // Linger: about twice
     if (fx.sp === 'secondwind' && dice.length >= 2) val += Math.min(Math.floor(Math.abs(dice[0].v - dice[1].v) / 2) + (isB ? fx.b || 0 : 0), c.max - c.hp) * 1.1 * 1.8;
     if (fx.fireproof || fx.noPush || fx.noStar) val += 1;

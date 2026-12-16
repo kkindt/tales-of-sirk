@@ -86,18 +86,18 @@ var A = {
   iron_dagger: { n: 'Iron Dagger', c: 'lte3', dv: 1, r: 1 },
   iron_shiv: { n: 'Iron Shiv', c: 'gte4', d: 1, nx: 3, nxR: 1 },
   iron_sword: { n: 'Iron Sword', c: 'lte5', dv: 1, r: 1 },
-  iron_shield: { n: 'Iron Shield', c: 'gte4', ar: 2, b: 1 },
+  iron_shield: { n: 'Iron Shield', c: 'gte4', ar: 3, b: 1 },
   oak_bow: { n: 'Oak Bow', c: 'eq6', d: 4, r: 1, ranged: 4 },
   quick_shot: { n: 'Quick Shot', c: 'odd', d: 2, ranged: 4 },      // v5: no move (playtest 2026-12-05: movement is Disengage / Shoes / Hunter's Dash)
   oak_staff: { n: 'Oak Staff', c: 'any', d: 2, r: 2, chain: true, chainUp: true, ranged: 4 },      // v5: Chain repeats need a die one higher (climbs a straight)
   arcane_blast: { n: 'Arcane Blast', c: 'eq4', d: 4, r: 1, ranged: 4 },
   old_tome: { n: 'Old Tome', c: 'odd', d: 1, r: 1, ranged: 3 },
-  healing_light: { n: 'Healing Light', c: 'even', hl: 2, b: 1 },
+  healing_light: { n: 'Healing Light', c: 'even', hl: 3, b: 1 },
   iron_maul: { n: 'Iron Maul', c: 'odd', dv: 1, r: 1 },
   bash: { n: 'Bash', c: 'even', d: 6, r: 2, e: 2 },            // v5: [Even] (was [Odd]), decided 2026-12-05; 6 (was 3) so a 2-Energy turn is worth it
   /* combo pieces (Tier 1 versions; N tuned here) */
   twin_fangs: { n: 'Twin Fangs', c: 'doubles', mv: 2, mvFirst: true, d: 1, r: 1 },
-  bracing_roar: { n: 'Bracing Roar', c: 'pair7', arPer: 2, b: 1 },
+  bracing_roar: { n: 'Bracing Roar', c: 'pair7', arPer: 1, b: 1 },
   disengage: { n: 'Disengage', c: 'even', mv: 3, nxRanged: 2, away: true },
   prism_shard: { n: 'Prism Shard', c: 'straight2', d: 3, r: 1, draw: 1, ranged: 4 },
   twin_prayer: { n: 'Twin Prayer', c: 'evenpair', hl: 2, hlAlly: 1, b: 1 },
@@ -143,16 +143,16 @@ A.fleet_boots = { n: 'Fleet Boots', c: 'any', mv: 3, y: 1 };
    tools/v5linsolve.js. Tiers 2 and 4: the Tier below + one Smith pip (+1 colour bonus). */
 var GEAR = {
   3: { iron_dagger: { n: 'Mithril Dagger', c: 'lte3', dv: 1, d: 1, r: 1 }, iron_shiv: { n: 'Mithril Shiv', c: 'gte4', d: 1, nx: 6, nxR: 2 },
-       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte4', ar: 3, b: 1 },
+       iron_sword: { n: 'Mithril Sword', c: 'lte5', dv: 1, d: 1, r: 1 }, iron_shield: { n: 'Mithril Shield', c: 'gte4', ar: 4, b: 1 },
        oak_bow: { n: 'Yew Bow', c: 'eq6', d: 5, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +2', c: 'odd', d: 4, ranged: 4 },
        oak_staff: { n: 'Yew Staff', c: 'any', d: 3, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +2', c: 'eq4', d: 5, r: 2, ranged: 4 },
-       old_tome: { n: 'Gilded Tome', c: 'odd', d: 2, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 3, b: 1 },
+       old_tome: { n: 'Gilded Tome', c: 'odd', d: 2, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +2', c: 'even', hl: 4, b: 1 },
        iron_maul: { n: 'Mithril Maul', c: 'odd', dv: 1, d: 2, r: 3 }, bash: { n: 'Bash +2', c: 'even', d: 7, r: 2, e: 2 }, dashing_shoes: A.fleet_boots },
   5: { iron_dagger: { n: 'Starmetal Dagger', c: 'lte3', dv: 1, d: 2, r: 3 }, iron_shiv: { n: 'Starmetal Shiv', c: 'gte4', d: 1, nx: 7, nxR: 3 },
-       iron_sword: { n: 'Starmetal Sword', c: 'lte5', dv: 1, d: 2, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte4', ar: 4, b: 1 },
+       iron_sword: { n: 'Starmetal Sword', c: 'lte5', dv: 1, d: 2, r: 2 }, iron_shield: { n: 'Starmetal Shield', c: 'gte4', ar: 5, b: 1 },
        oak_bow: { n: 'Elderwood Bow', c: 'eq6', d: 7, r: 1, ranged: 4 }, quick_shot: { n: 'Quick Shot +4', c: 'odd', d: 5, ranged: 4 },
        oak_staff: { n: 'Elderwood Staff', c: 'any', d: 4, r: 2, chain: true, chainUp: true, ranged: 4 }, arcane_blast: { n: 'Arcane Blast +4', c: 'eq4', d: 6, r: 4, ranged: 4 },
-       old_tome: { n: 'Ancient Tome', c: 'odd', d: 3, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 4, b: 1 },
+       old_tome: { n: 'Ancient Tome', c: 'odd', d: 3, r: 1, ranged: 3 }, healing_light: { n: 'Healing Light +4', c: 'even', hl: 5, b: 1 },
        iron_maul: { n: 'Starmetal Maul', c: 'odd', dv: 1, d: 4, r: 3 }, bash: { n: 'Bash +4', c: 'even', d: 10, r: 3, e: 2 }, dashing_shoes: A.fleet_boots }
 };
 function kitIds(cls, tier) { return KIT[cls].map(function (id) { if (tier === 1 || !GEAR[tier][id]) return id; var nid = id + '_t' + tier; A[nid] = GEAR[tier][id]; return nid; }); }

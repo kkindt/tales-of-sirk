@@ -24,7 +24,7 @@
     Warrior:   { start: ['iron_sword', 'iron_shield', 'dashing_shoes', 'bracing_roar'] },
     Archer:    { start: ['oak_bow', 'quick_shot', 'dashing_shoes', 'disengage'] },
     Mage:      { start: ['oak_staff', 'arcane_blast', 'dashing_shoes', 'prism_shard'] },
-    Cleric:    { start: ['old_tome', 'healing_light', 'dashing_shoes', 'twin_prayer'] },
+    Cleric:    { start: ['old_tome', 'healing_light', 'dashing_shoes', 'holy_burst'] },
     Barbarian: { start: ['iron_maul', 'bash', 'dashing_shoes', 'wild_swing'] }
   };
 
@@ -130,7 +130,7 @@
   var UP = { 3: { iron_dagger: 'mithril_dagger', iron_shiv: 'mithril_shiv', iron_sword: 'mithril_sword', iron_shield: 'mithril_shield', oak_bow: 'yew_bow', quick_shot: 'quick_shot_2', oak_staff: 'yew_staff', arcane_blast: 'arcane_blast_2', old_tome: 'gilded_tome', healing_light: 'healing_light_2', iron_maul: 'mithril_maul', bash: 'bash_2', dashing_shoes: 'fleet_boots' },
              5: { iron_dagger: 'starmetal_dagger', iron_shiv: 'starmetal_shiv', iron_sword: 'starmetal_sword', iron_shield: 'starmetal_shield', oak_bow: 'elderwood_bow', quick_shot: 'quick_shot_4', oak_staff: 'elderwood_staff', arcane_blast: 'arcane_blast_4', old_tome: 'ancient_tome', healing_light: 'healing_light_4', iron_maul: 'starmetal_maul', bash: 'bash_4', dashing_shoes: 'fleet_boots' } };
   S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return S.classes[cls].start.map(function (id) { return t > 1 && UP[t][id] ? UP[t][id] : id; }); };
-  if (typeof process !== 'undefined' && process.env && process.env.KITUP) { var kit0 = S.v5kit, COMBO = ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'twin_prayer', 'wild_swing']; S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return kit0(cls, tier).map(function (id) { return t > 1 && COMBO.indexOf(id) >= 0 ? id + '_s' + t : id; }); }; }      // test (2026-12-15): kits carry the Specialty Shop's Tier 3 / 5 combo piece
+  if (typeof process !== 'undefined' && process.env && process.env.KITUP) { var kit0 = S.v5kit, COMBO = ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'holy_burst', 'wild_swing']; S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return kit0(cls, tier).map(function (id) { return t > 1 && COMBO.indexOf(id) >= 0 ? id + '_s' + t : id; }); }; }      // test (2026-12-15): kits carry the Specialty Shop's Tier 3 / 5 combo piece
 
   /* ---------- Town Hub: the Smith replaces the Fighter's Guild; the Training Gym is cut (decided 2026-12-03) ---------- */
   S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });      // the General Store sells a random action of Tier 3 or 5 (General Gear, Trinkets); Tiers 2 and 4 come from Smith upgrades (user, 2026-12-06)
@@ -709,7 +709,8 @@
   ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'grave_dig', 'recycle', 'adrenaline_rush'].forEach(function (id) { [3, 5].forEach(function (t) { A[id + '_s' + t].t += ' Costs 0 Energy (once per round).'; }); });      // user 2026-12-14: utility is free
   S.v5shop = { opens: 3, opens5: 5, refresh: 2, ideaCopies: 2, comboCopies: 4,
     ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'recycle', 'blessing'],
-    combos: ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'twin_prayer', 'wild_swing'] };
+    combos: ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'holy_burst', 'wild_swing'] };
+  S.v5shop.ideas.push('twin_prayer');      // Twin Prayer moves to the ideas row, any class (user 2026-12-15); Holy Burst is the Cleric combo piece
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
   /* ---------- The Wee Wizard (Final boss) for v5 (draft 2026-12-14): every mechanic kept (crystals and beams; the Orb, Sentries and
      the Annihilation Beam; lava rows, meteors, Arcane Bastion, rock enrage, Rage Quit); hits resized to the Tier 5 mistakes ladder
@@ -775,11 +776,32 @@
   if (typeof process !== 'undefined' && process.env && process.env.TOMED) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id] && A[id].fx) A[id].fx.d = Math.max(1, A[id].fx.d + +process.env.TOMED); });      // test: Tome damage change
   S.v5sanctOver = true; S.v5moonAll = true;      // user 2026-12-15: Sanctify's overheal becomes Armor; the Moonwell Capstone makes every overheal Armor this round
   if (typeof process !== 'undefined' && process.env && process.env.MPRAY && A.moonwell_prayer) A.moonwell_prayer.fx.revive = true;      // test: Moonwell Prayer also brings back a die from the discard
-  if (typeof process !== 'undefined' && process.env && process.env.HOLY) {      // test (user idea 2026-12-15): Holy Burst replaces Twin Prayer (HOLYN=n1,n3,n5)
-    var hn = (process.env.HOLYN || '2,3,4').split(',').map(Number);
-    [['twin_prayer', hn[0], 1], ['twin_prayer_s3', hn[1], 1], ['twin_prayer_s5', hn[2], 2]].forEach(function (r) { var x = A[r[0]]; if (!x) return; var N = r[1], bb = r[2] > 1 ? '(+' + r[2] + 'B)' : '(+B)';
-      x.n = 'Holy Burst'; x.fx = { sp: 'holyburst', hbN: N, b: r[2] }; x.t = 'Target the boss within 1-3: deal ' + 2 * N + bb + ' damage, and heal each hero next to the boss for ' + N + '. Or target yourself or an ally within 1-3: heal them for ' + 2 * N + bb + ', and deal ' + N + ' damage to each enemy next to them.'; });
-  }
+  /* ---------- Heal and Armor pass (user's calls on the v5 Pool "Heal & Armor" tab, 2026-12-15) ---------- */
+  (function () {
+    function set(id, n, txt) { var a = A[id]; if (!a) return; for (var k in n) a.fx[k] = n[k]; if (txt) a.t = txt; }
+    // kit lines +1: Healing Light 3 / 4 / 5 (+B), Shields 3 / 4 / 5 (+B)
+    [['healing_light', 3], ['healing_light_2', 4], ['healing_light_4', 5]].forEach(function (r) { set(r[0], { hl: r[1] }, 'Heal yourself or an ally within 1-3 for ' + r[1] + '(+B).'); });
+    [['iron_shield', 3], ['mithril_shield', 4], ['starmetal_shield', 5]].forEach(function (r) { set(r[0], { ar: r[1] }, 'Gain ' + r[1] + '(+B) Armor this round.'); });
+    // Bracing Roar: with only you and the boss, just behind the Shield; allies make it better
+    [['bracing_roar', 1, 1], ['bracing_roar_s3', 2, 1], ['bracing_roar_s5', 2, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.fx.arPer = r[1]; a.fx.b = r[2];
+      a.t = 'Gain ' + r[1] + ' Armor this round for each character within 2, you and the boss included (up to 4 characters), +' + (r[2] > 1 ? r[2] + 'B' : 'B') + '.'; });
+    // Holy Burst replaces Twin Prayer as the Cleric combo piece: N = 1 / 2 / 3, blue only on the first part
+    [['holy_burst', 1, 1, 1], ['holy_burst_s3', 3, 2, 1], ['holy_burst_s5', 5, 3, 2]].forEach(function (r) { var N = r[2], bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)';
+      A[r[0]] = { n: 'Holy Burst', type: 'Skill', cls: 'Cleric', tier: r[1], c: 'evenpair', fx: { sp: 'holyburst', hbN: N, b: r[3] },
+        t: 'Target the boss within 1-3: deal ' + 2 * N + bb + ' damage, and heal each hero next to the boss for ' + N + '. Or target yourself or an ally within 1-3: heal them for ' + 2 * N + bb + ', and deal ' + N + ' damage to each enemy next to them.' };
+      if (r[1] > 1) { A[r[0]].shop = true; A[r[0]].type = 'Skill'; } });
+    // Twin Prayer: Specialty Shop ideas row, any class, a little less efficient (Tier 3: 3 / 2 (+B); Tier 5: 4 / 3 (+2B))
+    [['twin_prayer_s3', 3, 2, 1], ['twin_prayer_s5', 4, 3, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
+      var bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)'; a.t = 'Heal yourself for ' + r[1] + bb + ' and an ally within 1-3 for ' + r[2] + bb + '.'; });
+    // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+2(+B)
+    var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 1 }; bw.t = 'Gain [?](+B) Armor this round.';
+    var ls = A.lockstep; ls.fx = { ar: 3, b: 1, allyAr: 2 }; ls.t = 'Gain 3(+B) Armor this round, and every ally next to you gains 2.';
+    set('cauterizing_sigil', { hl: 2 }, 'Heal yourself or an ally within 1-3 for [?]+2(+B). The target is Scorched (draws 1 fewer die next round, minimum 1).');
+    // Stoneform: 5 Armor per Energy, +B once
+    var sf = A.stoneform; sf.fx.ars = 5; sf.fx.b = 1; sf.fx.bOnce = true; sf.t = "Spend all your Energy, this action's included. Gain 5 Armor this round for each Energy spent, +B. For the rest of the round you can't move or be moved (no pushes, pulls or knockback).";
+    // Provoke: Challenge's Armor 3 -> 6 while you hold it
+    S.v5capN.provokeAr = 6; if (A.provoke) A.provoke.t = A.provoke.t.replace('gain 3 Armor', 'gain 6 Armor');
+  })();
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };
