@@ -537,6 +537,19 @@ function canUse(ci, aid) {
   return '';
 }
 function moonAr(o, over, src) { if (over > 0) { o.armor += over; log('', '  ' + (src || 'Moonwell') + ': ' + o.name + ' gains ' + over + ' Armor this round.'); } }      // overheal becomes Armor (Sanctify, Moonwell)
+// Holy Burst (proposed 2026-12-15, replaces Twin Prayer when S.v5holy): on the boss, 2N(+B) damage and N healing to each hero next to him;
+// on a hero within 1-3, 2N(+B) healing and N damage to each enemy next to that hero. hbBest scores the options for the bot.
+function hbOpts(ci) { var c = F.chars[ci], o = []; if (F.boss && F.boss.hp > 0 && dist(c.pos, F.boss.pos) <= 3) o.push('boss'); F.chars.forEach(function (x, i) { if (x.hp > 0 && (i === ci || dist(x.pos, c.pos) <= 3)) o.push(i); }); return o; }
+function hbBest(ci, N, big) {
+  var best = null;
+  hbOpts(ci).forEach(function (v) {
+    var sc = 0;
+    if (v === 'boss') { sc += big; F.chars.forEach(function (x) { if (x.hp > 0 && dist(x.pos, F.boss.pos) <= 1) sc += Math.min(N, x.max - x.hp) * 1.1; }); }
+    else { var x = F.chars[v]; sc += Math.min(big, x.max - x.hp) * 1.1; if (dist(x.pos, F.boss.pos) <= 1) sc += N; (F.adds || []).forEach(function (a) { if (a.pos && !a.bomb && dist(a.pos, x.pos) <= 1) sc += N * 0.5; }); }
+    if (!best || sc > best.sc) best = { v: v, sc: sc };
+  });
+  return best;
+}
 var TRACE = null;      // test hook (tools/v5move.js): records action uses and moves when set
 function useAction(ci, aid) {
   var why = canUse(ci, aid); if (why) { toast(why); return; }
@@ -819,6 +832,22 @@ function runFx(ci, aid, v, col, die) {
     var nsq = cdice ? cdice.length : 3, sa2 = fx.ars * nsq + (isB ? (fx.b || 0) : 0);      // the colour bonus counts once
     c.armor += sa2; log('', '  Sequence Ward: ' + nsq + ' dice, ' + c.name + ' gains ' + sa2 + ' Armor this round.'); warriorShare(ci, sa2); if (isB) c.bcols.B = 1;
   }
+  if (fx.sp === 'holyburst') {
+    var hN = fx.hbN, hBig = 2 * hN + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0);
+    var hbGo = function (v) {
+      if (v === 'boss') {
+        log('', '  Holy Burst strikes ' + F.boss.def.n + '.'); hitEnemy(ci, hBig, 'Holy Burst');
+        F.chars.forEach(function (x) { if (x.hp > 0 && dist(x.pos, F.boss.pos) <= 1) { var b0 = x.hp, h = x.blight > 0 ? Math.floor(hN / 2) : hN; x.hp = Math.min(x.max, x.hp + h); if (F.moonwell) moonAr(x, b0 + h - x.max); log('', '  ' + x.name + ' heals ' + (x.hp - b0) + ' (Holy Burst).'); } });
+      } else {
+        var x = F.chars[v], b0 = x.hp, h = x.blight > 0 ? Math.floor(hBig / 2) : hBig; x.hp = Math.min(x.max, x.hp + h); if (F.moonwell) moonAr(x, b0 + h - x.max); log('', '  Holy Burst: ' + x.name + ' heals ' + (x.hp - b0) + '.');
+        if (F.boss && F.boss.hp > 0 && dist(x.pos, F.boss.pos) <= 1) hitEnemy(ci, hN, 'Holy Burst');
+        (F.adds || []).slice().forEach(function (a) { if (a.pos && !a.bomb && dist(a.pos, x.pos) <= 1 && F.adds.indexOf(a) >= 0) hitEnemy(ci, hN, 'Holy Burst', a); });
+      }
+    };
+    var hOpts = hbOpts(ci);
+    if (AUTO) { var hb = hbBest(ci, hN, hBig); if (hb) hbGo(hb.v); }
+    else if (hOpts.length) ask('Holy Burst (' + hBig + ' / ' + hN + '): target?', hOpts.map(function (v) { return v === 'boss' ? { label: F.boss.def.n + ': ' + hBig + ' damage, heal heroes next to him ' + hN, val: 'boss' } : { label: F.chars[v].name + ' (' + F.chars[v].hp + '/' + F.chars[v].max + '): heal ' + hBig + ', ' + hN + ' to enemies next to them', val: v }; }), hbGo);
+  }
   if (fx.sp === 'twinprayer') {
     var hs = fx.hlSelf + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0), ha2 = fx.hlAlly + (isB ? fx.b : 0);
     var hb0 = c.hp, hsa = c.blight > 0 ? Math.floor(hs / 2) : hs; c.hp = Math.min(c.max, c.hp + hsa); if (F.moonwell) moonAr(c, hb0 + hsa - c.max); log('', '  ' + c.name + ' heals ' + (c.hp - hb0) + '.');
@@ -1004,7 +1033,7 @@ function special(ci, aid, fx, v, col, die) {
       else { c.hand.splice(c.hand.indexOf(hd), 1); if (c.haki) { c.discard.push(c.haki.c); log('', '  The old stance die goes to the discard.'); } c.haki = { v: hd.v, c: hd.c }; log('', '  Stance set: ' + dieTxt(c.haki) + '. Spend a matching die later to dodge a round.'); }
       break;
     case 'twinstep': break;
-    case 'roar': case 'twinprayer': break;      // done in runFx
+    case 'roar': case 'twinprayer': case 'holyburst': break;      // done in runFx
     case 'hold': {      // Mage passive: mark up to 2 dice to keep for next round (they can still be spent this round)
       var hd = c.hand.filter(function (x) { return x.id === (die && die.id); })[0]; if (!hd) break;
       if (hd.held) { hd.held = false; log('', '  ' + c.name + ' lets go of ' + dieTxt(hd) + '.'); break; }
@@ -2076,6 +2105,7 @@ function botValue(ci, aid, dice, reckless, base) {
     if (dice.length > 1) dice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });
     var pc5 = C && C.party ? C.party[c.pi] : null, pc5c = pipOf(pc5, aid), pip5 = pc5c && dice.some(function (d) { return d.c === pc5c || d.c === 'W'; }) ? 1 : 0;
     if (fx.sp === 'roar') { var nr = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length; fx.ar = fx.arPer * Math.min(fx.nCap || 99, nr) + pip5; }
+    if (fx.sp === 'holyburst') { var hbb = hbBest(ci, fx.hbN, 2 * fx.hbN + (isB ? fx.b : 0) + pip5); val += hbb ? hbb.sc : 0; }
     if (fx.sp === 'twinprayer') { var ally3 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 3 && o.max - o.hp >= 2; }); fx.hl = fx.hlSelf + pip5 + (ally3 ? fx.hlAlly + (isB ? fx.b : 0) : 0); }
     if (fx.ar && fx.sp !== 'roar' && pip5) fx.ar += 1; if (fx.hl && fx.sp !== 'twinprayer' && pip5) fx.hl += 1;
     if (fx.mvFirst && fx.drg && dist(c.pos, t ? t.pos : F.boss.pos) - (fx.mv || 0) > fx.drg[1]) { delete fx.d; delete fx.dv; }      // a move-then-hit that can't reach: no hit

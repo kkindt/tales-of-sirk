@@ -775,6 +775,11 @@
   if (typeof process !== 'undefined' && process.env && process.env.TOMED) ['old_tome', 'bound_tome', 'gilded_tome', 'runed_tome', 'ancient_tome'].forEach(function (id) { if (A[id] && A[id].fx) A[id].fx.d = Math.max(1, A[id].fx.d + +process.env.TOMED); });      // test: Tome damage change
   S.v5sanctOver = true; S.v5moonAll = true;      // user 2026-12-15: Sanctify's overheal becomes Armor; the Moonwell Capstone makes every overheal Armor this round
   if (typeof process !== 'undefined' && process.env && process.env.MPRAY && A.moonwell_prayer) A.moonwell_prayer.fx.revive = true;      // test: Moonwell Prayer also brings back a die from the discard
+  if (typeof process !== 'undefined' && process.env && process.env.HOLY) {      // test (user idea 2026-12-15): Holy Burst replaces Twin Prayer (HOLYN=n1,n3,n5)
+    var hn = (process.env.HOLYN || '2,3,4').split(',').map(Number);
+    [['twin_prayer', hn[0], 1], ['twin_prayer_s3', hn[1], 1], ['twin_prayer_s5', hn[2], 2]].forEach(function (r) { var x = A[r[0]]; if (!x) return; var N = r[1], bb = r[2] > 1 ? '(+' + r[2] + 'B)' : '(+B)';
+      x.n = 'Holy Burst'; x.fx = { sp: 'holyburst', hbN: N, b: r[2] }; x.t = 'Target the boss within 1-3: deal ' + 2 * N + bb + ' damage, and heal each hero next to the boss for ' + N + '. Or target yourself or an ally within 1-3: heal them for ' + 2 * N + bb + ', and deal ' + N + ' damage to each enemy next to them.'; });
+  }
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };
