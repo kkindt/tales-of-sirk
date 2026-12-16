@@ -791,7 +791,7 @@
     if (A.ash_shield_s5) { A.ash_shield_s5.fx.arPerDiscard = [1, 8]; A.ash_shield_s5.t = 'Gain 1 Armor this round for each die in your discard (up to 8).'; }
     // Holy Burst replaces Twin Prayer as the Cleric combo piece: N = 1 / 2 / 3, blue only on the first part
     [['holy_burst', 1, 1, 1], ['holy_burst_s3', 3, 2, 1], ['holy_burst_s5', 5, 3, 2]].forEach(function (r) { var N = r[2], bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)';
-      A[r[0]] = { n: 'Holy Burst', type: 'Skill', cls: 'Cleric', tier: r[1], c: 'evendoubles', fx: { sp: 'holyburst', hbN: N, b: r[3] },
+      A[r[0]] = { n: 'Holy Burst', type: 'Skill', cls: 'Cleric', tier: r[1], c: 'evenpair', fx: { sp: 'holyburst', hbN: N, b: r[3] },
         t: 'Target the boss within 1-3: deal ' + 2 * N + bb + ' damage, and heal each hero next to the boss for ' + N + '. Or target yourself or an ally within 1-3: heal them for ' + 2 * N + bb + ', and deal ' + N + ' damage to each enemy next to them.' };
       if (r[1] > 1) { A[r[0]].shop = true; A[r[0]].type = 'Skill'; } });
     // Twin Prayer: Specialty Shop ideas row, any class, a little less efficient (Tier 3: 3 / 2 (+B); Tier 5: 4 / 3 (+2B))
@@ -809,6 +809,12 @@
     Object.keys(A).forEach(function (id) { var a = A[id]; if (a && a.fx && a.fx.linger && a.t) a.t = a.t.replace(/\bLinger\b/g, 'Echo'); });
     if (A.resonance) A.resonance.t = 'Equipped: when one of your Echo attacks resolves again, it deals +2 damage.';
     ['echo_brand_s3', 'echo_brand_s5'].forEach(function (id) { if (A[id]) A[id].n = 'Resonant Brand'; });
+    // Specialty Shop ideas (2026-12-16): Twin Prayer costs [Even doubles]; new Shimmer ([Even doubles], Range 1-3: deal N, every attack on the target this round heals its attacker N(+B))
+    ['twin_prayer_s3', 'twin_prayer_s5'].forEach(function (id) { if (A[id]) A[id].c = 'evendoubles'; });
+    [[3, 2, 1], [5, 3, 2]].forEach(function (r) { var bb = r[2] > 1 ? '(+' + r[2] + 'B)' : '(+B)';
+      A['shimmer_s' + r[0]] = { n: 'Shimmer', type: 'Skill', cls: 'all', tier: r[0], shop: true, c: 'evendoubles', rg: [1, 3], fx: { sp: 'shimmer', shN: r[1], shB: r[2] },
+        t: 'Deal ' + r[1] + ' damage. Every attack on the target this round heals its attacker ' + r[1] + bb + '.' }; });
+    if (S.v5shop && S.v5shop.ideas.indexOf('shimmer') < 0) S.v5shop.ideas.push('shimmer');
   })();
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)

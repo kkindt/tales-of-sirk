@@ -62,7 +62,8 @@ function onRearLine(h) {             // directly behind the boss: on its rear li
   if (!F || F.boss.face == null) return false; var d = DIRS[(F.boss.face + 3) % 6];
   for (var k = 1; k <= 2 * R; k++) if (same(add(F.boss.pos, d, k), h)) return true; return false;
 }
-function bossHp(b, n) { return Math.round(b.two ? b.hp * n / 2 : b.hp * (1 + 0.5 * (n - 1))); }
+var BHPX = typeof process !== 'undefined' && process.env && process.env.BHPX ? +process.env.BHPX : 1;      // test tool: boss Health multiplier (tuning runs only)
+function bossHp(b, n) { return Math.round(BHPX * (b.two ? b.hp * n / 2 : b.hp * (1 + 0.5 * (n - 1)))); }
 function slots() { return 5; }                     // 5 actions, plus one Consumable stack (the old sixth slot)
 function isCons(id) { return A[id] && A[id].type === 'Cons'; }
 function tierTxt(a) { return a.fam ? a.fam + (a.tier ? ' · Tier ' + a.tier : '') : 'Tier ' + a.tier; }
@@ -192,8 +193,8 @@ function startFight(bid) {
   });
   if (b.twins) {      // Twin bosses: Sol at the boss's spot, Luna 2 hexes away (Bond is on from the start)
     var tn = C.party.length;
-    F.boss.def = twinDef(b, 'sol'); F.boss.tkey = 'sol'; F.boss.max = F.boss.hp = Math.round(b.twins.sol.hp * tn / 2); F.boss.pos = [0, -1];
-    F.twin = { def: twinDef(b, 'luna'), tkey: 'luna', hp: Math.round(b.twins.luna.hp * tn / 2), max: Math.round(b.twins.luna.hp * tn / 2), pos: [0, 1], face: null, status: {} };
+    F.boss.def = twinDef(b, 'sol'); F.boss.tkey = 'sol'; F.boss.max = F.boss.hp = Math.round(BHPX * b.twins.sol.hp * tn / 2); F.boss.pos = [0, -1];
+    F.twin = { def: twinDef(b, 'luna'), tkey: 'luna', hp: Math.round(BHPX * b.twins.luna.hp * tn / 2), max: Math.round(BHPX * b.twins.luna.hp * tn / 2), pos: [0, 1], face: null, status: {} };
     F.twinHard = 0;
   }
   if (b.phases) { F.boss.def = Object.create(b); F.ph = 0; F.emp = 0; applyPhase(0); }      // Final boss: phases with their own Health, deck and rules (9.11)
@@ -213,7 +214,7 @@ function startFight(bid) {
 function applyPhase(i) {               // Final boss: the phase's fields overlay the boss def; Health is listed for two
   var b = F.boss, base = Object.getPrototypeOf(b.def), ph = base.phases[i], n = C.party.length;
   for (var k in ph) if (k !== 'hp') b.def[k] = ph[k];
-  b.max = b.hp = Math.round(ph.hp * n / 2); b.status = {}; F.emp = 0;
+  b.max = b.hp = Math.round(BHPX * ph.hp * n / 2); b.status = {}; F.emp = 0;
   if (ph.corner != null) {      // phase 2: he is knocked into a corner, the Orb lands in the opposite one
     var k0 = rnd(6), cc = add([0, 0], DIRS[k0], R), oc = add([0, 0], DIRS[(k0 + 3) % 6], R);
     var spot0 = HEXES.filter(function (h) { return !F.chars.some(function (c) { return c.hp > 0 && same(c.pos, h); }) && !F.adds.some(function (a) { return same(a.pos, h); }); }).sort(function (x, y) { return dist(x, cc) - dist(y, cc); })[0];
@@ -477,7 +478,7 @@ function reveal() {
 }
 function cap5(c, k) { return !!(V5 && c && c.t6 && c.t6.cap5 === k); }      /* v5 Capstones (2026-12-14): a Trinket that upgrades the class passive or active */
 function endRound() {
-  F.provoke = 0;
+  F.provoke = 0; F.shimmer = null;
   F.chars.forEach(function (c) {
     var keep = [];
     if (V5 && c.hp > 0 && c.cls === 'Mage') {      // Mage passive: the dice she chose to hold (up to 2) stay for next round
@@ -628,7 +629,7 @@ function startGrief() {               // a twin falls: the round ends and the su
   log('hd', fallen + ' falls. The round ends; untaken actions and overkill are lost.');
   F.mode = null; F.plan = null; endRound();
   swapTwin(); F.twin = null; F.p2 = F.boss.tkey; F.twinHard = 0; F.exposed = null; F.linger = null; F.lmarks = null; F.soaks = [];
-  var bonus = Math.round(bd0.twins.bonus * C.party.length / 2); F.boss.hp += bonus; F.boss.max = Math.max(F.boss.max, F.boss.hp); F.boss.status = {};
+  var bonus = Math.round(BHPX * bd0.twins.bonus * C.party.length / 2); F.boss.hp += bonus; F.boss.max = Math.max(F.boss.max, F.boss.hp); F.boss.status = {};
   if (bd0.twins[F.p2].attrition) F.boss.def.attrition = bd0.twins[F.p2].attrition;
   F.deck = [];
   log('', F.boss.def.n + ' takes ' + fallen + "'s power: " + bd0.twins[F.p2].griefN + '. Health +' + bonus + ' (now ' + F.boss.hp + ').' + (F.boss.def.attrition ? ' Attrition ' + F.boss.def.attrition + ': every character loses ' + F.boss.def.attrition + ' Health at the end of each round.' : ''));
@@ -639,7 +640,7 @@ function startBack() {
   log('hd', bd.n + ' falls to 0 Health: phase 2 starts. The round ends; untaken actions and overkill are lost.');
   F.mode = null; F.plan = null; endRound();
   F.back = { f: f }; F.tide = 0; F.rafts = []; F.adds = []; F.breach = null; F.submerged = false; F.exposed = null; F.linger = null; F.lmarks = null; F.crest = null;
-  b.max = bd.back.two ? Math.round(bd.back.hp * n / 2) : bd.back.hp; b.hp = b.max; b.status = {}; b.face = f; b.pos = add([0, 0], DIRS[f], R);
+  b.max = Math.round(BHPX * (bd.back.two ? bd.back.hp * n / 2 : bd.back.hp)); b.hp = b.max; b.status = {}; b.face = f; b.pos = add([0, 0], DIRS[f], R);
   F.deck = [];
   F.chars.forEach(function (c, i) { if (c.hp <= 0) return; c.swim = false;
     if (onBack(c.pos) && !F.chars.some(function (o, j) { return j < i && o.hp > 0 && same(o.pos, c.pos); })) return;
@@ -674,6 +675,7 @@ function hitEnemy(ci, n, src, add, pierce) {
   var b = F.boss, c = F.chars[ci], note = '';
   if (n > 0) c.hitThis = true;      // Bedrock Charm (no-damage version): dealing damage gives up its Armor this round
   if (F.phase !== 'act' && F.phase !== 'resolve') return;      // phase 2 started mid-action: overkill is lost
+  if (F.shimmer && n > 0 && src !== 'Shimmer' && (add || null) === F.shimmer.add && c && c.hp > 0 && c.hp < c.max) { var sh0 = c.hp; c.hp = Math.min(c.max, c.hp + (c.blight > 0 ? Math.floor(F.shimmer.h / 2) : F.shimmer.h)); log('', '  Shimmer: ' + c.name + ' heals ' + (c.hp - sh0) + '.'); }
   if (add && add.bomb) { log('', '  ' + src + ' hits a bomb.'); explode(add, 'hit'); return; }
   if (add && add.hits) {      // crystals and meteor rocks: every hit counts as 1, whatever its damage
     if (n <= 0) return; add.hp -= 1; log('', '  ' + src + ' strikes a ' + add.n + (add.hp <= 0 ? ': it breaks.' : ' (' + add.hp + ' more hit' + (add.hp === 1 ? '' : 's') + ').'));
@@ -833,6 +835,11 @@ function runFx(ci, aid, v, col, die) {
   if (fx.sp === 'seqward') {      // Specialty Shop: Armor per die in the straight
     var nsq = cdice ? cdice.length : 3, sa2 = fx.ars * nsq + (isB ? (fx.b || 0) : 0);      // the colour bonus counts once
     c.armor += sa2; log('', '  Sequence Ward: ' + nsq + ' dice, ' + c.name + ' gains ' + sa2 + ' Armor this round.'); warriorShare(ci, sa2); if (isB) c.bcols.B = 1;
+  }
+  if (fx.sp === 'shimmer') {      // Specialty Shop (2026-12-16): deal N; every attack on that enemy this round heals the attacker
+    var shT = tgt(); hitEnemy(ci, fx.shN + (pipTo === 'd' ? 1 : 0), 'Shimmer', shT && shT !== F.boss ? shT : undefined);
+    F.shimmer = { h: fx.shN + (isB ? fx.shB : 0), add: shT && shT !== F.boss ? shT : null };
+    log('', '  Shimmer: every attack on ' + (F.shimmer.add ? 'the ' + F.shimmer.add.n : F.boss.def.n) + ' this round heals the attacker ' + F.shimmer.h + '.'); if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'holyburst') {
     var hN = fx.hbN, hBig = 2 * hN + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0);
@@ -2108,6 +2115,7 @@ function botValue(ci, aid, dice, reckless, base) {
     if (dice.length > 1) dice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });
     var pc5 = C && C.party ? C.party[c.pi] : null, pc5c = pipOf(pc5, aid), pip5 = pc5c && dice.some(function (d) { return d.c === pc5c || d.c === 'W'; }) ? 1 : 0;
     if (fx.sp === 'roar') { var nr = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length; fx.ar = fx.arPer * Math.min(fx.nCap || 99, nr) + (isB && fx.bPer ? (fx.b || 0) * (Math.min(fx.nCap || 99, nr) - 1) : 0) + pip5; }
+    if (fx.sp === 'shimmer') { var shh = fx.shN + (isB ? fx.shB : 0); val += fx.shN + 1.1 * F.chars.reduce(function (t2, o) { return t2 + (o.hp > 0 ? Math.min(shh, o.max - o.hp) : 0); }, 0); }
     if (fx.sp === 'holyburst') { var hbb = hbBest(ci, fx.hbN, 2 * fx.hbN + (isB ? fx.b : 0) + pip5); val += hbb ? hbb.sc : 0; }
     if (fx.sp === 'twinprayer') { var ally3 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 3 && o.max - o.hp >= 2; }); fx.hl = fx.hlSelf + pip5 + (ally3 ? fx.hlAlly + (isB ? fx.b : 0) : 0); }
     if (fx.ar && fx.sp !== 'roar' && pip5) fx.ar += 1; if (fx.hl && fx.sp !== 'twinprayer' && pip5) fx.hl += 1;
