@@ -13,10 +13,10 @@ Object.keys(S.v5classDrops || {}).forEach(function (c) { add(S.v5classDrops[c], 
 Object.keys(A).forEach(function (id) { var a = A[id]; if (!src[id] && (a.tier === 3 || a.tier === 5) && !a.gone && !a.cap && a.type !== 'Cons' && !a.shop) add(id, 'General Store'); });
 // dice: pool RRRRR YYYYY BBBBB, d6 values
 function hand(r) { var h = []; for (var i = 0; i < 4; i++) h.push({ v: 1 + Math.floor(r() * 6), c: 'RYB'[Math.floor(r() * 3)] }); return h; }
-var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3, doubles2: 2, straight4: 4, diff5: 2, sum15: 3, set13: 3 };
+var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, evendoubles: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3, doubles2: 2, straight4: 4, diff5: 2, sum15: 3, set13: 3 };
 function single(k, v) { if (k === 'any') return true; if (k === 'even') return v % 2 === 0; if (k === 'odd') return v % 2 === 1; if (k[0] === 'eq') return v === k[1]; if (k[0] === 'lte') return v <= k[1]; if (k[0] === 'gte') return v >= k[1]; return false; }
 function combo(k, d) { var v = d.map(function (x) { return x.v; }).sort(function (a, b) { return a - b; });
-  if (k === 'doubles') return v[0] === v[1]; if (k === 'pair7') return v[0] + v[1] === 7; if (k === 'evenpair') return v[0] % 2 === 0 && v[1] % 2 === 0; if (k === 'straight2') return v[1] - v[0] === 1; if (k === 'diff3') return v[1] - v[0] >= 3;
+  if (k === 'doubles') return v[0] === v[1]; if (k === 'pair7') return v[0] + v[1] === 7; if (k === 'evenpair') return v[0] % 2 === 0 && v[1] % 2 === 0; if (k === 'evendoubles') return v[0] === v[1] && v[0] % 2 === 0; if (k === 'straight2') return v[1] - v[0] === 1; if (k === 'diff3') return v[1] - v[0] >= 3;
   if (k === 'triples') return v[0] === v[2]; if (k === 'straight3') return v[1] === v[0] + 1 && v[2] === v[1] + 1; if (k === 'sum15') return v.reduce(function (t, x) { return t + x; }, 0) >= 15; if (k === 'set13') return v.reduce(function (t, x) { return t + x; }, 0) >= 13; return false; }
 function subsets(h, n) { var out = []; (function go(s, i) { if (s.length === n) { out.push(s.map(function (j) { return h[j]; })); return; } for (var j = i; j < h.length; j++) go(s.concat(j), j + 1); })([], 0); return out; }
 function outOf(a, d) {      // output of one use paid with dice d (heal + Armor), from the common fx fields

@@ -133,7 +133,7 @@ function costTxt(a) {
   if (!a.c) return 'passive';
   var c = a.c, s;
   if (c === 'any') s = '[Any]'; else if (c === 'even') s = '[Even]'; else if (c === 'odd') s = '[Odd]'; else if (c === 'doubles') s = '[Doubles]';
-  else if (COMBO_N[c]) s = { pair7: '[Pair 7]', evenpair: '[Even pair]', straight2: '[Straight 2]', straight3: '[Straight 3+]', diff3: '[Diff 3+]', triples: '[Triples]', doubles2: '[Doubles 2-]', straight4: '[Straight 4]', diff5: '[Diff 5]', sum15: '[Sum 15+]', set13: '[Set 13]' }[c];
+  else if (COMBO_N[c]) s = { pair7: '[Pair 7]', evenpair: '[Even pair]', evendoubles: '[Even doubles]', straight2: '[Straight 2]', straight3: '[Straight 3+]', diff3: '[Diff 3+]', triples: '[Triples]', doubles2: '[Doubles 2-]', straight4: '[Straight 4]', diff5: '[Diff 5]', sum15: '[Sum 15+]', set13: '[Set 13]' }[c];
   else if (c[0] === 'eq') s = '[' + c[1] + ']'; else if (c[0] === 'lte') s = '[' + c[1] + '-]'; else if (c[0] === 'gte') s = '[' + c[1] + '+]'; else s = '[' + c[1] + '!]';
   return s;
 }
@@ -148,7 +148,7 @@ function rangeTxt(a) {
 }
 function isCd(a) { return a.c && a.c[0] === 'cd'; }
 /* combo costs (v5, Rulebook 3.3): how many dice each takes (straight3: 3 or more) */
-var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3, doubles2: 2, straight4: 4, diff5: 2, sum15: 3, set13: 3 };
+var COMBO_N = { doubles: 2, pair7: 2, evenpair: 2, evendoubles: 2, straight2: 2, diff3: 2, triples: 3, straight3: 3, doubles2: 2, straight4: 4, diff5: 2, sum15: 3, set13: 3 };
 function comboOk(k, dice) {
   var v = dice.map(function (d) { return d.v; }).sort(function (x, y) { return x - y; });
   if (k === 'doubles') return v.length === 2 && v[0] === v[1];
@@ -160,6 +160,7 @@ function comboOk(k, dice) {
   if (k === 'triples') return v.length === 3 && v[0] === v[2];
   if (k === 'pair7') return v.length === 2 && v[0] + v[1] === 7;
   if (k === 'evenpair') return v.length === 2 && v[0] % 2 === 0 && v[1] % 2 === 0;
+  if (k === 'evendoubles') return v.length === 2 && v[0] === v[1] && v[0] % 2 === 0;      // matching evens: 2-2, 4-4, 6-6 (2026-12-16)
   if (k === 'straight2') return v.length === 2 && v[1] - v[0] === 1;
   if (k === 'diff3') return v.length === 2 && v[1] - v[0] >= 3;
   if (k === 'straight3') { if (v.length < 3) return false; for (var i = 1; i < v.length; i++) if (v[i] !== v[i - 1] + 1) return false; return true; }
@@ -402,8 +403,8 @@ function reveal() {
     c.lingers.forEach(function (l) {
       var a = A[l.aid];
       if (F.phase === 'won') return;
-      if (a.rg && !inRange(c, a.rg)) log('', c.name + "'s lingering " + a.n + ' is out of Range: no effect.');
-      else { log('', c.name + "'s " + a.n + ' lingers and resolves again (' + l.c + l.v + ').'); LINGER = l; try { runFx(ci, l.aid, l.v, l.c, null); } finally { LINGER = null; } }
+      if (a.rg && !inRange(c, a.rg)) log('', c.name + "'s echoing " + a.n + ' is out of Range: no effect.');
+      else { log('', c.name + "'s " + a.n + ' echoes: it resolves again (' + l.c + l.v + ').'); LINGER = l; try { runFx(ci, l.aid, l.v, l.c, null); } finally { LINGER = null; } }
       c.discard.push(l.c0 || l.c);
     });
     c.lingers = [];
@@ -1741,13 +1742,13 @@ function buildPlan(card, ti, extra) {
     if (who != null) { steps.push({ k: 'note', text: F.chars[who].name + ' blocks a crystal beam (' + bdef.beams.dmg + ' past Armor).' }); hit(who, bdef.beams.dmg, 1, 'beam'); steps[steps.length - 1].pa = true; }
     else if (!stop) steps.push({ k: 'empower', amt: bdef.beams.heal, text: 'A crystal beam reaches ' + bdef.n + ': he heals ' + bdef.beams.heal + ' and his hits deal +' + bdef.empower + ' more for the rest of the phase.' });
   });
-  if (bdef.twins && tp2 && card.twin && card.twin !== 'both') {      // Echo: the twin the card doesn't name steps 1 toward its twin and hits everyone next to it
-    var eg = bp, egN = bdef.n;      // Echo: toward its twin, or (echoTo 'char') toward the closest character
+  if (bdef.twins && tp2 && card.twin && card.twin !== 'both') {      // Orbit: the twin the card doesn't name steps 1 toward its twin and hits everyone next to it
+    var eg = bp, egN = bdef.n;      // Orbit: toward its twin, or (echoTo 'char') toward the closest character
     if (bdef.twins.echoTo === 'char') { var ec = al.filter(function (x) { return !fallen[x]; }).sort(function (x, y) { return dist(pos[x], tp2) - dist(pos[y], tp2); })[0]; if (ec != null) { eg = pos[ec]; egN = F.chars[ec].name; } }
     var moved2 = false;
     if (dist(tp2, eg) > 1) { var eb = nbs(tp2).filter(function (h) { return !occ(h) && !same(h, bp) && dist(h, eg) < dist(tp2, eg); }).sort(function (x, y) { return dist(x, eg) - dist(y, eg); })[0]; if (eb) { tp2 = eb; moved2 = true; } }
-    var ef = same(eg, tp2) ? null : faceOpts(tp2, eg)[0];      // the Echo twin turns to face its target
-    steps.push({ k: 'twmove', to: tp2.slice(), face: ef, text: F.twin.def.n + ' (Echo) ' + (moved2 ? 'steps 1 toward ' : 'turns to face ') + egN + (moved2 ? ' and turns to face them.' : '.') });
+    var ef = same(eg, tp2) ? null : faceOpts(tp2, eg)[0];      // the Orbit twin turns to face its target
+    steps.push({ k: 'twmove', to: tp2.slice(), face: ef, text: F.twin.def.n + ' (Orbit) ' + (moved2 ? 'steps 1 toward ' : 'turns to face ') + egN + (moved2 ? ' and turns to face them.' : '.') });
     al.forEach(function (x) { if (!fallen[x] && dist(pos[x], tp2) === 1) hit(x, bdef.twins.echo, 1, 'echo'); });
   }
   return { steps: steps };
@@ -2482,7 +2483,7 @@ function fightHtml() {
        '<div class="hpbar"><i style="width:' + Math.max(0, 100 * b.hp / b.max) + '%"></i></div>' + (sts ? '<div class="row">' + sts + '</div>' : '') +
        (F.twin && F.twin.hp > 0 ? '<div class="row spread"><span class="stats">' + esc(F.twin.def.n) + ' ' + Math.max(0, F.twin.hp) + ' / ' + F.twin.max + '</span><button class="mini" data-do="seltwin">Aim at ' + esc(F.twin.def.n) + '</button></div><div class="hpbar"><i style="width:' + Math.max(0, 100 * F.twin.hp / F.twin.max) + '%;background:' + F.twin.def.color + '"></i></div>' : '');
   if (!bd.herd && hardened()) s += '<div class="row"><span class="pill warn">Hardened: half damage from attacks' + (bd.shatter ? ' while a pillar stands' : '') + '</span></div>';
-  if (F.twin && F.twin.hp > 0) s += '<div class="row"><span class="pill warn">Aiming at ' + esc(bd.n) + '</span>' + (bondOn() ? '<span class="pill bad">Bond: ' + (bd.twins.bond === 1 ? 'next to each other' : 'within ' + bd.twins.bond) + ', every hit on a twin is halved</span>' : '<span class="pill good">Bond broken: full damage</span>') + (hardened() ? '<span class="pill warn">Hardened this round</span>' : '') + '<span class="small muted">The big token is the twin you aim at and whose front and rear are tinted; tap the other twin (or the button) to switch. The twin a card doesn\'t name Echoes: it steps 1 toward ' + (bd.twins.echoTo === 'char' ? 'the closest character' : 'its twin') + ' and hits everyone next to it for ' + bd.twins.echo + '.</span></div>';
+  if (F.twin && F.twin.hp > 0) s += '<div class="row"><span class="pill warn">Aiming at ' + esc(bd.n) + '</span>' + (bondOn() ? '<span class="pill bad">Bond: ' + (bd.twins.bond === 1 ? 'next to each other' : 'within ' + bd.twins.bond) + ', every hit on a twin is halved</span>' : '<span class="pill good">Bond broken: full damage</span>') + (hardened() ? '<span class="pill warn">Hardened this round</span>' : '') + '<span class="small muted">The big token is the twin you aim at and whose front and rear are tinted; tap the other twin (or the button) to switch. The twin a card doesn\'t name Orbits: it steps 1 toward ' + (bd.twins.echoTo === 'char' ? 'the closest character' : 'its twin') + ' and hits everyone next to it for ' + bd.twins.echo + '.</span></div>';
   else if (F.p2) s += '<div class="row"><span class="pill warn">Phase 2: ' + esc(bd.twins[F.p2].griefN) + '</span></div>';
   if (bd.plating) s += '<div class="row"><span class="pill warn">Plating ' + F.plates + ' / ' + bd.plating.max + '</span><span class="pill">Stage ' + F.stage + ' of ' + (bd.stages.length + 1) + '</span><span class="small muted">Each plate takes 1 off every hit on him. A single hit of ' + bd.plating.crack + ' or more (before Plating) cracks a plate. New stages at ' + bd.stages.map(function (g) { return Math.round(g.at * b.max); }).join(' and ') + ' Health: every plate grows back and Attrition rises.</span></div>';
   if (bd.facing) s += '<div class="row"><span class="pill warn">Facing</span><span class="small muted">Red-tinted hexes are its front, green-tinted its rear; the arrow shows where it faces.</span></div>';
@@ -2521,7 +2522,7 @@ function fightHtml() {
        '<span class="stats">pool ' + c.pool.length + ' · discard ' + c.discard.length + '</span></div>';
   var flags = [];
   if (c.next) flags.push('next attack +' + c.next); if (c.mult > 1) flags.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) flags.push('Taunt'); if (c.moved) flags.push('moved'); if (c.still) flags.push(!c.moved && !(c.stillNoHit && c.hitThis) ? 'Bedrock: +' + c.still + ' Armor (still)' : 'Bedrock Armor lost this round');
-  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push("can't be pushed"); if (c.fireproof) flags.push('fireproof'); if (c.scorch) flags.push('Scorched next round'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('lingering: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
+  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push("can't be pushed"); if (c.fireproof) flags.push('fireproof'); if (c.scorch) flags.push('Scorched next round'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
   if (flags.length) s += '<div class="row">' + flags.map(function (f) { return '<span class="pill">' + esc(f) + '</span>'; }).join('') + '</div>';
   s += '<div class="dice">';
   if (!c.hand.length) s += '<span class="small muted">' + (F.phase === 'reveal' ? 'Dice are rolled when the boss card is revealed.' : 'No dice in hand.') + '</span>';

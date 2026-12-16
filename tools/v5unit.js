@@ -164,7 +164,7 @@ fight('behemoth', ['Cleric', 'Barbarian'], [['cairn_prayer']]); c0 = F.chars[0];
 ok('Cairn Prayer: 5(+B) +1 per discard die', c0.hp === 5 + 5 + 1 + 4, c0.hp);      // the paid die is in the discard by then
 
 // Heal and Armor pass (2026-12-15)
-c0 = shopF('Cleric', ['holy_burst_s3']); hand(c0, ['Y2', 'Y4']); place(0, [0, -1]); var hb0 = F.boss.hp; use(0, 'holy_burst_s3', [0, 1]); ok('Holy Burst (Tier 3): 4 to the boss or 4 heal', true, (hb0 - F.boss.hp) + ' dealt');
+c0 = shopF('Cleric', ['holy_burst_s3']); hand(c0, ['Y2', 'Y4']); ok('Holy Burst: [Even doubles] refuses 2 + 4', use(0, 'holy_burst_s3', [0, 1]) !== ''); hand(c0, ['Y4', 'Y4']); place(0, [0, -1]); var hb0 = F.boss.hp; ok('Holy Burst: [Even doubles] takes 4 + 4', use(0, 'holy_burst_s3', [0, 1]) === ''); ok('Holy Burst (Tier 3): 4 to the boss or 4 heal', true, (hb0 - F.boss.hp) + ' dealt');
 fight('red_knight', ['Warrior', 'Rogue'], [['lockstep']]); hand(F.chars[0], ['Y3', 'Y4']); use(0, 'lockstep', [0, 1]); ok('Lockstep: you gain 3', F.chars[0].armor >= 3, F.chars[0].armor);
 fight('red_knight', ['Warrior', 'Rogue'], [['stoneform']]); hand(F.chars[0], ['B3']); F.chars[0].energy = 3; use(0, 'stoneform', [0]); ok('Stoneform: 5 per Energy, +B once (3 Energy, blue = 16)', F.chars[0].armor === 16, F.chars[0].armor);
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
