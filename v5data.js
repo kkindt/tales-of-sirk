@@ -785,6 +785,11 @@
     // Bracing Roar: with only you and the boss, just behind the Shield; allies make it better
     [['bracing_roar', 1, 1], ['bracing_roar_s3', 2, 1], ['bracing_roar_s5', 2, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.fx.arPer = r[1]; a.fx.b = r[2];
       a.t = 'Gain ' + r[1] + ' Armor this round for each character within 2, you and the boss included (up to 4 characters), +' + (r[2] > 1 ? r[2] + 'B' : 'B') + '.'; });
+    // Tier 1 Roar (2026-12-16): 1(+B) per character, so the blue bonus counts for each character (3.2 with you and the boss)
+    A.bracing_roar.fx.bPer = true; A.bracing_roar.t = 'Gain 1(+B) Armor this round for each character within 2, you and the boss included (up to 4 characters).';
+    // Second Wind (2026-12-16): no colour bonus; Ash Shield Tier 5: up to 8
+    if (A.second_wind) { A.second_wind.fx.b = 0; A.second_wind.t = 'Heal yourself for half the difference between the two dice, rounded down. Linger.'; }
+    if (A.ash_shield_s5) { A.ash_shield_s5.fx.arPerDiscard = [1, 8]; A.ash_shield_s5.t = 'Gain 1 Armor this round for each die in your discard (up to 8).'; }
     // Holy Burst replaces Twin Prayer as the Cleric combo piece: N = 1 / 2 / 3, blue only on the first part
     [['holy_burst', 1, 1, 1], ['holy_burst_s3', 3, 2, 1], ['holy_burst_s5', 5, 3, 2]].forEach(function (r) { var N = r[2], bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)';
       A[r[0]] = { n: 'Holy Burst', type: 'Skill', cls: 'Cleric', tier: r[1], c: 'evenpair', fx: { sp: 'holyburst', hbN: N, b: r[3] },

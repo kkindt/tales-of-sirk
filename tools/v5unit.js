@@ -36,10 +36,10 @@ ok('Counterweight once per round', use(0, 'counterweight', [1]) !== '');
 // Prism Cascade: 2(+R) per die
 fight('purple_mage', ['Mage', 'Rogue'], [['prism_cascade']]); place(0, [0, -2]); hand(F.chars[0], ['Y2', 'Y3', 'Y4', 'B1']); h0 = bossHpNow();
 ok('Prism Cascade straight of 3', use(0, 'prism_cascade', [0, 1, 2]) === ''); ok('Prism Cascade deals 6', h0 - bossHpNow() === 6, h0 - bossHpNow());
-// Second Wind: half the difference rounded down (+B), Linger
+// Second Wind: half the difference rounded down (no colour bonus since 2026-12-16), Linger
 fight('green_troll', ['Barbarian', 'Cleric'], [['second_wind']]); var bb = F.chars[0]; bb.hp = 10; hand(bb, ['B1', 'Y6']);
-ok('Second Wind Diff 5', use(0, 'second_wind', [0, 1]) === ''); ok('Second Wind heals 2+1B', bb.hp === 13, bb.hp); ok('both dice left the hand', bb.hand.length === 0 && bb.lingers.length === 1);
-endRound(); F.deck = [{ n: 'x', e: 3, ops: [] }]; reveal(); ok('Second Wind Lingers: heals again', bb.hp === 16, bb.hp);
+ok('Second Wind Diff 5', use(0, 'second_wind', [0, 1]) === ''); ok('Second Wind heals 2 (no +B)', bb.hp === 12, bb.hp); ok('both dice left the hand', bb.hand.length === 0 && bb.lingers.length === 1);
+endRound(); F.deck = [{ n: 'x', e: 3, ops: [] }]; reveal(); ok('Second Wind Lingers: heals again', bb.hp === 14, bb.hp);
 // Pinning Shot: Slow
 fight('green_troll', ['Archer', 'Warrior'], [['pinning_shot']]); place(0, [0, -3]); hand(F.chars[0], ['R5']); use(0, 'pinning_shot', [0]); ok('Pinning Shot sets Slow', F.slow === 2); endRound(); ok('Slow ends with the round', F.slow === 0);
 // Rhythm Band: Chain repeat one off
@@ -156,6 +156,7 @@ c0 = shopF('Mage', ['triple_threat_s3']); hand(c0, ['Y2', 'Y2', 'Y2']); var tb =
 c0 = shopF('Rogue', ['flicker_knife_s3']); hand(c0, ['Y1']); en0 = c0.energy; tb = F.boss.hp; use(0, 'flicker_knife_s3', [0]); ok('Flicker Knife: 5, no Energy', c0.energy === en0 && tb - F.boss.hp >= 5, (tb - F.boss.hp) + ' dealt');
 c0 = shopF('Mage', ['capacitor_s3']); ok('Capacitor: one more Store a round', c0.t6.storeN === 1);
 c0 = shopF('Warrior', ['bracing_roar_s3']); hand(c0, ['Y3', 'Y4']); use(0, 'bracing_roar_s3', [0, 1]); ok('Bracing Roar (Tier 3): 2 per character', c0.armor >= 4, c0.armor);
+c0 = shopF('Warrior', ['bracing_roar']); hand(c0, ['B3', 'B4']); use(0, 'bracing_roar', [0, 1]); ok('Bracing Roar (Tier 1): 1(+B) per character, blue', c0.armor >= 4 && c0.armor % 2 === 0, c0.armor);
 c0 = shopF('Rogue', ['whetstone_s3']); hand(c0, ['R3', 'Y5', 'B4']); en0 = c0.energy; use(0, 'whetstone_s3', [0]); ok('Whetstone costs 0 Energy, once a round', c0.energy === en0 && use(0, 'whetstone_s3', [0]) !== '');
 fight('behemoth', ['Barbarian', 'Cleric'], [[]]); F.card = F.boss.def.cards.filter(function (c) { return c.n === 'Reinforce'; })[0]; c0 = F.chars[0]; c0.pos = [F.boss.pos[0] + 1, F.boss.pos[1]];
 hand(c0, ['R5']); c0.energy = 5; c0.next = 8; use(0, 'iron_maul', [0]); ok('Behemoth: a 10+ hit from next to him breaks Reinforce', F.reinfBroken === F.round);

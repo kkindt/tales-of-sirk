@@ -23,8 +23,9 @@ function outOf(a, d) {      // output of one use paid with dice d (heal + Armor)
   var fx = a.fx || {}, blue = d.some(function (x) { return x.c === 'B'; }), v = d[0].v, o = 0;
   if (fx.ar) o += fx.ar; if (fx.hl) o += fx.hl; if (fx.hlv) o += v; if (fx.hlSelf) o += fx.hlSelf; if (fx.hlAlly) o += fx.hlAlly; if (fx.arDv) o += fx.arDv * v;
   if (fx.arPer) o += fx.arPer * 2; if (fx.ars) o += fx.ars * d.length; if (fx.hlDisc) o += fx.hlDisc * Math.min(fx.hlDiscN || 99, 3);
-  if (fx.hbN) o += 2 * fx.hbN + fx.hbN;
-  if (fx.arHalfV) o += Math.ceil(v / 2) - (fx.ar || 0);      // Bulwark Stance: half [?] instead of the base
+  if (fx.hbN) o += 2 * fx.hbN;      // Holy Burst: the heal on one hero (blue below); its damage pulse is in the note
+  if (fx.arHalfV) o += Math.ceil(v / 2) - (fx.ar || 0);
+  if (fx.arV) o += v - (fx.ar || 0);      // Bulwark Stance: half [?] instead of the base
   if (fx.ifv && v === fx.ifv.v && fx.ifv.ar) o += fx.ifv.ar - (fx.ar || 0);
   if (fx.arDiscard) o += fx.arDiscard[1] * 0.5;      // about half the rounds with 4+ dice in the discard
   if (fx.arPerDiscard) o += Math.min(fx.arPerDiscard[1], fx.arPerDiscard[0] * 3);      // assume 3 dice in the discard
@@ -32,8 +33,9 @@ function outOf(a, d) {      // output of one use paid with dice d (heal + Armor)
   if (fx.sp === 'sanctuary') o += fx.hlA;      // one ally next to you
   if (fx.aar) o += fx.aar; if (fx.allyArSame) o += (fx.ar || 0) + (blue && fx.b ? fx.b : 0); if (fx.allyAr) o += fx.allyAr;      // one ally next to you
   if (fx.self && fx.selfFirst) o -= fx.self; if (fx.omniB && blue) o += fx.omniB;
-  if (fx.sp === 'stoneform') o += fx.ars * 2 + (blue && fx.b ? fx.b * 2 : 0);      // Stoneform: about 3 Energy (Armor per Energy; the bonus is per Energy too)
-  if (blue && fx.b) o += fx.b * ((fx.hlSelf && fx.hlAlly) ? 2 : 1); if (blue && fx.arB) o += fx.arB;
+  if (fx.sp === 'stoneform') o += fx.ars * 2 + (blue && fx.b ? (fx.bOnce ? fx.b : fx.b * 3) : 0);      // Stoneform: about 3 Energy (Armor per Energy; +B once)
+  if (blue && fx.b && fx.sp !== 'stoneform') o += fx.b * ((fx.hlSelf && fx.hlAlly) || fx.bPer ? 2 : 1); if (blue && fx.arB) o += fx.arB;
+  if (fx.linger) o *= 2;      // Linger: resolves again next round
   return o;
 }
 var rng = (function (s) { return function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })(7);
