@@ -816,6 +816,11 @@
         t: 'Deal ' + r[1] + ' damage. Every attack on the target this round heals its attacker ' + r[1] + bb + '.' }; });
     if (S.v5shop && S.v5shop.ideas.indexOf('shimmer') < 0) S.v5shop.ideas.push('shimmer');
   })();
+  // Health retune (2026-12-16): the heal / Armor pass and Holy Burst lifted Tiers 3-5; Health brings each back to its Tier's careful target (Tier 3 about 75%, Tier 4 about 70%, Tier 5 about 65%)
+  (function () { var hp = { rune_warden: 91, magma_colossus: 95, comet_caller: 71, earth_juggernaut: 78, powder_baron: 148, eclipse_oracle: 106, iron_warlord: 81, tide_leviathan: 67, behemoth: 86 };
+    S.bosses.forEach(function (b) { if (hp[b.id]) b.hp = hp[b.id];
+      if (b.id === 'tide_leviathan' && b.back) b.back.hp = 106;
+      if (b.id === 'twins' && b.twins) { b.twins.sol.hp = 39; b.twins.luna.hp = 33; b.twins.bonus = 20; b.hp = 39; } }); })();
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };
