@@ -2750,12 +2750,13 @@ function shopSvcs() {
   out.push({ id: 'shop_refresh', n: 'Specialty Shop: Refresh the shop (3 new cards in every open row)', cost: S.v5shop.refresh, shopRefresh: true });
   return out;
 }
+function foundRemedies() { var all = window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'test'; return Object.keys(all ? A : C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy' && !A[id].v4only; }); }      // Testing: every Remedy
 function svcCost(pc, sv) { return sv.costs ? sv.costs[pc.bought[sv.id] || 0] : sv.cost; }
 function svcNote(pc, x) {      // a second line on a place's service button: how much is bought, what a potion heals
   if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc(rowName(x.shopRow)) + ' · ' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
   if (x.costs) { var nb = pc.bought[x.id] || 0; return '<small class="svcn">' + esc(pc.name) + ' has bought ' + nb + ' of ' + x.costs.length + (x.stat === 'hp' ? ' (+' + nb * x.amt + ' Health)' : '') + '</small>'; }
   if (x.cons && A[x.cons] && A[x.cons].fx.hl) return '<small class="svcn">Each heals ' + A[x.cons].fx.hl + ' (yourself) · for Tier ' + A[x.cons].tier + ' fights</small>';
-  if (x.remedy) { var fr = Object.keys(C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy'; }); return '<small class="svcn">' + (fr.length ? 'Found: ' + fr.map(function (id) { return esc(A[id].n); }).join(', ') : 'None found yet') + '</small>'; }
+  if (x.remedy) { var fr = foundRemedies(); return '<small class="svcn">' + (fr.length ? 'Found: ' + fr.map(function (id) { return esc(A[id].n); }).join(', ') : 'None found yet') + '</small>'; }
   return '';
 }
 function poolHtml(pc) {      // the buyer's dice, as colored chips (Gambler's Den)
@@ -2921,7 +2922,7 @@ var H = {
       var got = pool[rnd(pool.length)]; pay(); stash().push(got); save();
       ASK = { title: pc.name + ' receives ' + A[got].n + ': ' + A[got].t, opts: [{ label: 'OK', val: 1 }], cb: function () {} };
     } else if (sv.remedy) {
-      var fr = Object.keys(C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy'; });
+      var fr = foundRemedies();
       if (!fr.length) { toast('No Remedy has been found yet: the Apothecary sells one once a character draws it after a fight.'); return; }
       ask('Which Remedy (2 copies)?', fr.map(function (id) { return { label: A[id].n, val: id }; }), function (id) { pay(); stash().push(id, id); save(); toast(pc.name + ' buys 2 ' + A[id].n + 's.'); });
     } else if (sv.cons) {

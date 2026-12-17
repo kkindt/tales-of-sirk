@@ -143,7 +143,7 @@ var POTION = { 1: 'lesser_healing_potion', 2: 'healing_potion', 3: 'greater_heal
 function initials(n) { var w = n.replace(/^The /, '').split(' '); return w.indexOf('and') > 0 ? w[0][0] + '&' + w[2][0] : w.map(function (x) { return x[0]; }).join('').slice(0, 2); }
 function beaten() { var w = C().wins || {}; return Object.keys(w).filter(function (k) { return w[k] > 0; }).length; }
 function campOpen() { return U.mode !== 'camp' || !!(C().wins || {}).slime; }
-function townOpen() { return U.mode === 'camp' && beaten() >= 2; }
+function townOpen() { return U.mode === 'test' || U.mode === 'camp' && beaten() >= 2; }      // Testing: always open, every place and Tier (user 2026-12-17)
 function cdHero(F) { var c = F.chars[F.sel.ci]; return c && c.hp > 0 && c.acts.some(function (id) { return X.isCd(A[id]); }); }
 function firstFight() { return U.mode === 'camp' && !C().fights; }
 function kitTier(t) { return Math.max(1, Math.min(5, t)); }
@@ -550,6 +550,7 @@ var ICON = {
   world: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7 L11 4 L21 8 L29 5 L29 25 L21 28 L11 24 L3 27 Z" fill="#e8d7a8" stroke="#2a1608" stroke-width="2"/><path d="M11 4 L11 24 M21 8 L21 28" stroke="#2a1608" stroke-width="1.5"/><circle cx="16" cy="15" r="2.5" fill="#c8372d"/></svg>',
   town: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14 L12 7 L20 14 Z" fill="#a2482a" stroke="#2a1608" stroke-width="2"/><rect x="6" y="14" width="12" height="13" fill="#e8d7a8" stroke="#2a1608" stroke-width="2"/><path d="M17 12 L23 6 L29 12 Z" fill="#3949ab" stroke="#2a1608" stroke-width="2"/><rect x="19" y="12" width="8" height="15" fill="#d9c79a" stroke="#2a1608" stroke-width="2"/><rect x="10" y="20" width="4" height="7" fill="#2a1608"/></svg>'
 };
+H.uigold = function (v) { if (U.mode !== 'test' || !A['gold_' + v]) return; X.stash().push('gold_' + v); X.save(); };      // Testing: a free Gold card
 H.uinav = function (k) {
   if (k === 'party' && !campOpen()) { U.screen = 'world'; U.sheet = 'campl'; return; }
   if (k === 'town' && !townOpen()) { U.screen = 'world'; U.sheet = U.mode === 'camp' ? 'townl' : 'townt'; return; }
@@ -557,7 +558,7 @@ H.uinav = function (k) {
 };
 function navHtml() {
   var cur = U.screen === 'party' ? 'party' : U.screen === 'town' ? 'town' : 'world', camp = U.mode === 'camp';
-  var tabs = [['party', camp ? 'Camp' : 'Party & kits', campOpen()], ['world', 'Map', true]].concat(camp ? [['town', 'Town Hub', townOpen()]] : []);
+  var tabs = [['party', camp ? 'Camp' : 'Party & kits', campOpen()], ['world', 'Map', true]].concat([['town', 'Town Hub', townOpen()]]);
   return '<nav class="nav">' + tabs.map(function (t) { return '<button class="navb' + (t[0] === cur ? ' on' : '') + (t[2] ? '' : ' lockd') + '" data-do="uinav" data-a="' + t[0] + '">' + ICON[t[0]] + (t[2] ? '' : '<span class="navlock">🔒</span>') + '<span>' + t[1] + '</span></button>'; }).join('') + '</nav>';
 }
 /* ---------- the Town Hub: every place drawn as its building along a street (2026-11-29) ---------- */
@@ -599,6 +600,7 @@ function townMapHtml() {      // a winding street with the places along it, two 
 
 function townScreen() {
   var head = bar('Town Hub', U.townLoc ? esc(U.townLoc) : 'Pick a place to visit.', (U.townLoc ? '<button class="mini" data-do="uitown">Back to the town</button>' : ''));
+  if (U.mode === 'test' && S.v5goldCard) head += '<div class="panel" id="testgold"><b>Test tools: add Gold cards</b><p class="small muted">Free, so you can try any purchase. Every place is open here. The party holds ' + X.stash().reduce(function (t, id) { return t + (A[id] && A[id].type === 'Gold' ? A[id].gv : 0); }, 0) + ' Gold in cards.</p><div class="row">' + Object.keys(S.v5goldCard).map(function (t) { var v = S.v5goldCard[t]; return '<button class="mini" data-do="uigold" data-a="' + v + '">+' + v + '</button>'; }).join('') + '</div></div>';
   if (U.townLoc) {
     var pl = PLACES.filter(function (p) { return p[0] === U.townLoc; })[0];
     return head + '<div class="panel"><div class="row" style="flex-wrap:nowrap"><span style="width:76px;flex:none">' + bldSvg(U.townLoc) + '</span><p class="small">' + esc(pl ? pl[3] : '') + '</p></div>' + X.townHtml(U.townLoc).replace('<div class="panel">', '<div>').replace('<h2>Town Hub</h2>', '').replace(/ The Gambler's Den opens once you beat a Tier \d+ boss\./, '') + '</div>';
