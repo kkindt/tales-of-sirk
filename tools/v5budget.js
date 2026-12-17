@@ -1,5 +1,5 @@
 // v5budget.js: what a party has earned by each point of the campaign, and what the 9.1 gear assumption costs.
-// Usage: V5=1 node v5budget.js [--k 2] [--pick] [--json]
+// Usage: V5=1 node v5budget.js [--k 2] [--pick] [--boss2] [--cards2] [--json]
 //   --k N   bosses beaten at each Tier before moving on (default 2; the Giant Slime once)
 // Per character, averaged over the six classes and over the bosses of each Tier. Gold follows the app:
 // every win gives each character one drop rolled from lootPool (Boss Tier drops weighted 2x, 3x at Tier 5,
@@ -11,6 +11,8 @@ global.localStorage = { getItem: function () { return null; }, setItem: function
 ['data.js', 'v5data.js'].forEach(function (f) { require(require('path').join(__dirname, '..', f)); });
 var S = SIRK, A = S.actions, args = process.argv.slice(2);
 function arg(k, d) { var i = args.indexOf('--' + k); return i >= 0 ? +args[i + 1] : d; }
+var BOSS2 = args.indexOf('--boss2') >= 0, CARDS2 = args.indexOf('--cards2') >= 0;
+if (BOSS2) [[1.5, 3], [2.5, 5], [3.5, 8], [4.5, 13], [5.5, 21], [6.5, 34]].forEach(function (r) { S.gold[r[0]] = r[1]; });      // --boss2: Boss Tier drops 3 / 5 / 8 / 13 / 21 / 34 (user idea 12-16)
 var K = arg('k', 2), PICK = args.indexOf('--pick') >= 0, JSON_OUT = args.indexOf('--json') >= 0;
 var CLS = Object.keys(S.classes);
 function goldOf(id) { var a = A[id]; return a.type === 'Cons' ? 0 : (S.gold[a.tier] || 0); }
@@ -20,7 +22,7 @@ function lootPool(cls, b) {      // mirrors app.js lootPool (v5)
   var pool = [];
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push({ id: id, boss: true }); });
   if (b.tier >= 1) Object.keys(A).forEach(function (id) { var a = A[id];
-    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: goldOf(id) }); });
+    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: CARDS2 ? S.gold[Math.min(5, b.tier + 1)] : goldOf(id) }); });      // --cards2: every Gold card worth the Tier above the boss, capped at Tier 5
   if (b.tier >= 4 && S.v5classDrops && S.v5classDrops[cls]) pool.push({ id: S.v5classDrops[cls], boss: true });
   return pool;
 }
