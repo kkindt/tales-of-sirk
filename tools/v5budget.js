@@ -46,12 +46,15 @@ function storeCost(price, resale, want, poolN) {
   var draws = 0; for (var k = want; k >= 1; k--) draws += poolN / k;      // coupon collector for `want` specific cards
   return { draws: draws, net: draws * price - (draws - want) * resale };
 }
-/* General Store since 2026-12-17: 3 face-up gear cards, deck = one gear set per hero, refresh 2 Gold. Net Gold a hero pays to collect the wanted lines, by simulation
+/* General Store since 2026-12-17: 3 face-up gear cards, deck = one gear set per hero plus a spare per class, refresh 2 Gold. Net Gold a hero pays to collect the wanted lines, by simulation
    (a bought card is replaced; with no wanted card showing, the party pays a refresh). --heroes N (default 2); --blind: the old random roll. */
 function faceUp(t, want, price, heroes) {
   var N = 20000, refreshes = 0; function sh(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
-  for (var k = 0; k < N; k++) { var d = []; for (var h = 0; h < heroes; h++) for (var c = 0; c < 3; c++) d.push(c < want); sh(d); var row = d.splice(0, 3), left = want * heroes;
-    while (left > 0) { var j = row.indexOf(true); if (j >= 0) { row.splice(j, 1); left--; if (d.length) row.push(d.pop()); } else { refreshes++; d = sh(d.concat(row)); row = d.splice(0, 3); } } }
+  function draw(d, row) { while (row.length < 3 && d.length) { var j = d.findIndex(function (x) { return row.indexOf(x) < 0; }); row.push(d.splice(j < 0 ? 0 : j, 1)[0]); } }
+  // two sets per hero (a spare per class, each hero a different class); line 2 is Fleet Boots at Tier 3 (shared by every set) and the class drop at Tier 5 (not wanted)
+  for (var k = 0; k < N; k++) { var d = [], need = {}, left = want * heroes; for (var h = 0; h < heroes; h++) for (var c = 0; c < 3; c++) { var id = t === 3 && c === 2 ? 'boots' : h + ':' + c; d.push(id, id); if (c < want) need[id] = (need[id] || 0) + 1; }
+    sh(d); var row = []; draw(d, row);
+    while (left > 0) { var j = row.findIndex(function (x) { return need[x] > 0; }); if (j >= 0) { need[row[j]]--; row.splice(j, 1); left--; draw(d, row); } else { refreshes++; d = sh(d.concat(row)); row = []; draw(d, row); } } }
   var r = refreshes / N / heroes; return { draws: want + r, net: want * price + r * S.v5store.refresh };
 }
 var HEROES = arg('heroes', 2), BLIND = args.indexOf('--blind') >= 0;

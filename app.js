@@ -2687,7 +2687,7 @@ function spLeft(k) { var own = 0; C.party.forEach(function (p) { p.pool.forEach(
 function denLocked() { return !!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp') && !S.bosses.some(function (b) { return b.tier >= (S.denTier || 0) && b.tier < 6 && C.wins[b.id]; }); }
 function svcShown(x) { return !(x.id.indexOf('den_') === 0 && denLocked()) && !(x.shopRow && x.shopRow.slice(1) === '5' && !shopOpen(5)); }
 /* ---------- v5 Specialty Shop (user 2026-12-14): rows of 3 face-up cards, each from its own deck ---------- */
-var SHOP_ROWS = [['c3', 'Tier 3 class combo pieces'], ['i3', 'Tier 3 ideas'], ['c5', 'Tier 5 class combo pieces'], ['i5', 'Tier 5 ideas']];
+var SHOP_ROWS = [['c3', 'Tier 3 class combo pieces'], ['i3', 'Tier 3 any-class actions'], ['c5', 'Tier 5 class combo pieces'], ['i5', 'Tier 5 any-class actions']];
 function shopOpen(t) {      // Tier t is open once a Tier t-1 boss is beaten (the Playtest Table: always)
   if (!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp')) return true;
   return S.bosses.some(function (b) { return b.tier >= t - 1 && b.tier < 6 && C.wins[b.id]; });
@@ -2715,7 +2715,8 @@ function storeDeck(k) {      // every card the row's deck starts with, less the 
   var trink = k[0] === 't', t = +k[1], d = [], own = stash().slice(); C.party.forEach(function (p) { own = own.concat(p.inv); });
   var ids = Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === t && a.type !== 'Cons' && !a.v4only && !a.shop && (a.type === 'Trinket') === trink; });
   if (trink) ids.filter(function (id) { return A[id].cls === 'all'; }).forEach(function (id) { for (var n = 0; n < S.v5store.trinketCopies; n++) d.push(id); });
-  else C.party.forEach(function (p) { ids.forEach(function (id) { if (A[id].cls === p.cls || A[id].cls === 'all') d.push(id); }); });
+  else { var sets = C.party.map(function (p) { return p.cls; }); sets = sets.concat(sets.filter(function (c, i) { return sets.indexOf(c) === i; }));      // one set per hero plus a spare per class in play, so the row never runs dry (user 2026-12-17)
+    sets.forEach(function (c) { ids.forEach(function (id) { if (A[id].cls === c || A[id].cls === 'all') d.push(id); }); }); }
   own.forEach(function (id) { var j = d.indexOf(id); if (j >= 0) d.splice(j, 1); });
   return d;
 }
@@ -2724,7 +2725,7 @@ function storeState(fresh) {      // the face-up rows; fresh: shuffle the open r
   STORE_ROWS.forEach(function (r) {
     var k = r[0], d = storeDeck(k), row = [], size = k[0] === 't' ? S.v5store.trinkets : S.v5store.gear;
     if (!fresh || !shopOpen(+k[1])) (st.row[k] || []).forEach(function (id) { var j = d.indexOf(id); if (j >= 0) { d.splice(j, 1); row.push(id); } });
-    while (row.length < size && d.length) row.push(d.splice(rnd(d.length), 1)[0]);
+    while (row.length < size && d.length) { var nw = d.filter(function (id) { return row.indexOf(id) < 0; }), id = (nw.length ? nw : d)[rnd((nw.length || d.length))]; d.splice(d.indexOf(id), 1); row.push(id); }      // a card that is already showing is drawn again
     st.row[k] = row;
   });
   return st;
@@ -2778,15 +2779,17 @@ function townList() {      // the Town Hub's services; v5 adds one Smith service
 function isShop(loc) { return !!V5 && (loc === 'General Store' && !!S.v5store || loc === 'Specialty Shop' && !!S.v5shop); }
 function shopSections(loc, list, btn) {
   var gs = loc === 'General Store', rows = gs ? STORE_ROWS : SHOP_ROWS, sh = gs ? storeState() : shopState(), s = '', deal = [], total = 0;
-  var name = { g: ['gear card', 'gear cards'], t: ['Trinket', 'Trinkets'], c: ['class combo piece', 'class combo pieces'], i: ['idea', 'ideas'] };
+  var name = { g: ['Class Gear card', 'Class Gear cards'], t: ['Trinket', 'Trinkets'], c: ['Class Combo Piece', 'Class Combo Pieces'], i: ['Any-Class Action', 'Any-Class Actions'] }, head = { g: 'Class Gear', t: 'Trinkets', c: 'Class Combo Pieces', i: 'Any-Class Actions' }, tu = UI.town || (UI.town = { q: '', closed: {} });
+  function key(t) { return (gs ? 'store' : 'shop') + t; }
   function cnt(k, n) { return n + ' ' + name[k[0]][n === 1 ? 0 : 1]; }
   function left(k) { return gs ? storeDeck(k).length - sh.row[k].length : sh.deck[k].length; }
   [3, 5].forEach(function (t) {
     var open = shopOpen(t), mine = rows.filter(function (r) { return +r[0][1] === t; });
-    s += '<section class="shoptier t' + t + (open ? '' : ' shut') + '"><h3>Tier ' + t + '</h3>';
+    s += '<section class="shoptier t' + t + (open ? '' : ' shut') + '">' + (open ? '<button class="tierhd" data-do="towngrp" data-a="' + key(t) + '" aria-expanded="' + !tu.closed[key(t)] + '"><span>' + (tu.closed[key(t)] ? '▸' : '▾') + ' Tier ' + t + '</span><span>' + mine.reduce(function (n, r) { return n + sh.row[r[0]].length; }, 0) + ' cards</span></button>' : '<h3>Tier ' + t + '</h3>');
     if (!open) { s += '<p class="small">Opens once you beat any Tier ' + (t - 1) + ' boss. Adds ' + mine.map(function (r) { return cnt(r[0], gs && r[0][0] === 't' ? S.v5store.trinkets : gs ? S.v5store.gear : 3); }).join(' and ') + '.</p></section>'; return; }
-    mine.forEach(function (r) { var k = r[0], n = sh.row[k].length, nm = name[k[0]][1], lf = left(k);
-      s += '<div class="shopgrp"><b>' + nm.charAt(0).toUpperCase() + nm.slice(1) + '</b><span>' + (n ? n + ' shown · ' + lf + ' left in deck' : 'Sold out') + '</span></div>' + list.filter(function (x) { return x.shopRow === k; }).map(btn).join(''); });
+    mine.forEach(function (r) { var k = r[0], n = sh.row[k].length, lf = left(k);
+      if (tu.closed[key(t)]) return;
+      s += '<div class="shopgrp"><b>' + head[k[0]] + '</b><span>' + (n ? n + ' shown · ' + lf + ' left in deck' : 'Sold out') + '</span></div>' + list.filter(function (x) { return x.shopRow === k; }).map(btn).join(''); });
     deal.push('Tier ' + t + ': ' + mine.map(function (r) { total += sh.row[r[0]].length; return cnt(r[0], sh.row[r[0]].length); }).join(' and '));
     s += '</section>';
   });
@@ -2808,6 +2811,7 @@ function townHtml(loc) {      // loc: show only that place's services, as button
     '<select id="town-svc" data-town="svc" aria-label="What to buy">' + list.map(function (x) { var c = svcCost(pc, x); return '<option value="' + x.id + '"' + (x.id === TRADE.svc ? ' selected' : '') + '>' + esc(x.n) + (c == null ? ' (maxed)' : ' · ' + c + ' Gold') + '</option>'; }).join('') + '</select></div>');
   var tu = UI.town || (UI.town = { q: '', closed: {} }), tq = tu.q.toLowerCase(), byId = {}, order = [];
   stash().forEach(function (id, j) { if (!A[id] || isCons(id)) return; if (!byId[id]) { byId[id] = []; order.push(id); } byId[id].push(j); });      // Consumables can't be traded in
+  if (loc && sv) s += '<div class="buying"><span class="small">Trading for</span>' + '<div class="row spread"><b>' + esc(sv.shopId ? A[sv.shopId].n + ' · Tier ' + A[sv.shopId].tier : sv.deal || sv.storeRefresh || sv.shopRefresh ? 'Refresh' : sv.n.split(': ').slice(1).join(': ') || sv.n) + '</b><span class="stats">' + offered + ' of ' + (cost == null ? '–' : cost) + ' Gold</span></div>' + (sv.shopId ? '<span class="small">' + esc((A[sv.shopId].type === 'Trinket' ? '' : costTxt(A[sv.shopId]) + ' · ') + A[sv.shopId].t) + '</span>' : '') + '</div>';      // stays on screen while the stash scrolls (user 2026-12-17)
   s += '<h3>Trade in from the shared stash</h3><p class="small muted">Actions a hero brings stay with them: untick them in the Camp to trade them in.</p><div class="row small"><input type="text" id="town-q" data-town="q" value="' + esc(tu.q) + '" placeholder="Search" aria-label="Search what to trade in" style="width:150px">' +
        (TRADE.picks.length ? '<button class="mini ghost" data-do="tradeclear">Untick all (' + TRADE.picks.length + ')</button>' : '') + '<span class="muted">Consumables can\'t be traded in.</span></div>';
   GROUPS.forEach(function (gr) {

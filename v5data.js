@@ -142,7 +142,7 @@
   /* ---------- Town Hub: the Smith replaces the Fighter's Guild; the Training Gym is cut (decided 2026-12-03) ---------- */
   S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });      // Tiers 2 and 4 come from Smith upgrades (user, 2026-12-06)
   /* General Store (user 2026-12-17): same rule as the Specialty Shop. A face-up row of 3 gear cards and 1 Trinket for Tier 3, and the same for Tier 5 once it opens; bought cards are replaced, refresh for 2 Gold.
-     Gear deck: one set for each hero in play (that class's General Gear and class drop of the Tier; Fleet Boots at Tier 3). Trinket deck: 2 of each. A traded-in card goes back to its deck. */
+     Gear deck: one set for each hero in play plus a spare set per class (that class's General Gear and class drop of the Tier; Fleet Boots at Tier 3). Trinket deck: 2 of each. A traded-in card goes back to its deck. */
   S.town = S.town.filter(function (x) { return x.id !== 'store3' && x.id !== 'store5'; });
   S.v5store = { price: { 3: 6, 5: 24 }, refresh: 2, gear: 3, trinkets: 1, trinketCopies: 2 };
   /* the v4.7 Findable abilities were a parking place for unused ideas: out of the game (user, 2026-12-06) */

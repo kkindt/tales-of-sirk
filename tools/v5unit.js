@@ -179,9 +179,11 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
 (function () { var X = SIRKAPP, C = X.state().C, keep = C.party, st0 = C.stash, n = function (a, id) { return a.filter(function (x) { return x === id; }).length; };
   C.party = [{ name: 'a', cls: 'Rogue', inv: [], load: [] }, { name: 'b', cls: 'Mage', inv: [], load: [] }]; C.stash = []; C.store = null;
   var d = T.storeDeck('g3'), r = T.storeState().row;
-  ok('General Store: gear deck is one set per hero, classes in play only', d.length === 6 && n(d, 'fleet_boots') === 2 && d.every(function (id) { return ['Rogue', 'Mage', 'all'].indexOf(SIRK.actions[id].cls) >= 0; }), d.join(' '));
+  ok('General Store: gear deck is one set per hero plus a spare per class, classes in play only', d.length === 12 && n(d, 'fleet_boots') === 4 && d.every(function (id) { return ['Rogue', 'Mage', 'all'].indexOf(SIRK.actions[id].cls) >= 0; }), d.join(' '));
   ok('General Store: 3 gear + 1 Trinket face up per Tier', r.g3.length === 3 && r.t3.length === 1 && r.g5.length === 3 && r.t5.length === 1 && SIRK.actions[r.t3[0]].type === 'Trinket' && T.storeDeck('t5').length === 8, JSON.stringify(r));
-  var b = r.g3[0]; C.party[0].inv.push(b); r = T.storeState().row; ok('General Store: an owned card leaves the deck, and the row refills', r.g3.length === 3 && T.storeDeck('g3').length === 5, r.g3.join(' '));
-  C.party[0].inv = []; ok('General Store: a traded-in card is back in the deck', T.storeDeck('g3').length === 6, '');
+  var b = r.g3[0]; C.party[0].inv.push(b); r = T.storeState().row; ok('General Store: an owned card leaves the deck, and the row refills', r.g3.length === 3 && T.storeDeck('g3').length === 11, r.g3.join(' '));
+  C.party[0].inv = []; ok('General Store: a traded-in card is back in the deck', T.storeDeck('g3').length === 12, '');
+  C.party[0].inv = ['fleet_boots', 'mithril_dagger', 'mithril_shiv']; C.party[1].inv = ['fleet_boots', 'yew_staff', 'arcane_blast_2']; C.store = null; var bad = 0; for (var q = 0; q < 200; q++) { r = T.storeState(true).row; if (r.g3.length !== 3 || r.g3.some(function (x, i) { return r.g3.indexOf(x) !== i; })) bad++; }
+  ok('General Store: still 3 different Tier 3 cards when every hero owns the Tier 3 set', bad === 0, bad);
   C.party = keep; C.stash = st0; C.store = null; })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
