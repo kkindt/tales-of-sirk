@@ -140,7 +140,11 @@
   if (typeof process !== 'undefined' && process.env && process.env.KITUP) { var kit0 = S.v5kit, COMBO = ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'holy_burst', 'wild_swing']; S.v5kit = function (cls, tier) { var t = tier >= 5 ? 5 : tier >= 3 ? 3 : 1; return kit0(cls, tier).map(function (id) { return t > 1 && COMBO.indexOf(id) >= 0 ? id + '_s' + t : id; }); }; }      // test (2026-12-15): kits carry the Specialty Shop's Tier 3 / 5 combo piece
 
   /* ---------- Town Hub: the Smith replaces the Fighter's Guild; the Training Gym is cut (decided 2026-12-03) ---------- */
-  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });      // the General Store sells a random action of Tier 3 or 5 (General Gear, Trinkets); Tiers 2 and 4 come from Smith upgrades (user, 2026-12-06)
+  S.town = S.town.filter(function (x) { return x.id !== 'power' && x.id !== 'speed' && x.id !== 'store2' && x.id !== 'store4'; });      // Tiers 2 and 4 come from Smith upgrades (user, 2026-12-06)
+  /* General Store (user 2026-12-17): same rule as the Specialty Shop. A face-up row of 3 gear cards and 1 Trinket for Tier 3, and the same for Tier 5 once it opens; bought cards are replaced, refresh for 2 Gold.
+     Gear deck: one set for each hero in play (that class's General Gear and class drop of the Tier; Fleet Boots at Tier 3). Trinket deck: 2 of each. A traded-in card goes back to its deck. */
+  S.town = S.town.filter(function (x) { return x.id !== 'store3' && x.id !== 'store5'; });
+  S.v5store = { price: { 3: 6, 5: 24 }, refresh: 2, gear: 3, trinkets: 1, trinketCopies: 2 };
   /* the v4.7 Findable abilities were a parking place for unused ideas: out of the game (user, 2026-12-06) */
   ['shadowstep', 'quick_shoes', 'blue_shoes'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
   S.smith = { colors: ['R', 'Y', 'B'] };      /* one pip per action: +1 colour bonus of the player's choice; cost = the action's Gold value (proposed) */

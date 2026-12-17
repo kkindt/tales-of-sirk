@@ -46,11 +46,20 @@ function storeCost(price, resale, want, poolN) {
   var draws = 0; for (var k = want; k >= 1; k--) draws += poolN / k;      // coupon collector for `want` specific cards
   return { draws: draws, net: draws * price - (draws - want) * resale };
 }
+/* General Store since 2026-12-17: 3 face-up gear cards, deck = one gear set per hero, refresh 2 Gold. Net Gold a hero pays to collect the wanted lines, by simulation
+   (a bought card is replaced; with no wanted card showing, the party pays a refresh). --heroes N (default 2); --blind: the old random roll. */
+function faceUp(t, want, price, heroes) {
+  var N = 20000, refreshes = 0; function sh(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  for (var k = 0; k < N; k++) { var d = []; for (var h = 0; h < heroes; h++) for (var c = 0; c < 3; c++) d.push(c < want); sh(d); var row = d.splice(0, 3), left = want * heroes;
+    while (left > 0) { var j = row.indexOf(true); if (j >= 0) { row.splice(j, 1); left--; if (d.length) row.push(d.pop()); } else { refreshes++; d = sh(d.concat(row)); row = d.splice(0, 3); } } }
+  var r = refreshes / N / heroes; return { draws: want + r, net: want * price + r * S.v5store.refresh };
+}
+var HEROES = arg('heroes', 2), BLIND = args.indexOf('--blind') >= 0;
 function poolN(t) { return Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === t && a.type !== 'Cons' && !a.v4only && !a.shop && (a.cls === 'Rogue' || a.cls === 'all'); }).length; }      // the General Store's random pool for one class (app.js)
-var P3 = S.town.filter(function (x) { return x.id === 'store3'; })[0].cost, P5 = arg('store5', S.town.filter(function (x) { return x.id === 'store5'; })[0].cost);      // --store5 N: try another Tier 5 Store price
+var P3 = S.v5store.price[3], P5 = arg('store5', S.v5store.price[5]);      // --store5 N: try another Tier 5 Store price
 // --pick: what if the General Store sold the card you choose at its price (3 lines = 3 buys)
-var st3 = PICK ? { draws: 3, net: 3 * P3 } : storeCost(P3, S.gold[3], 3, poolN(3));
-var st5 = PICK ? { draws: 2, net: 2 * P5 } : storeCost(P5, S.gold[5], 2, poolN(5));      // the Tier 5 kit keeps Fleet Boots (Tier 3), so 2 Store lines
+var st3 = PICK ? { draws: 3, net: 3 * P3 } : !BLIND ? faceUp(3, 3, P3, HEROES) : storeCost(P3, S.gold[3], 3, poolN(3));
+var st5 = PICK ? { draws: 2, net: 2 * P5 } : !BLIND ? faceUp(5, 2, P5, HEROES) : storeCost(P5, S.gold[5], 2, poolN(5));      // the Tier 5 kit keeps Fleet Boots (Tier 3), so 2 Store lines
 var pip1 = 4 * S.gold[1], pip3 = 3 * S.gold[3] + S.gold[1], pip5 = 2 * S.gold[5] + S.gold[3] + S.gold[1];      // one pip on each kit action (the Tier 1 combo piece stays Tier 1)
 var GEAR = {
   1: { what: 'Starting kit', cost: 0 },
@@ -76,6 +85,6 @@ for (var T = 1; T <= 6; T++) {
 if (JSON_OUT) { console.log(JSON.stringify({ k: K, perWin: avg, store3: st3, store5: st5, rows: rows }, null, 1)); return; }
 console.log('Per character, ' + K + ' bosses beaten at each Tier (plus the Giant Slime). Gold values: Tier 1 = 1, 3 = 4, 5 = 16.');
 console.log('Per win (average over bosses and classes): ' + [1, 2, 3, 4, 5].map(function (t) { var a = avg[t]; return 'T' + t + ' ' + a.gold.toFixed(1) + 'g cards + ' + a.bossN.toFixed(2) + ' boss drops (' + a.bossG.toFixed(1) + 'g)'; }).join('; '));
-console.log('Store gear: Tier 3 lines ' + st3.draws.toFixed(1) + ' rolls, net ' + st3.net.toFixed(1) + 'g; Tier 5 lines ' + st5.draws.toFixed(1) + ' rolls, net ' + st5.net.toFixed(1) + 'g. Pips: ' + pip1 + ' / ' + pip3 + ' / ' + pip5 + 'g.');
+console.log('Store gear: Tier 3 lines ' + st3.draws.toFixed(1) + ' buys and refreshes, net ' + st3.net.toFixed(1) + 'g; Tier 5 lines ' + st5.draws.toFixed(1) + ' buys and refreshes, net ' + st5.net.toFixed(1) + 'g. Pips: ' + pip1 + ' / ' + pip3 + ' / ' + pip5 + 'g.');
 console.log('Start of | fights | Gold cards | boss drops (Gold) | 9.1 gear | spent on it so far | left: cards only | left: selling boss drops');
 rows.forEach(function (r) { console.log('Tier ' + r.tier + ' | ' + r.fights + ' | ' + r.goldCards + ' | ' + r.bossDrops + ' (' + r.bossGold + ') | ' + r.gear + ' | ' + r.spent + ' | ' + r.leftCards + ' | ' + r.leftAll); });

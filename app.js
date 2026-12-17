@@ -2707,6 +2707,39 @@ function shopState() {
   return sh;
 }
 function shopFill(sh, k) { var row = sh.row[k], d = sh.deck[k]; while (row.length < 3 && d.length) row.push(d.splice(rnd(d.length), 1)[0]); }
+/* ---------- v5 General Store (user 2026-12-17): 3 gear cards and 1 Trinket face up per Tier, gear only for the classes in play ---------- */
+var STORE_ROWS = [['g3', 'Tier 3 gear'], ['t3', 'Tier 3 Trinket'], ['g5', 'Tier 5 gear'], ['t5', 'Tier 5 Trinket']];
+function isStoreRow(k) { return STORE_ROWS.some(function (r) { return r[0] === k; }); }
+function rowName(k) { return (SHOP_ROWS.concat(STORE_ROWS).filter(function (r) { return r[0] === k; })[0] || [0, ''])[1]; }
+function storeDeck(k) {      // every card the row's deck starts with, less the ones the party owns (so a traded-in card is back in its deck)
+  var trink = k[0] === 't', t = +k[1], d = [], own = stash().slice(); C.party.forEach(function (p) { own = own.concat(p.inv); });
+  var ids = Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === t && a.type !== 'Cons' && !a.v4only && !a.shop && (a.type === 'Trinket') === trink; });
+  if (trink) ids.filter(function (id) { return A[id].cls === 'all'; }).forEach(function (id) { for (var n = 0; n < S.v5store.trinketCopies; n++) d.push(id); });
+  else C.party.forEach(function (p) { ids.forEach(function (id) { if (A[id].cls === p.cls || A[id].cls === 'all') d.push(id); }); });
+  own.forEach(function (id) { var j = d.indexOf(id); if (j >= 0) d.splice(j, 1); });
+  return d;
+}
+function storeState(fresh) {      // the face-up rows; fresh: shuffle the open rows back and draw again
+  var st = C.store; if (!st || !st.row) st = C.store = { row: {} };
+  STORE_ROWS.forEach(function (r) {
+    var k = r[0], d = storeDeck(k), row = [], size = k[0] === 't' ? S.v5store.trinkets : S.v5store.gear;
+    if (!fresh || !shopOpen(+k[1])) (st.row[k] || []).forEach(function (id) { var j = d.indexOf(id); if (j >= 0) { d.splice(j, 1); row.push(id); } });
+    while (row.length < size && d.length) row.push(d.splice(rnd(d.length), 1)[0]);
+    st.row[k] = row;
+  });
+  return st;
+}
+function storeLocked() { return !!(V5 && S.v5store) && !shopOpen(3); }
+function storeSvcs() {
+  if (!V5 || !S.v5store || storeLocked()) return [];
+  var st = storeState(), out = [];
+  STORE_ROWS.forEach(function (r) {
+    if (!shopOpen(+r[0][1])) return;
+    st.row[r[0]].forEach(function (id, j) { out.push({ id: 'store:' + r[0] + ':' + j, n: 'General Store: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: S.v5store.price[A[id].tier], shopRow: r[0], shopIdx: j, shopId: id }); });
+  });
+  out.push({ id: 'store_refresh', n: 'General Store: Refresh the store (new cards in every open row)', cost: S.v5store.refresh, storeRefresh: true });
+  return out;
+}
 function shopSvcs() {
   if (!V5 || !S.v5shop || shopLocked()) return [];
   var sh = shopState(), out = [];
@@ -2719,7 +2752,7 @@ function shopSvcs() {
 }
 function svcCost(pc, sv) { return sv.costs ? sv.costs[pc.bought[sv.id] || 0] : sv.cost; }
 function svcNote(pc, x) {      // a second line on a place's service button: how much is bought, what a potion heals
-  if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc((SHOP_ROWS.filter(function (r) { return r[0] === x.shopRow; })[0] || [0, ''])[1]) + ' · ' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
+  if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc(rowName(x.shopRow)) + ' · ' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
   if (x.costs) { var nb = pc.bought[x.id] || 0; return '<small class="svcn">' + esc(pc.name) + ' has bought ' + nb + ' of ' + x.costs.length + (x.stat === 'hp' ? ' (+' + nb * x.amt + ' Health)' : '') + '</small>'; }
   if (x.cons && A[x.cons] && A[x.cons].fx.hl) return '<small class="svcn">Each heals ' + A[x.cons].fx.hl + ' (yourself) · for Tier ' + A[x.cons].tier + ' fights</small>';
   if (x.remedy) { var fr = Object.keys(C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy'; }); return '<small class="svcn">' + (fr.length ? 'Found: ' + fr.map(function (id) { return esc(A[id].n); }).join(', ') : 'None found yet') + '</small>'; }
@@ -2734,7 +2767,7 @@ function poolHtml(pc) {      // the buyer's dice, as colored chips (Gambler's De
 function locOf(x) { return x.n.split(':')[0]; }
 function townList() {      // the Town Hub's services; v5 adds one Smith service per action the buyer brings (a pip of their choice)
   if (!V5 || !S.smith) return S.town;
-  var pc = C.party[TRADE.buyer] || C.party[0], out = S.town.slice().concat(shopSvcs());
+  var pc = C.party[TRADE.buyer] || C.party[0], out = storeSvcs().concat(S.town, shopSvcs());
   if (pc) regular(pc.load).forEach(function (aid) { var a = A[aid]; if (!a || a.type === 'Trinket' || a.cap || !(a.tier >= 1 && a.tier <= 5)) return;
     out.push({ id: 'smith:' + aid, n: 'Smith: ' + a.n + (pipOf(pc, aid) ? ' (has a ' + pipOf(pc, aid) + ' pip)' : ' +1 color pip'), cost: Math.max(1, goldOf(aid)), smith: aid }); });
   return out;
@@ -2867,15 +2900,16 @@ var H = {
     }
     var cols = { R: 'red', Y: 'yellow', B: 'blue' };
     function colOpts(have) { return Object.keys(cols).filter(function (k) { return !have || pc.pool.indexOf(k) >= 0; }).map(function (k) { return { label: cols[k], val: k }; }); }
+    if (sv.storeRefresh) { pay(); storeState(true); TRADE.svc = 'store_refresh'; save(); toast('The General Store restocks.'); return; }
     if (sv.shopRefresh) {
       var shr = shopState(); pay();
       SHOP_ROWS.forEach(function (r) { if (!shopOpen(+r[0][1])) return; shr.deck[r[0]] = shr.deck[r[0]].concat(shr.row[r[0]]); shr.row[r[0]] = []; shopFill(shr, r[0]); });
       TRADE.svc = 'shop_refresh'; save(); toast('The Specialty Shop restocks.'); return;
     }
     if (sv.shopRow) {
-      var shb = shopState(), rowb = shb.row[sv.shopRow];
+      var gs = isStoreRow(sv.shopRow), shb = gs ? storeState() : shopState(), rowb = shb.row[sv.shopRow];
       if (rowb[sv.shopIdx] !== sv.shopId) { toast('That card has changed: pick again.'); return; }
-      pay(); rowb.splice(sv.shopIdx, 1); stash().push(sv.shopId); shopFill(shb, sv.shopRow); TRADE.svc = 'shop_refresh'; save();
+      pay(); rowb.splice(sv.shopIdx, 1); stash().push(sv.shopId); if (gs) storeState(); else shopFill(shb, sv.shopRow); TRADE.svc = gs ? 'store_refresh' : 'shop_refresh'; save();
       ASK = { title: pc.name + ' buys ' + A[sv.shopId].n + ' (Tier ' + A[sv.shopId].tier + '): ' + A[sv.shopId].t + ' It goes to the shared stash.', opts: [{ label: 'OK', val: 1 }], cb: function () {} };
       return;
     }
@@ -2995,7 +3029,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
   X: { S: S, A: A, key: key, unkey: unkey, px: px, HEXES: HEXES, DIRS: DIRS, WIND: WIND, WINDN: WINDN, R: R, dist: dist, same: same, add: add, reach: reach, zone: zone,
     isLava: isLava, isWater: isWater, isRaft: isRaft, isPillar: isPillar, onBack: onBack, occupied: occupied, forecast: forecast, autoTarget: autoTarget, botHint: botHint, canUse: canUse, costTxt: costTxt, cdNeed: cdNeed, isCd: isCd, armorOf: armorOf,
     hardened: hardened, bondOn: bondOn, tgt: tgt, tgTxt: tgTxt, planHtml: planHtml, drumTotal: drumTotal, orbPos: orbPos, stats: stats, slots: slots, regular: regular,
-    isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, shopLocked: shopLocked, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
+    isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, shopLocked: shopLocked, storeLocked: storeLocked, storeState: storeState, storeDeck: storeDeck, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
     rangeTxt: rangeTxt, tierTxt: tierTxt, goldOf: goldOf, trimPlace: trimPlace, placeOk: placeOk, placeTxt: placeTxt, tool: tool, hexLine: hexLine, faceOpts: faceOpts,
     save: save, newCampaign: newCampaign, lootPool: lootPool, drawCons: drawCons, V5: V5, bgName: bgName, baseActs: baseActs, pipOf: pipOf,
     useSave: function (k) { SAVE_KEY = k; C = load(); if (!C.losses) C.losses = {}; tidy(); F = null; V = 'camp'; LOOT = null; PICK = null; },

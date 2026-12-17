@@ -532,8 +532,9 @@ var GEAR5 = {      // v5 (Rulebook 9.1): the 4 starting actions at the region's 
   5: 'Gear: Tier 5 kit, 2 potions · Health 40',
   6: 'Gear: Tier 5 kit, 2 potions · Health 40'
 };
+var SHORT = { 'General Store': 'Gear for your classes and a Trinket, face up.', 'Smith': 'Add a color pip to an action you bring.', 'Specialty Shop': 'Combo pieces and new ideas, face up.' };      // shorter notes on the town map (v5)
 var PLACES = [      // the Town Hub map: each place opens its own menu
-  ['General Store', 'GS', '#8a6a3a', 'Trade in actions for a random action of a chosen Tier.'],
+  ['General Store', 'GS', '#8a6a3a', (window.SIRK && window.SIRK.v5store) ? 'Three gear cards for the classes in your party and one Trinket, face up: Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; refresh the whole store for 2 Gold.' : 'Trade in actions for a random action of a chosen Tier.'],
   (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring with a pip: its color bonus grows by 1, on the same part the bonus already adds to (damage, Armor, healing or movement), when it is paid with the color you choose. A bonus counts once per action, however many dice of that color pay for it. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
   ["Mage's Guild", 'MG', '#3949ab', '+1 Intellect for good: one more die each round.'],
   (window.SIRK && window.SIRK.v5) ? null : ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
@@ -590,8 +591,8 @@ function townMapHtml() {      // a winding street with the places along it, two 
   var s = '<div class="townmap"><svg class="street" viewBox="0 0 390 760" preserveAspectRatio="none" aria-hidden="true"><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#0003" stroke-width="64" fill="none" transform="translate(0,4)"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#b9a37a" stroke-width="58" fill="none"/><path d="M195 0 C330 110 60 220 195 330 C330 440 60 550 195 660 L195 760" stroke="#cdb98e" stroke-width="44" fill="none" stroke-dasharray="10 6"/></svg>';
   var spots = [[24, 2], [74, 9], [26, 28], [74, 35], [24, 54], [74, 61], [50, 77]];
   PLACES.forEach(function (p, i) {
-    var lk = p[0] === "Gambler's Den" && X.denLocked() ? 'denl' : p[0] === 'Specialty Shop' && X.shopLocked && X.shopLocked() ? 'shopl' : '', locked = !!lk, sp = spots[i] || [50, 90];
-    s += '<button class="tbld' + (locked ? ' lockd' : '') + '" style="left:' + sp[0] + '%;top:' + sp[1] + '%" data-do="' + (locked ? 'uisheet' : 'uitown') + '" data-a="' + (locked ? lk : esc(p[0])) + '">' + bldSvg(p[0]) + (locked ? '<span class="tlock">🔒</span>' : '') + '<span class="tsign">' + esc(p[0]) + '</span><span class="tnote">' + esc(p[3]) + '</span></button>';
+    var lk = p[0] === "Gambler's Den" && X.denLocked() ? 'denl' : p[0] === 'Specialty Shop' && X.shopLocked && X.shopLocked() ? 'shopl' : p[0] === 'General Store' && X.storeLocked && X.storeLocked() ? 'storel' : '', locked = !!lk, sp = spots[i] || [50, 90];
+    s += '<button class="tbld' + (locked ? ' lockd' : '') + '" style="left:' + sp[0] + '%;top:' + sp[1] + '%" data-do="' + (locked ? 'uisheet' : 'uitown') + '" data-a="' + (locked ? lk : esc(p[0])) + '">' + bldSvg(p[0]) + (locked ? '<span class="tlock">🔒</span>' : '') + '<span class="tsign">' + esc(p[0]) + '</span><span class="tnote">' + esc((X.V5 && SHORT[p[0]]) || p[3]) + '</span></button>';
   });
   return s + '</div>';
 }
@@ -604,6 +605,7 @@ function townScreen() {
   }
   var s = head + townMapHtml() + '<p class="small muted" style="padding:0 12px;color:#cdbd97">There is no Gold counter: actions are traded in, and their Gold values pay the price. No change is given.</p>';
   if (U.sheet === 'denl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>Gambler\'s Den is closed</h2><p>The Den opens once Tier 4 is open: beat any Tier ' + S.denTier + ' boss.</p><button data-do="uisheet">OK</button></div></div>';
+  if (U.sheet === 'storel') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>The General Store is closed</h2><p>It opens once Tier 3 is open: beat any Tier 2 boss. Its Tier 5 cards arrive with Tier 5.</p><button data-do="uisheet">OK</button></div></div>';
   if (U.sheet === 'shopl') s += '<div class="veil" data-do="uisheet"><div class="sheet"><h2>The Specialty Shop is closed</h2><p>It opens once Tier 3 is open: beat any Tier 2 boss. Its Tier 5 rows open with Tier 5.</p><button data-do="uisheet">OK</button></div></div>';
   return s;
 }
@@ -1321,7 +1323,7 @@ var TUT = [
   { id: 'campopen', act: true, when: function (x) { return x.scr === 'world' && campOpen() && !U.sheet; }, sel: '[data-do=uinav][data-a=party]', text: "The Camp is open!\n\nTap Camp to choose what your heroes bring into the next fight." },
   { id: 'loadout', when: function (x) { return x.scr === 'party' && U.hero == null; }, sel: '.hgrid', text: "This is your party. Tap a hero to open their screen.\n\nEach hero brings up to 5 actions and 1 Consumable stack. Tap an action frame to swap it for something from the shared stash." },
   { id: 'townopen', act: true, when: function (x) { return x.scr === 'world' && townOpen() && !U.sheet; }, sel: '[data-do=uinav][data-a=town]', text: "You beat two bosses, so the Town Hub is open!\n\nTrade in actions you don't need for gear, stats, potions and dice." },
-  { id: 'town', when: function (x) { return x.scr === 'town' && !U.townLoc; }, sel: '.townmap', text: "This is the town. Tap a place to visit it.\n\nThe Gambler's Den opens later, once Tier 4 is open." },
+  { id: 'town', when: function (x) { return x.scr === 'town' && !U.townLoc; }, sel: '.townmap', text: "This is the town. Tap a place to visit it.\n\nPlaces with a lock open later: the shops with Tier 3, the Gambler's Den with Tier 4." },
   { id: 'town2', when: function (x) { return x.scr === 'town' && !!U.townLoc; }, sel: '#town-svc', text: "Pick who is buying and what to buy.\n\nThen tick actions from the shared stash to trade in. Their Gold values pay the price, and no change is given." }
 ];
 function paras(t) { return String(t).split('\n\n').map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join(''); }

@@ -7,7 +7,7 @@ global.document = { getElementById: function () { return { innerHTML: '', scroll
 global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
 ['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
 var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
-vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan };\n})();', { filename: 'app.js' });
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
 var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
 function startFight(b) { T.C = C; T.startFight(b); F = T.F; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
 function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
@@ -175,4 +175,13 @@ fight('red_knight', ['Warrior', 'Rogue'], [['stoneform']]); hand(F.chars[0], ['B
   fight('red_knight', ['Warrior', 'Rogue'], [['titan_amulet'], ['iron_heart_bracelet']]); ok('Titan Amulet +12 Health; Iron Heart Bracelet +2 Health, +1 Armor', F.chars[0].max === 32 && F.chars[1].max === 22, F.chars[0].max + ' / ' + F.chars[1].max); })();
 fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']]); ok('Mithril Charm: 14 Health', F.chars[0].max === 14, F.chars[0].max);
 (function () { var n0 = F.chars[1].hand.length; T.reveal(); ok("Archmage's Lens: 6 dice, Mithril Charm hero 4", F.chars[1].hand.length === 6 && F.chars[0].hand.length === 4, F.chars[0].hand.length + ' / ' + F.chars[1].hand.length); })();
+// General Store: face-up rows (2026-12-17)
+(function () { var X = SIRKAPP, C = X.state().C, keep = C.party, st0 = C.stash, n = function (a, id) { return a.filter(function (x) { return x === id; }).length; };
+  C.party = [{ name: 'a', cls: 'Rogue', inv: [], load: [] }, { name: 'b', cls: 'Mage', inv: [], load: [] }]; C.stash = []; C.store = null;
+  var d = T.storeDeck('g3'), r = T.storeState().row;
+  ok('General Store: gear deck is one set per hero, classes in play only', d.length === 6 && n(d, 'fleet_boots') === 2 && d.every(function (id) { return ['Rogue', 'Mage', 'all'].indexOf(SIRK.actions[id].cls) >= 0; }), d.join(' '));
+  ok('General Store: 3 gear + 1 Trinket face up per Tier', r.g3.length === 3 && r.t3.length === 1 && r.g5.length === 3 && r.t5.length === 1 && SIRK.actions[r.t3[0]].type === 'Trinket' && T.storeDeck('t5').length === 8, JSON.stringify(r));
+  var b = r.g3[0]; C.party[0].inv.push(b); r = T.storeState().row; ok('General Store: an owned card leaves the deck, and the row refills', r.g3.length === 3 && T.storeDeck('g3').length === 5, r.g3.join(' '));
+  C.party[0].inv = []; ok('General Store: a traded-in card is back in the deck', T.storeDeck('g3').length === 6, '');
+  C.party = keep; C.stash = st0; C.store = null; })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
