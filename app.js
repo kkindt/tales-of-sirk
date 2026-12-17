@@ -69,7 +69,7 @@ function isCons(id) { return A[id] && A[id].type === 'Cons'; }
 function tierTxt(a) { return a.fam ? a.fam + (a.tier ? ' · Tier ' + a.tier : '') : 'Tier ' + a.tier; }
 function regular(load) { return load.filter(function (id) { return !isCons(id); }); }
 function stackOf(pc, id) { return Math.min(S.stackCap || 4, pc.inv.filter(function (x) { return x === id; }).length); }
-function goldOf(id) { return isCons(id) ? 0 : (S.gold[A[id].tier] || 0); }      // Consumables can't be traded in
+function goldOf(id) { return isCons(id) ? 0 : A[id] && A[id].gv ? A[id].gv : (S.gold[A[id].tier] || 0); }      // Gold cards carry their own value (gv)      // Consumables can't be traded in
 function trimLoad(pc) {                            // at most 5 actions and 1 Consumable stack
   var reg = regular(pc.load).slice(0, 5), cons = pc.load.filter(isCons).slice(0, 1);
   pc.load = pc.load.filter(function (id) { return reg.indexOf(id) >= 0 || cons.indexOf(id) >= 0; });
@@ -1904,7 +1904,7 @@ function lootPool(pc, b) {
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== pc.cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push(id); });           // Boss Tier drops are twice as likely (three times from a Tier 5 boss, 2026-11-22); Capstones only for their class
   if (b.tier >= 1) Object.keys(A).forEach(function (id) {
     var a = A[id];
-    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !(V5 && a.classDrop) && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + goldOf(id) : id);      // v5: a Gold card worth it
+    if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !(V5 && a.classDrop) && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + (S.v5goldCard ? S.v5goldCard[b.tier] : goldOf(id)) : id);      // v5: a Gold card worth it
   });
   if (V5 && b.tier >= 4 && S.v5classDrops && S.v5classDrops[pc.cls]) pool.push(S.v5classDrops[pc.cls]);      // v5 class drops: any Tier 4 or 5 boss, for the hero's class (user 2026-12-09)
   return pool;

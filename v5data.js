@@ -121,9 +121,16 @@
   Object.keys(A).forEach(function (id) { if (A[id].fam === 'Tonic') A[id].v4only = true; });
   /* Gold cards (decided 2026-12-06): every random drop that isn't one of the boss's own drops is a Gold card worth that
      drop's value. Traded in at the Town Hub like an action; never equipped. One card per value. */
+  // Gold values (user 2026-12-16, from tools/v5budget.js): Boss Tier drops by boss Tier 0-5 are worth 3 / 5 / 8 / 13 / 21 / 34 (Fibonacci);
+  // a Gold card from a Tier 1-5 boss is worth 4 / 6 / 10 / 16 / 24, whatever item it stands for. Item Gold values (1 / 2 / 4 / 8 / 16) and the Store stay.
+  S.gold[1.5] = 3; S.gold[2.5] = 5; S.gold[3.5] = 8; S.gold[4.5] = 13; S.gold[5.5] = 21; S.gold[6.5] = 34;
+  S.v5goldCard = { 1: 4, 2: 6, 3: 10, 4: 16, 5: 24 };
   S.goldCards = [];
+  Object.keys(S.v5goldCard).forEach(function (bt) { var v = S.v5goldCard[bt]; if (A['gold_' + v]) return;
+    A['gold_' + v] = { n: v + ' Gold', type: 'Gold', cls: 'gold', tier: +bt, gv: v, c: 'any', e: 0, t: 'A Gold card worth ' + v + ' Gold. Trade it in at the Town Hub like an action. It is never brought into a fight.', fx: {} };
+    S.goldCards.push('gold_' + v); });
   Object.keys(S.gold).forEach(function (t) { var v = S.gold[t]; if (!v || A['gold_' + v]) return;
-    A['gold_' + v] = { n: v + ' Gold', type: 'Gold', cls: 'gold', tier: +t, c: 'any', e: 0, t: 'A Gold card worth ' + v + ' Gold. Trade it in at the Town Hub like an action. It is never brought into a fight.', fx: {} };
+    A['gold_' + v] = { n: v + ' Gold', type: 'Gold', cls: 'gold', tier: +t, gv: v, c: 'any', e: 0, t: 'A Gold card worth ' + v + ' Gold. Trade it in at the Town Hub like an action. It is never brought into a fight.', fx: {} };
     S.goldCards.push('gold_' + v); });
 
   /* Testing kits ("Fight with Tier N kits"): the starting kit with its General Gear at the Tier below or equal (1, 3, 5) */

@@ -22,7 +22,7 @@ function lootPool(cls, b) {      // mirrors app.js lootPool (v5)
   var pool = [];
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push({ id: id, boss: true }); });
   if (b.tier >= 1) Object.keys(A).forEach(function (id) { var a = A[id];
-    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: CARDS3 ? CARD3[b.tier] : CARDS2 ? S.gold[Math.min(5, b.tier + 1)] : goldOf(id) }); });      // --cards2: every Gold card worth the Tier above the boss, capped at Tier 5
+    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: CARDS3 ? CARD3[b.tier] : S.v5goldCard && !CARDS2 ? S.v5goldCard[b.tier] : CARDS2 ? S.gold[Math.min(5, b.tier + 1)] : goldOf(id) }); });      // --cards2: every Gold card worth the Tier above the boss, capped at Tier 5
   if (b.tier >= 4 && S.v5classDrops && S.v5classDrops[cls]) pool.push({ id: S.v5classDrops[cls], boss: true });
   return pool;
 }
