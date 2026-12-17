@@ -173,4 +173,6 @@ fight('red_knight', ['Warrior', 'Rogue'], [['stoneform']]); hand(F.chars[0], ['B
   fight('storm_herald', ['Warrior', 'Archer'], []); place(0, [0, -1]); place(1, [0, -4]); var got = [0, 0]; T.buildPlan(card('storm_herald', 'Lightning Bolt'), 0, null).steps.forEach(function (x) { if (x.k === 'hit') got[x.ci] += x.amt; });
   ok('Lightning Bolt: 2 next to it, 17 far away', got[0] === 2 && got[1] === 17, got.join(' / '));
   fight('red_knight', ['Warrior', 'Rogue'], [['titan_amulet'], ['iron_heart_bracelet']]); ok('Titan Amulet +12 Health; Iron Heart Bracelet +2 Health, +1 Armor', F.chars[0].max === 32 && F.chars[1].max === 22, F.chars[0].max + ' / ' + F.chars[1].max); })();
+fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']]); ok('Mithril Charm: 14 Health', F.chars[0].max === 14, F.chars[0].max);
+(function () { var n0 = F.chars[1].hand.length; T.reveal(); ok("Archmage's Lens: 6 dice, Mithril Charm hero 4", F.chars[1].hand.length === 6 && F.chars[0].hand.length === 4, F.chars[0].hand.length + ' / ' + F.chars[1].hand.length); })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

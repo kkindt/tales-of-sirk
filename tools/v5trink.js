@@ -1,6 +1,6 @@
 /* Fifth-slot test for Trinkets (2026-12-17): both heroes of a pair add the same action or stat block to their four-action kits, and the careful
    bot's win rate is compared with the same pair's plain kits (same seeds). All 15 pairs, each boss of the Tier (env BOSS=id,id), no potions at Tier 3 and 2 at Tier 5 (9.1).
-   Run from tools/: node v5trink.js <tier 3|5> <n per pair per boss> <seed> item,item,...   (item = action id, or hpN / arN / hpN+arM for a plain Trinket) */
+   Run from tools/: node v5trink.js <tier 3|5> <n per pair per boss> <seed> item,item,...   (item = action id, or hpN / arN / intN, joined with +, for a plain Trinket: ar2+hp-4) */
 'use strict';
 process.env.V5 = '1';
 var ARGS = process.argv.slice(2), path = require('path'); process.argv = [process.argv[0], path.join(__dirname, 'cli.js'), 'noop'];
@@ -12,7 +12,7 @@ var S = global.SIRK, A = S.actions, B = global.SIRKBENCH, APP = global.SIRKAPP, 
 var tier = +(ARGS[0] || 3), n = +(ARGS[1] || 10), seed = +(ARGS[2] || 1), items = (ARGS[3] || '').split(',').filter(Boolean);
 var CL = ['Rogue', 'Warrior', 'Archer', 'Mage', 'Cleric', 'Barbarian'], HPB = process.env.HPB != null ? +process.env.HPB : tier === 3 ? 10 : 0;
 var pot = tier >= 4 ? Object.keys(A).filter(function (id) { return A[id].type === 'Cons' && /Healing Potion/.test(A[id].n) && A[id].tier === tier; })[0] : null;
-items.forEach(function (it) { if (A[it]) return; var h = /hp(\d+)/.exec(it), a = /ar(\d+)/.exec(it); if (!h && !a) throw new Error('unknown item ' + it); var eq = {}; if (h) eq.hp = +h[1]; if (a) eq.armor = +a[1]; A[it] = { n: it, type: 'Trinket', cls: 'all', tier: tier, t: it, fx: { eq: eq } }; });
+items.forEach(function (it) { if (A[it]) return; var h = /hp(-?\d+)/.exec(it), a = /ar(\d+)/.exec(it), q = /int(\d+)/.exec(it); if (!h && !a && !q) throw new Error('unknown item ' + it); var eq = {}; if (h) eq.hp = +h[1]; if (a) eq.armor = +a[1]; if (q) eq.int = +q[1]; A[it] = { n: it, type: 'Trinket', cls: 'all', tier: tier, t: it, fx: { eq: eq } }; });
 function pc(cls, extra) { var l = S.v5kit(cls, tier).concat(extra ? [extra] : [], pot ? [pot, pot] : []); return { name: cls, cls: cls, bg: cls, inv: l.slice(), load: l, mods: { hp: HPB, power: 0, armor: 0, speed: 0, int: 0 }, pool: 'RRRRRYYYYYBBBBB'.split(''), bought: {} }; }
 var bosses = S.bosses.filter(function (b) { return b.tier === tier && (!process.env.BOSS || process.env.BOSS.split(',').indexOf(b.id) >= 0); });
 function run(item) {      // both heroes of the pair bring the item; win rate by class over its five pairs

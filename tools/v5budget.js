@@ -40,16 +40,17 @@ function tierAvg(t) {      // average win at Tier t over its bosses and the six 
 }
 
 // ---- the 9.1 gear assumption: what it costs a character to have it at the start of each Tier ----
-// Store gear is a random roll from the class's 5-card Tier pool (3 of them are kit lines: two gear lines and Fleet Boots);
+// Store gear is a random roll from the class's Tier pool (7 cards since the Tier 3 / 5 Charms and Lenses, 2026-12-17; 5 before) (3 of them are kit lines: two gear lines and Fleet Boots);
 // an unwanted roll is traded back for its Gold value. Expected net cost to collect the 3 lines:
 function storeCost(price, resale, want, poolN) {
   var draws = 0; for (var k = want; k >= 1; k--) draws += poolN / k;      // coupon collector for `want` specific cards
   return { draws: draws, net: draws * price - (draws - want) * resale };
 }
+function poolN(t) { return Object.keys(A).filter(function (id) { var a = A[id]; return a.tier === t && a.type !== 'Cons' && !a.v4only && !a.shop && (a.cls === 'Rogue' || a.cls === 'all'); }).length; }      // the General Store's random pool for one class (app.js)
 var P3 = S.town.filter(function (x) { return x.id === 'store3'; })[0].cost, P5 = arg('store5', S.town.filter(function (x) { return x.id === 'store5'; })[0].cost);      // --store5 N: try another Tier 5 Store price
 // --pick: what if the General Store sold the card you choose at its price (3 lines = 3 buys)
-var st3 = PICK ? { draws: 3, net: 3 * P3 } : storeCost(P3, S.gold[3], 3, 5);
-var st5 = PICK ? { draws: 2, net: 2 * P5 } : storeCost(P5, S.gold[5], 2, 5);      // the Tier 5 kit keeps Fleet Boots (Tier 3), so 2 Store lines
+var st3 = PICK ? { draws: 3, net: 3 * P3 } : storeCost(P3, S.gold[3], 3, poolN(3));
+var st5 = PICK ? { draws: 2, net: 2 * P5 } : storeCost(P5, S.gold[5], 2, poolN(5));      // the Tier 5 kit keeps Fleet Boots (Tier 3), so 2 Store lines
 var pip1 = 4 * S.gold[1], pip3 = 3 * S.gold[3] + S.gold[1], pip5 = 2 * S.gold[5] + S.gold[3] + S.gold[1];      // one pip on each kit action (the Tier 1 combo piece stays Tier 1)
 var GEAR = {
   1: { what: 'Starting kit', cost: 0 },

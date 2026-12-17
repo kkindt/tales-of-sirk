@@ -825,7 +825,7 @@
     if (S.v5shop && S.v5shop.ideas.indexOf('shimmer') < 0) S.v5shop.ideas.push('shimmer');
   })();
   // Health retune (2026-12-16): the heal / Armor pass and Holy Burst lifted Tiers 3-5; Health brings each back to its Tier's careful target (Tier 3 about 75%, Tier 4 about 70%, Tier 5 about 65%)
-  (function () { var hp = { rune_warden: 92, magma_colossus: 96, comet_caller: 72, earth_juggernaut: 78, powder_baron: 148, eclipse_oracle: 106, iron_warlord: 82, tide_leviathan: 68, behemoth: 86, basilisk_matron: 126 };      // even numbers, rounded up (user 12-16: easier to scale at the table)
+  (function () { var hp = { rune_warden: 80, magma_colossus: 86, comet_caller: 64, earth_juggernaut: 74, powder_baron: 148, eclipse_oracle: 106, iron_warlord: 82, tide_leviathan: 68, behemoth: 86, basilisk_matron: 126 };      // even numbers, rounded up (user 12-16: easier to scale at the table)
     S.bosses.forEach(function (b) { if (hp[b.id]) b.hp = hp[b.id];
       if (b.id === 'tide_leviathan' && b.back) b.back.hp = 106;
       if (b.id === 'twins' && b.twins) { b.twins.sol.hp = 40; b.twins.luna.hp = 34; b.twins.bonus = 20; b.hp = 40; } }); })();
@@ -850,6 +850,14 @@
      Shield or heal. Win-rate lift, both heroes: Tier 3 Flicker Knife +14, Healing Light +2 +31, Life Amulet +23 (kept), Iron Heart +4/+1 +30, now +2/+1 +26. Tier 5 Flicker Knife +14, Healing Light +4 +18, Titan +15 and Mithril Heart +10/+1 both above it. */
   (function () { var T = { iron_heart_bracelet: [2, 1], titan_amulet: [12, 0], mithril_heart_bracelet: [6, 1] };
     Object.keys(T).forEach(function (id) { var x = T[id]; S.actions[id].fx = { eq: x[1] ? { hp: x[0], armor: x[1] } : { hp: x[0] } }; S.actions[id].t = 'Equipped: +' + x[0] + ' Health' + (x[1] ? ', +' + x[1] + ' Armor' : '') + '.'; }); })();
+  /* Tier 3 Health above (2026-12-17): retuned without potions, as 9.1 says (the 12-16 sweep had 2 each): careful, n16, seeds 3 / 11 / 23: Rune Warden 73%, Magma Colossus 73, Comet Caller 76, Earth Juggernaut 74, Crystal Sovereign 76 (unchanged, 40).
+     Charms and Lenses at Tiers 3 and 5 (user 2026-12-17). New ids, so the loot pools of Tier 1-4 bosses hardly move. v5trink lifts, two seeds: Mithril Charm +28 / +25, Scholar's Lens +20 / +15, Starmetal Charm +18 / +16, Archmage's Lens +23 / +26.
+     +1 Armor alone would be a worse Iron Heart Bracelet, so the Tier 3 Charm trades Health for a second Armor. */
+  (function () { function tr(id, n, tier, t, eq) { S.actions[id] = { n: n, type: 'Trinket', cls: 'all', tier: tier, t: 'Equipped: ' + t, fx: { eq: eq } }; }
+    tr('mithril_charm', 'Mithril Charm', 3, '+2 Armor, -6 Health.', { armor: 2, hp: -6 });
+    tr('scholars_lens', "Scholar's Lens", 3, '+1 Intellect, +2 Health.', { int: 1, hp: 2 });
+    tr('starmetal_charm', 'Starmetal Charm', 5, '+2 Armor.', { armor: 2 });
+    tr('archmages_lens', "Archmage's Lens", 5, '+2 Intellect.', { int: 2 }); })();
   /* boss sheet text brought up to the v5 numbers (2026-12-17) */
   (function () { function fix(id, list) { S.bosses.forEach(function (b) { if (b.id === id) list.forEach(function (x) { if (b.blurb.indexOf(x[0]) < 0 && typeof process !== 'undefined' && process.env) throw new Error(id + ' blurb: ' + x[0]); b.blurb = b.blurb.split(x[0]).join(x[1]); }); }); }
     fix('tide_leviathan', [['95 Health for two', '106 Health for two']]);
