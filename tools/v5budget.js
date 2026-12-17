@@ -1,5 +1,5 @@
 // v5budget.js: what a party has earned by each point of the campaign, and what the 9.1 gear assumption costs.
-// Usage: V5=1 node v5budget.js [--k 2] [--pick] [--boss2] [--cards2] [--json]
+// Usage: V5=1 node v5budget.js [--k 2] [--pick] [--boss2] [--cards2] [--cards3] [--store5 N] [--json]
 //   --k N   bosses beaten at each Tier before moving on (default 2; the Giant Slime once)
 // Per character, averaged over the six classes and over the bosses of each Tier. Gold follows the app:
 // every win gives each character one drop rolled from lootPool (Boss Tier drops weighted 2x, 3x at Tier 5,
@@ -11,7 +11,7 @@ global.localStorage = { getItem: function () { return null; }, setItem: function
 ['data.js', 'v5data.js'].forEach(function (f) { require(require('path').join(__dirname, '..', f)); });
 var S = SIRK, A = S.actions, args = process.argv.slice(2);
 function arg(k, d) { var i = args.indexOf('--' + k); return i >= 0 ? +args[i + 1] : d; }
-var BOSS2 = args.indexOf('--boss2') >= 0, CARDS2 = args.indexOf('--cards2') >= 0;
+var BOSS2 = args.indexOf('--boss2') >= 0, CARDS2 = args.indexOf('--cards2') >= 0, CARDS3 = args.indexOf('--cards3') >= 0, CARD3 = { 1: 4, 2: 6, 3: 10, 4: 16, 5: 24 };      // --cards3: a Gold card from a Tier N boss is worth 4 / 6 / 10 / 16 / 24 (user idea 12-16)
 if (BOSS2) [[1.5, 3], [2.5, 5], [3.5, 8], [4.5, 13], [5.5, 21], [6.5, 34]].forEach(function (r) { S.gold[r[0]] = r[1]; });      // --boss2: Boss Tier drops 3 / 5 / 8 / 13 / 21 / 34 (user idea 12-16)
 var K = arg('k', 2), PICK = args.indexOf('--pick') >= 0, JSON_OUT = args.indexOf('--json') >= 0;
 var CLS = Object.keys(S.classes);
@@ -22,7 +22,7 @@ function lootPool(cls, b) {      // mirrors app.js lootPool (v5)
   var pool = [];
   b.drops.forEach(function (id) { if (A[id].cap && A[id].cls !== cls) return; for (var w = 0; w < (b.tier >= 5 ? 3 : 2); w++) pool.push({ id: id, boss: true }); });
   if (b.tier >= 1) Object.keys(A).forEach(function (id) { var a = A[id];
-    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: CARDS2 ? S.gold[Math.min(5, b.tier + 1)] : goldOf(id) }); });      // --cards2: every Gold card worth the Tier above the boss, capped at Tier 5
+    if ((a.cls === cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !a.classDrop && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push({ id: id, gold: CARDS3 ? CARD3[b.tier] : CARDS2 ? S.gold[Math.min(5, b.tier + 1)] : goldOf(id) }); });      // --cards2: every Gold card worth the Tier above the boss, capped at Tier 5
   if (b.tier >= 4 && S.v5classDrops && S.v5classDrops[cls]) pool.push({ id: S.v5classDrops[cls], boss: true });
   return pool;
 }
@@ -46,17 +46,17 @@ function storeCost(price, resale, want, poolN) {
   var draws = 0; for (var k = want; k >= 1; k--) draws += poolN / k;      // coupon collector for `want` specific cards
   return { draws: draws, net: draws * price - (draws - want) * resale };
 }
-var P3 = S.town.filter(function (x) { return x.id === 'store3'; })[0].cost, P5 = S.town.filter(function (x) { return x.id === 'store5'; })[0].cost;
+var P3 = S.town.filter(function (x) { return x.id === 'store3'; })[0].cost, P5 = arg('store5', S.town.filter(function (x) { return x.id === 'store5'; })[0].cost);      // --store5 N: try another Tier 5 Store price
 // --pick: what if the General Store sold the card you choose at its price (3 lines = 3 buys)
 var st3 = PICK ? { draws: 3, net: 3 * P3 } : storeCost(P3, S.gold[3], 3, 5);
-var st5 = PICK ? { draws: 3, net: 3 * P5 } : storeCost(P5, S.gold[5], 3, 5);
-var pip1 = 4 * S.gold[1], pip3 = 3 * S.gold[3] + S.gold[1], pip5 = 3 * S.gold[5] + S.gold[1];      // one pip on each kit action (the Tier 1 combo piece stays Tier 1)
+var st5 = PICK ? { draws: 2, net: 2 * P5 } : storeCost(P5, S.gold[5], 2, 5);      // the Tier 5 kit keeps Fleet Boots (Tier 3), so 2 Store lines
+var pip1 = 4 * S.gold[1], pip3 = 3 * S.gold[3] + S.gold[1], pip5 = 2 * S.gold[5] + S.gold[3] + S.gold[1];      // one pip on each kit action (the Tier 1 combo piece stays Tier 1)
 var GEAR = {
   1: { what: 'Starting kit', cost: 0 },
   2: { what: 'Tier 1 kit + a pip on each action', cost: pip1 },
   3: { what: 'Tier 3 gear (3 Store lines)', cost: st3.net },
   4: { what: 'Tier 3 gear + pips', cost: st3.net + pip3 },
-  5: { what: 'Tier 5 gear (3 Store lines)', cost: st3.net + st5.net },
+  5: { what: 'Tier 5 gear (2 Store lines)', cost: st3.net + st5.net },
   6: { what: 'Tier 5 gear + pips', cost: st3.net + st5.net + pip5 }
 };
 // Pips on gear that is later replaced are sunk; the cumulative "spent" adds them up along the way.
