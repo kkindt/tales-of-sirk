@@ -719,7 +719,7 @@
      Tier 5 kits (no Capstones or boss drops), reckless near 0%. Sweeps: MGV='{"hp1":80,...}' (tools/v5mg.js). ---------- */
   (function () {
     var b = boss('mad_mage'), V = {
-      hp1: 50, hp2: 33, hp3: 95,      // for two. Target careful 25-30% in plain Tier 5 kits (user 12-14); phase 3 the longest
+      hp1: 50, hp2: 34, hp3: 96,      // even numbers (user 12-16)      // for two. Target careful 25-30% in plain Tier 5 kits (user 12-14); phase 3 the longest
       // with Shiv [4+], Tome [Odd], Sanctify overheal, Opening 8, Bastion rear x2 (12-15): tools/v5mg.js n12 seeds 1/7/13/21: careful 24/29/28/25%, reckless 1-3%, 15 rounds (4.1 / 4.7 / 5.4)
       // phase 1: the Charging (an unblocked beam heals him and adds +2 to his hits: +3 snowballed 40-Health heroes)
       beamDmg: 2, beamHeal: 16, empower: 2, swarmAll: 0, soak: 2, blast: 6, split: 14, growth: 3, dice: 5, overBase: 3, overPer: 2, nova: 46, novaN: 1,
@@ -795,7 +795,8 @@
         t: 'Target the boss within 1-3: deal ' + 2 * N + bb + ' damage, and heal each hero next to the boss for ' + N + '. Or target yourself or an ally within 1-3: heal them for ' + 2 * N + bb + ', and deal ' + N + ' damage to each enemy next to them.' };
       if (r[1] > 1) { A[r[0]].shop = true; A[r[0]].type = 'Skill'; } });
     // Twin Prayer: Specialty Shop ideas row, any class, a little less efficient (Tier 3: 3 / 2 (+B); Tier 5: 4 / 3 (+2B))
-    [['twin_prayer_s3', 3, 2, 1], ['twin_prayer_s5', 4, 3, 2]].forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
+    [['twin_prayer_s3', 3, 2, 2], ['twin_prayer_s5', 4, 3, 2]]      // Tier 3 +2B too (user 12-16)
+   .forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
       var bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)'; a.t = 'Heal yourself for ' + r[1] + bb + ' and an ally within 1-3 for ' + r[2] + bb + '.'; });
     // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+2(+B)
     var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 2 }; bw.t = 'Gain [?](+2B) Armor this round.';      // +2B since 2026-12-16
@@ -817,10 +818,10 @@
     if (S.v5shop && S.v5shop.ideas.indexOf('shimmer') < 0) S.v5shop.ideas.push('shimmer');
   })();
   // Health retune (2026-12-16): the heal / Armor pass and Holy Burst lifted Tiers 3-5; Health brings each back to its Tier's careful target (Tier 3 about 75%, Tier 4 about 70%, Tier 5 about 65%)
-  (function () { var hp = { rune_warden: 91, magma_colossus: 95, comet_caller: 71, earth_juggernaut: 78, powder_baron: 148, eclipse_oracle: 106, iron_warlord: 81, tide_leviathan: 67, behemoth: 86 };
+  (function () { var hp = { rune_warden: 92, magma_colossus: 96, comet_caller: 72, earth_juggernaut: 78, powder_baron: 148, eclipse_oracle: 106, iron_warlord: 82, tide_leviathan: 68, behemoth: 86, basilisk_matron: 126 };      // even numbers, rounded up (user 12-16: easier to scale at the table)
     S.bosses.forEach(function (b) { if (hp[b.id]) b.hp = hp[b.id];
       if (b.id === 'tide_leviathan' && b.back) b.back.hp = 106;
-      if (b.id === 'twins' && b.twins) { b.twins.sol.hp = 39; b.twins.luna.hp = 33; b.twins.bonus = 20; b.hp = 39; } }); })();
+      if (b.id === 'twins' && b.twins) { b.twins.sol.hp = 40; b.twins.luna.hp = 34; b.twins.bonus = 20; b.hp = 40; } }); })();
   S.v5open = 4;      // Tier 4 opened 2026-12-09 (bosses retuned; their drops not yet)
   S.v5openBoss = { peak_tyrant: true, tide_leviathan: true, twins: true, behemoth: true, mad_mage: true };      // single bosses of a later Tier opened as they are reworked (Peak Tyrant 2026-12-10)
   S.v5closed = function (b) { return !!b && b.tier > S.v5open && !S.v5openBoss[b.id]; };

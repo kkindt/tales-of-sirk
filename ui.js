@@ -930,7 +930,7 @@ function charsHtml(F) {      // party tabs down the left, the chosen hero expand
     if (o.blight) st2.push('Blight ' + o.blight); if (o.stone) st2.push('Stone ' + o.stone); if (o.sunder) st2.push('Sunder ' + o.sunder); if (o.crushed) st2.push('Crushed ' + o.crushed); if (o.shadow) st2.push('Shadow ' + o.shadow);
     return '<button class="ptab' + (sel ? ' sel' : '') + (o.hp <= 0 ? ' dead' : '') + '" data-do="selchar" data-a="' + i + '"><span class="pnum">' + (i + 1) + '</span>' + classArt(o.cls, { bg: true, w: 38 }) +
       '<span class="pinfo"><span class="nm">' + esc(o.name) + '</span><span class="hp"><i style="width:' + (100 * f) + '%"></i></span><span class="stats">' + Math.max(0, o.hp) + '/' + o.max + '</span><span class="stats"><b>E ' + o.energy + '</b>' + (X.armorOf(o) ? ' · Ar ' + X.armorOf(o) : '') + '</span>' +
-      (sel && st2.length ? '<span class="stats" style="color:#ff9f8f">' + st2.join(' · ') + '</span>' : '') + '</span></button>';
+      (st2.length ? '<span class="dbfs">' + st2.map(function (x) { return '<span class="dbf">' + x + '</span>'; }).join('') + '</span>' : '') + '</span></button>';      // debuff stacks as dark red pills, on every tab (12-16: the old pink text was hard to read on the gold tab)
   }).join('');
 }
 function helpHtml(F) {
