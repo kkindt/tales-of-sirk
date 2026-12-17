@@ -2753,7 +2753,8 @@ function shopSvcs() {
 function foundRemedies() { var all = window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'test'; return Object.keys(all ? A : C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy' && !A[id].v4only; }); }      // Testing: every Remedy
 function svcCost(pc, sv) { return sv.costs ? sv.costs[pc.bought[sv.id] || 0] : sv.cost; }
 function svcNote(pc, x) {      // a second line on a place's service button: how much is bought, what a potion heals
-  if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc(rowName(x.shopRow)) + ' · ' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
+  if (x.deal) return '<small class="svcn">' + esc(x.deal) + '</small>';
+  if (x.shopId) { var sa = A[x.shopId]; return '<small class="svcn">' + esc(sa.type === 'Trinket' ? 'Trinket' : costTxt(sa)) + (sa.rg ? ' · Range ' + sa.rg[0] + (sa.rg[1] !== sa.rg[0] ? '-' + sa.rg[1] : '') : '') + ' · ' + esc(sa.t) + '</small>'; }
   if (x.costs) { var nb = pc.bought[x.id] || 0; return '<small class="svcn">' + esc(pc.name) + ' has bought ' + nb + ' of ' + x.costs.length + (x.stat === 'hp' ? ' (+' + nb * x.amt + ' Health)' : '') + '</small>'; }
   if (x.cons && A[x.cons] && A[x.cons].fx.hl) return '<small class="svcn">Each heals ' + A[x.cons].fx.hl + ' (yourself) · for Tier ' + A[x.cons].tier + ' fights</small>';
   if (x.remedy) { var fr = foundRemedies(); return '<small class="svcn">' + (fr.length ? 'Found: ' + fr.map(function (id) { return esc(A[id].n); }).join(', ') : 'None found yet') + '</small>'; }
@@ -2773,6 +2774,26 @@ function townList() {      // the Town Hub's services; v5 adds one Smith service
     out.push({ id: 'smith:' + aid, n: 'Smith: ' + a.n + (pipOf(pc, aid) ? ' (has a ' + pipOf(pc, aid) + ' pip)' : ' +1 color pip'), cost: Math.max(1, goldOf(aid)), smith: aid }); });
   return out;
 }      // the Town Hub place a service belongs to (General Store, Fighter's Guild, ...)
+/* the two shops on the phone: a section per Tier, a labelled group per row, then what a refresh deals (user 2026-12-17) */
+function isShop(loc) { return !!V5 && (loc === 'General Store' && !!S.v5store || loc === 'Specialty Shop' && !!S.v5shop); }
+function shopSections(loc, list, btn) {
+  var gs = loc === 'General Store', rows = gs ? STORE_ROWS : SHOP_ROWS, sh = gs ? storeState() : shopState(), s = '', deal = [], total = 0;
+  var name = { g: ['gear card', 'gear cards'], t: ['Trinket', 'Trinkets'], c: ['class combo piece', 'class combo pieces'], i: ['idea', 'ideas'] };
+  function cnt(k, n) { return n + ' ' + name[k[0]][n === 1 ? 0 : 1]; }
+  function left(k) { return gs ? storeDeck(k).length - sh.row[k].length : sh.deck[k].length; }
+  [3, 5].forEach(function (t) {
+    var open = shopOpen(t), mine = rows.filter(function (r) { return +r[0][1] === t; });
+    s += '<section class="shoptier t' + t + (open ? '' : ' shut') + '"><h3>Tier ' + t + '</h3>';
+    if (!open) { s += '<p class="small">Opens once you beat any Tier ' + (t - 1) + ' boss. Adds ' + mine.map(function (r) { return cnt(r[0], gs && r[0][0] === 't' ? S.v5store.trinkets : gs ? S.v5store.gear : 3); }).join(' and ') + '.</p></section>'; return; }
+    mine.forEach(function (r) { var k = r[0], n = sh.row[k].length, nm = name[k[0]][1], lf = left(k);
+      s += '<div class="shopgrp"><b>' + nm.charAt(0).toUpperCase() + nm.slice(1) + '</b><span>' + (n ? n + ' shown · ' + lf + ' left in deck' : 'Sold out') + '</span></div>' + list.filter(function (x) { return x.shopRow === k; }).map(btn).join(''); });
+    deal.push('Tier ' + t + ': ' + mine.map(function (r) { total += sh.row[r[0]].length; return cnt(r[0], sh.row[r[0]].length); }).join(' and '));
+    s += '</section>';
+  });
+  var rf = list.filter(function (x) { return x.storeRefresh || x.shopRefresh; })[0];
+  if (rf) s += btn({ id: rf.id, n: loc + ': Refresh: deal ' + total + ' cards again', cost: rf.cost, deal: deal.join('. ') + '. The cards shown shuffle back into their decks first.' });
+  return s;
+}
 function townHtml(loc) {      // loc: show only that place's services, as buttons (the phone game's town map); none: every service in a menu (Playtest Table)
   if (TRADE.buyer >= C.party.length) TRADE = { buyer: 0, svc: TRADE.svc, picks: [] };
   var list = townList().filter(svcShown).filter(function (x) { return !loc || locOf(x) === loc; });
@@ -2780,9 +2801,10 @@ function townHtml(loc) {      // loc: show only that place's services, as button
   var pc = C.party[TRADE.buyer], sv = townList().filter(function (x) { return x.id === TRADE.svc; })[0], cost = svcCost(pc, sv), offered = 0;
   TRADE.picks = TRADE.picks.filter(function (j) { return j < stash().length; });
   TRADE.picks.forEach(function (j) { offered += goldOf(stash()[j]); });
+  function svcBtn(x) { var c = svcCost(pc, x); return '<button class="svc' + (x.id === TRADE.svc ? ' sel' : '') + '" data-do="townsvc" data-a="' + x.id + '"><span>' + esc(x.shopId ? A[x.shopId].n + (A[x.shopId].cls !== 'all' ? ' (' + A[x.shopId].cls + ')' : '') : x.n.split(': ').slice(1).join(': ') || x.n) + svcNote(pc, x) + '</span><span class="stats">' + (c == null ? 'maxed' : c + ' Gold') + (x.sdie ? ' · ' + spLeft(x.sdie) + ' left' : '') + '</span></button>'; }
   var s = '<div class="panel"><h2>Town Hub</h2><p class="small muted">There is no Gold counter. Trade in actions, and their Gold values pay the price; no change is given.' + (denLocked() ? " The Gambler's Den opens once you beat a Tier " + S.denTier + ' boss.' : '') + (sv && sv.sdie ? ' ' + S.specialDice[sv.sdie].n + ' dice left in the game: ' + spLeft(sv.sdie) + ' of ' + S.specialDice[sv.sdie].supply + '. It gives no color bonus.' : '') + '</p><div class="row">' +
     '<select id="town-buyer" data-town="buyer" aria-label="Who is buying">' + C.party.map(function (p, i) { return '<option value="' + i + '"' + (i === TRADE.buyer ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
-    (loc ? '</div>' + (loc === "Gambler's Den" ? poolHtml(pc) : '') + '<div class="svcs" id="town-svc">' + list.map(function (x) { var c = svcCost(pc, x); return '<button class="svc' + (x.id === TRADE.svc ? ' sel' : '') + '" data-do="townsvc" data-a="' + x.id + '"><span>' + esc(x.n.split(': ').slice(1).join(': ') || x.n) + svcNote(pc, x) + '</span><span class="stats">' + (c == null ? 'maxed' : c + ' Gold') + (x.sdie ? ' · ' + spLeft(x.sdie) + ' left' : '') + '</span></button>'; }).join('') + '</div>' :
+    (loc ? '</div>' + (loc === "Gambler's Den" ? poolHtml(pc) : '') + '<div class="svcs" id="town-svc">' + (isShop(loc) ? shopSections(loc, list, svcBtn) : list.map(svcBtn).join('')) + '</div>' :
     '<select id="town-svc" data-town="svc" aria-label="What to buy">' + list.map(function (x) { var c = svcCost(pc, x); return '<option value="' + x.id + '"' + (x.id === TRADE.svc ? ' selected' : '') + '>' + esc(x.n) + (c == null ? ' (maxed)' : ' · ' + c + ' Gold') + '</option>'; }).join('') + '</select></div>');
   var tu = UI.town || (UI.town = { q: '', closed: {} }), tq = tu.q.toLowerCase(), byId = {}, order = [];
   stash().forEach(function (id, j) { if (!A[id] || isCons(id)) return; if (!byId[id]) { byId[id] = []; order.push(id); } byId[id].push(j); });      // Consumables can't be traded in
