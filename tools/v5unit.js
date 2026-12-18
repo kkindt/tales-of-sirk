@@ -65,8 +65,8 @@ fight('gale_roc', ['Archer', 'Mage'], [['hunters_mark', 'volley']]); place(0, [0
 ok("Hunter's Mark then Volley at 4 hexes gets +2", h0 - bossHpNow() >= 3 + 2, hm1 + ' then ' + (h0 - bossHpNow()));
 // Volley range
 fight('gale_roc', ['Archer', 'Mage'], [['volley']]); place(0, [0, -2]); hand(F.chars[0], ['Y3']); ok('Volley refused at 2 hexes', use(0, 'volley', [0]) !== '');
-// Reckless Charge: move = difference
-fight('cinder_wyrm', ['Barbarian', 'Cleric'], [['reckless_charge']]); place(0, [0, -4]); hand(F.chars[0], ['R1', 'Y5']); use(0, 'reckless_charge', [0, 1]); ok('Reckless Charge moves up to 4', F.mode && F.mode.left === 4, F.mode && F.mode.left);
+// Reckless Rush: move = difference
+fight('cinder_wyrm', ['Barbarian', 'Cleric'], [['reckless_charge']]); place(0, [0, -4]); hand(F.chars[0], ['R1', 'Y5']); use(0, 'reckless_charge', [0, 1]); ok('Reckless Rush moves up to 4', F.mode && F.mode.left === 4, F.mode && F.mode.left);
 // Ember Blade [5+]
 fight('cinder_wyrm', ['Barbarian', 'Cleric'], [['ember_blade']]); place(0, [0, -1]); hand(F.chars[0], ['Y4']); ok('Ember Blade refuses a 4', use(0, 'ember_blade', [0]) !== '');
 // Shared Strength

@@ -195,13 +195,13 @@ window.SIRK = {
     siege_hammer:    { n: 'Siege Hammer', type: 'Wep', cls: 'boss', tier: 3.5, c: ['gte', 5], rg: [1, 1], t: 'Deal [?](+2R) damage.', fx: { dv: 1, r: 2 } },
     boulder_sling:   { n: 'Boulder Sling', type: 'Wep', cls: 'boss', tier: 3.5, c: 'even', rg: [2, 4], t: 'Deal 5(+R) damage.', fx: { d: 5, r: 1 } },
     stone_buckler:   { n: 'Stone Buckler', type: 'Item', cls: 'boss', tier: 3.5, c: 'any', t: 'Gain 4(+B) Armor this round. Each ally adjacent to you gains 2 Armor this round.', fx: { ar: 4, b: 1, allyAr: 2 } },
-    shoulder_charge: { n: 'Shoulder Charge', type: 'Skill', cls: 'boss', tier: 3.5, c: 'any', t: 'Move up to 2(+Y) to a hex adjacent to an ally. Your next attack this round deals +3 damage.', fx: { mv: 2, y: 1, nx: [3, 0, 0] } },
+    shoulder_charge: { n: 'Shoulder Rush', type: 'Skill', cls: 'boss', tier: 3.5, c: 'any', t: 'Move up to 2(+Y) to a hex adjacent to an ally. Your next attack this round deals +3 damage.', fx: { mv: 2, y: 1, nx: [3, 0, 0] } },
 
     /* Tusk Matriarch Boss Tier drops */
     boar_spear:  { n: 'Boar Spear', type: 'Wep', cls: 'boss', tier: 3.5, c: 'even', rg: [1, 2], t: 'Deal 4(+2R) damage.', fx: { d: 4, r: 2 } },
     hunting_bow: { n: 'Hunting Bow', type: 'Wep', cls: 'boss', tier: 3.5, c: 'odd', rg: [2, 4], t: 'Deal 4(+R) damage.', fx: { d: 4, r: 1 } },
     thick_hide:  { n: 'Thick Hide', type: 'Item', cls: 'boss', tier: 3.5, c: 'any', t: 'Gain 3(+B) Armor this round, plus 1 for each enemy adjacent to you.', fx: { ar: 3, b: 1, arAdjEnemy: 1 } },
-    tusk_charge: { n: 'Tusk Charge', type: 'Skill', cls: 'boss', tier: 3.5, c: 'any', t: 'Move up to 3(+Y) in a straight line. Deal 2(+R) damage to every enemy you pass or end next to.', fx: { mv: 3, y: 1, mvFirst: true, d: 2, r: 1, aoe: 1 } },
+    tusk_charge: { n: 'Tusk Rush', type: 'Skill', cls: 'boss', tier: 3.5, c: 'any', t: 'Move up to 3(+Y) in a straight line. Deal 2(+R) damage to every enemy you pass or end next to.', fx: { mv: 3, y: 1, mvFirst: true, d: 2, r: 1, aoe: 1 } },
 
     /* Consumables (proposed, 2026-11-17): brought in the Consumable slot as a stack of up to 4 copies of one item; each use spends a copy for good.
        Healing potions heal only yourself, a flat amount with no colour bonus (about 15% of base Health each: 2 / 3 / 4 at base 20, 5 at base 30, 7 at base 40). No Gold value: they can't be traded in. */
@@ -419,7 +419,7 @@ window.SIRK = {
         { n: 'Slice', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move 2. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
         { n: 'Thrust', e: 2, count: 2, tg: 'ldd', rg: 1, t: 'Move 3. Deal 4 damage.', ops: [['move', 3, 'toward'], ['dmg', 4, 'target']] },
         { n: 'Sweep', e: 1, count: 2, tg: 'adjacent', t: 'Deal 4 damage to all adjacent characters.', ops: [['dmg', 4, 'adjB']] },
-        { n: 'Charge', e: 3, count: 1, shuffle: true, tg: 'furthest', t: 'Move in a line to an empty space adjacent to the target. Deal 5 damage to the target and to characters moved through.', ops: [['move', 9, 'toward'], ['dmg', 5, 'target'], ['note', 'Characters the Red Knight moved through also take 5: add those hits by hand.']] }
+        { n: 'Rush', e: 3, count: 1, shuffle: true, tg: 'furthest', t: 'Move in a line to an empty space adjacent to the target. Deal 5 damage to the target and to characters moved through.', ops: [['move', 9, 'toward'], ['dmg', 5, 'target'], ['note', 'Characters the Red Knight moved through also take 5: add those hits by hand.']] }
       ] },
     { id: 'purple_mage', n: 'Purple Mage', tier: 1, hp: 22, color: '#7a4bb0', gold: 4,
       blurb: 'Purple lane. Stored dice pay for big hits, with bonuses for not moving.',
@@ -509,7 +509,7 @@ window.SIRK = {
       cards: [
         { n: 'Gore', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move 2. Deal 7 damage.', ops: [['move', 2, 'toward'], ['dmg', 7, 'target']] },
         { n: 'Tusk Sweep', e: 2, count: 2, tg: 'adjacent', t: 'Deal 6 damage to all adjacent characters.', ops: [['dmg', 6, 'adjB']] },
-        { n: 'Charge', e: 1, count: 2, tg: 'furthest', rg: 1, t: 'Move up to 4 towards the target. Deal 5 damage.', ops: [['move', 4, 'toward'], ['dmg', 5, 'target']] },
+        { n: 'Rush', e: 1, count: 2, tg: 'furthest', rg: 1, t: 'Move up to 4 towards the target. Deal 5 damage.', ops: [['move', 4, 'toward'], ['dmg', 5, 'target']] },
         { n: 'Call the Herd', e: 3, count: 1, shuffle: true, tg: 'self', t: 'Place 3 boars on empty hexes adjacent to the Tusk Matriarch.', ops: [['summon', 3]] }
       ] },
     { id: 'rune_warden', n: 'Rune Warden', tier: 3, hp: 88, two: true, color: '#4a7f8c', gold: 10, markHeal: 3,

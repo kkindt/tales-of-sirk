@@ -16,7 +16,7 @@ var D = {
   bone_pile: { t: 2.5, n: 'Bone Pile', c: 'any', r: 1, perDisc: 1, discCap: 10, k: [['d', 1]], lo: 0, hi: 4, text: 'Deal N(+R), +1 per die in your discard (up to 10).' },
   volley: { t: 3.5, n: 'Volley', c: 'odd', r: 2, ranged: 4, k: [['d', 1]], lo: 2, hi: 8, text: 'Deal N(+2R). Only from 3 hexes or more.' },
   hunters_mark: { t: 3.5, n: "Hunter's Mark", c: 'eq6', r: 2, ranged: 4, markHex: true, k: [['d', 1]], lo: 2, hi: 9, text: 'Deal N(+2R). This round, your attacks deal +1 per hex past 2.' },
-  reckless_charge: { t: 3.5, n: 'Reckless Charge', c: 'diff3', r: 2, mvDiff: true, mvFirst: true, k: [['d', 1]], lo: 1, hi: 7, text: 'Pay with two dice: move up to the difference in hexes, then deal N(+2R).' },
+  reckless_charge: { t: 3.5, n: 'Reckless Rush', c: 'diff3', r: 2, mvDiff: true, mvFirst: true, k: [['d', 1]], lo: 1, hi: 7, text: 'Pay with two dice: move up to the difference in hexes, then deal N(+2R).' },
   ember_blade_v5: { t: 3.5, n: 'Ember Blade (v5)', c: 'gte5', r: 2, k: [['d', 1], ['movedB', 1]], lo: 1, hi: 6, text: 'Deal N(+2R), plus N more if you moved this round.' },
   shared_strength: { t: 3.5, n: 'Shared Strength', c: 'even', r: 2, ranged: 4, k: [['d', 1]], lo: 1, hi: 7, text: "An ally's next attack this round deals +N(+2R) (scored as your own hit)." },
   splitting_maul: { t: 3.5, n: 'Splitting Maul', c: 'diff5', r: 2, k: [['d', 1]], lo: 4, hi: 16, text: 'Pay with a 1 and a 6: deal N(+2R) to the boss (adds not counted).' },

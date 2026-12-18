@@ -167,12 +167,12 @@
   ];
   var rk = boss('red_knight');
   rk.hp = 34; rk.facing = true;
-  rk.blurb = 'He faces and charges. Get behind him on Sweep, off the line on Charge, and punish the Opening.';
+  rk.blurb = 'He faces and charges. Get behind him on Sweep, off the line on Rush, and punish the Opening.';
   rk.cards = [
     { n: 'Slice', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
     { n: 'Thrust', e: 2, count: 2, tg: 'ldd', rg: 1, t: 'Move up to 3 toward whoever dealt damage last. Deal 4 damage.', ops: [['move', 3, 'toward'], ['dmg', 4, 'target']] },
     { n: 'Sweep', e: 1, count: 2, tg: 'adjacent', t: 'Deal 4 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 4, 'adjFront']] },
-    { n: 'Charge', e: 3, count: 1, shuffle: true, tg: 'furthest', mark: 'line', md: 5, opening: 2, t: 'On reveal, the line toward the furthest character is marked. He charges: 5 damage to everyone on the line, and he ends next to the target. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['tpadj']] }
+    { n: 'Rush', e: 3, count: 1, shuffle: true, tg: 'furthest', mark: 'line', md: 5, opening: 2, t: 'On reveal, the line toward the furthest character is marked. He charges: 5 damage to everyone on the line, and he ends next to the target. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['tpadj']] }
   ];
   /* the phone game's Rules sheet (ui.js RULES) for the reworked bosses */
 
@@ -218,15 +218,15 @@
     'Ground Pound': { t: 'Deal 12 damage to the target and every character adjacent to it.', ops: [['dmg', 12, 'tAdj']] },
     'Boulder Toss': { t: 'Deal 2 damage.', ops: [['dmg', 2, 'target']] },
     Earthshaker: { opening: 2, t: 'Deal 14 split damage. Alone, the target takes 28. Opening 2: its rear takes +2 next round.' } });
-  t2('tusk_matriarch', { hp: 38, herd: 3, blurb: 'Summons. She starts with 3 boars and Call the Herd brings 3 more. While any boar lives she is Hardened (half damage from attacks). Boars have 5 Health, move 1 and deal 3 to the closest hero after her ability. Tusk Sweep only hits her front; after a Charge her rear is open.' }, {
+  t2('tusk_matriarch', { hp: 38, herd: 3, blurb: 'Summons. She starts with 3 boars and Call the Herd brings 3 more. While any boar lives she is Hardened (half damage from attacks). Boars have 5 Health, move 1 and deal 3 to the closest hero after her ability. Tusk Sweep only hits her front; after a Rush her rear is open.' }, {
     Gore: { t: 'Move up to 2 toward the closest character. Deal 9 damage.', ops: [['move', 2, 'toward'], ['dmg', 9, 'target']] },
     'Tusk Sweep': { t: 'Deal 20 damage to each adjacent character in her front. Her rear is safe.', ops: [['dmg', 20, 'adjFront']] },
-    Charge: { opening: 2, t: 'Move up to 4 towards the target. Deal 3 damage. Opening 2: her rear takes +2 next round.', ops: [['move', 4, 'toward'], ['dmg', 3, 'target']] } });
+    Rush: { opening: 2, t: 'Move up to 4 towards the target. Deal 3 damage. Opening 2: her rear takes +2 next round.', ops: [['move', 4, 'toward'], ['dmg', 3, 'target']] } });
 
 
   S.v5rules = {
     slime: { sum: 'The first boss. It faces the hero it attacks.', pts: ["Slam hits the closest hero next to it for 6, but the Slime doesn't move. Step away and it misses.", 'Slither moves it up to 2 toward the closest hero and hits for 3.', 'Plop puts a crosshair on the furthest hero\'s hex. When it acts, the Slime leaps there: still on it, you take 6 and are pushed 1. Next to it, 2.', 'Acid Spray also hits everyone next to the target, so spread out.', 'Attacks from its rear (the green side) are where the Rogue shines.'] },
-    red_knight: { sum: 'A charging knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Charge marks the line to the furthest hero: everyone on it takes 22 and he charges down it.', 'After Charge he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
+    red_knight: { sum: 'A charging knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Rush marks the line to the furthest hero: everyone on it takes 22 and he charges down it.', 'After Rush he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
   };
   /* the other Tier 1 bosses (drafts approved by the user 2026-12-06); Health 40 is a first guess for 4-die hands */
   S.statusText.counter = 'Counter Stance: a hero who hits him from his front takes 2';
@@ -266,14 +266,14 @@
   S.v5rules.gale_roc = { sum: 'A giant bird in a windy arena.', pts: ['The wind blows one way. Shaded hexes are downwind of the Roc.', 'Every attack hits much harder on heroes downwind.', 'Downwind heroes are Blown away: pushed 2 with the wind and Staggered.', 'After a Dive it is Exposed: hit its rear for +2 next round.'] };
   S.v5rules.cinder_wyrm = { sum: 'A fire wyrm who never moves, but turns to face its target.', pts: ['When a card is revealed, it marks hexes with fire. Step out before it acts.', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.', 'Inferno burns everything not next to it, then leaves it Exposed: get behind it.'] };
   S.v5rules.siege_ogre = { sum: 'A huge ogre whose blows are shared. It never moves, but turns to face its target.', pts: ['Smash and Earthshaker are split damage: the target and everyone next to them share it. Alone, the target takes double.', 'Ground Pound hits the furthest hero and everyone next to them: spread out again.', 'Earthshaker leaves it Exposed: hit its rear for +2 next round.'] };
-  S.v5rules.tusk_matriarch = { sum: 'A boar queen who calls her herd.', pts: ['She starts with 3 boars. Call the Herd brings 3 more. While any boar lives, she takes half damage.', 'Boars have 5 Health. After her ability each moves 1 and hits the closest hero for 3.', 'Tusk Sweep only hits her front. After a Charge she is Exposed: hit her rear for +2.', 'Tap a boar on the board to aim at it.'] };
+  S.v5rules.tusk_matriarch = { sum: 'A boar queen who calls her herd.', pts: ['She starts with 3 boars. Call the Herd brings 3 more. While any boar lives, she takes half damage.', 'Boars have 5 Health. After her ability each moves 1 and hits the closest hero for 3.', 'Tusk Sweep only hits her front. After a Rush she is Exposed: hit her rear for +2.', 'Tap a boar on the board to aim at it.'] };
   /* ---------- Tier 1 pass 2 (user 2026-12-07): dodgeable hits are deadly, hits you can't dodge stay moderate. One common card per boss
      becomes dodgeable; Health about +15%. Target with the v5 bot (pairs, starting kits): reckless under 10%, careful about 90%+ ---------- */
   t2('red_knight', { hp: 40 }, {
     Slice: { t: 'Move up to 2 toward the closest character. Deal 10 damage.', ops: [['move', 2, 'toward'], ['dmg', 10, 'target']] },
     Thrust: { tg: 'closest', rg: null, mark: 'line', md: 21, t: 'On reveal, the line toward the closest character is marked. He thrusts along it: 21 damage to everyone on the line. He does not move.', ops: [['marks']] },
     Sweep: { t: 'Deal 21 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 21, 'adjFront']] },
-    Charge: { md: 22, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 22 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['charge']] } });
+    Rush: { md: 22, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 22 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['charge']] } });
   t2('purple_mage', { hp: 46, pullDmg: 10 }, {
     Beam: { t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 18 damage to the first character on it.', ops: [['markfirst', 18]] },
     Burst: { mark: 'tAdj', md: 14, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 14 damage.", ops: [['marks']] },
@@ -298,7 +298,7 @@
     Grind: { t: 'Deal 7 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 7, 'target'], ['grind']] },
     Avalanche: { t: 'Deal 22 damage to characters next to him and 1 to everyone else.', ops: [['dmg', 22, 'adjB'], ['dmg', 1, 'others']] } });
 
-  S.v5rules.red_knight = { sum: 'A charging knight. He faces his target; his front is deadly, his rear is safe.', pts: ['Slice moves him up to 2 toward the closest hero and hits for 10.', 'Thrust and Charge mark a line on reveal: step off it or take 21-22. Thrust stays put; Charge rushes him down the line. After Charge his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 21. Stand behind him.'] };
+  S.v5rules.red_knight = { sum: 'A charging knight. He faces his target; his front is deadly, his rear is safe.', pts: ['Slice moves him up to 2 toward the closest hero and hits for 10.', 'Thrust and Rush mark a line on reveal: step off it or take 21-22. Thrust stays put; Rush sends him down the line. After Rush his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 21. Stand behind him.'] };
   S.v5rules.purple_mage = { sum: 'A caster who strikes from range. Dodge his marks.', pts: ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 18.', 'Burst marks the closest hero\'s hex and every hex next to it: 14 there. Spread out and step off.', 'Blip teleports him next to the furthest hero (4 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 10.'] };
   S.v5rules.green_troll = { sum: 'A tough troll who heals himself.', pts: ["Rock Throw marks the furthest hero's hex and the hexes around it: 14 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 10.', 'Stink hits everyone next to him for 7 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'] };
   S.v5rules.orange_monk = { sum: 'A fast fighter. His front and his stances are deadly.', pts: ["Flurry moves him up to 2 and hits the closest hero twice for 5, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 20. Stand behind him.', 'Open Stance hits everyone next to him for 17, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 2 damage 5 times.'] };
@@ -307,14 +307,14 @@
   S.v5rules.storm_herald.pts[2] = 'Its rings hit hard (16-18) but Thunderstorm, which hits everyone, is small (6). It heals 4 for every hero its rings hit.';
   S.v5rules.gale_roc.pts[1] = 'Every attack is small upwind but hits hard downwind (16-18).';
   S.v5rules.cinder_wyrm.pts[0] = 'When a card is revealed, it marks hexes with fire (16-18 damage). Step out before it acts.';
-  S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 17. After a Charge she is Exposed: hit her rear for +2.';
+  S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 17. After a Rush she is Exposed: hit her rear for +2.';
   /* ---------- Tier 1 pass 3 (user 2026-12-08): too brutal. A hero should drop after about three mistakes, not one:
      two dodgeable hits plus one hit you can't dodge is about 20 (a hero's Health). Dodgeable hits about 8, the rest about 4. ---------- */
   t2('red_knight', {}, {
     Slice: { t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
     Thrust: { md: 8, t: 'On reveal, the line toward the closest character is marked. He thrusts along it: 8 damage to everyone on the line. He does not move.' },
     Sweep: { t: 'Deal 8 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 8, 'adjFront']] },
-    Charge: { md: 9, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 9 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.' } });
+    Rush: { md: 9, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 9 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.' } });
   t2('purple_mage', { pullDmg: 5 }, {
     Beam: { t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 8 damage to the first character on it.', ops: [['markfirst', 8]] },
     Burst: { md: 7, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 7 damage." },
@@ -338,7 +338,7 @@
     'Stone Fist': { md: 8, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 8 damage. He does not move." },
     Grind: { t: 'Deal 4 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 4, 'target'], ['grind']] },
     Avalanche: { t: 'Deal 9 damage to characters next to him and 1 to everyone else.', ops: [['dmg', 9, 'adjB'], ['dmg', 1, 'others']] } });
-  S.v5rules.red_knight.pts = ['Slice moves him up to 2 toward the closest hero and hits for 4.', 'Thrust and Charge mark a line on reveal: step off it or take 11-12. Thrust stays put; Charge rushes him down the line. After Charge his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 11. Stand behind him.'];
+  S.v5rules.red_knight.pts = ['Slice moves him up to 2 toward the closest hero and hits for 4.', 'Thrust and Rush mark a line on reveal: step off it or take 11-12. Thrust stays put; Rush sends him down the line. After Rush his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 11. Stand behind him.'];
   S.v5rules.purple_mage.pts = ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 11.', "Burst marks the closest hero's hex and every hex next to it: 10 there. Spread out and step off.", 'Blip teleports him next to the furthest hero (2 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 5.'];
   S.v5rules.green_troll.pts = ["Rock Throw marks the furthest hero's hex and the hexes around it: 10 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 5.', 'Stink hits everyone next to him for 3 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'];
   S.v5rules.orange_monk.pts = ["Flurry moves him up to 2 and hits the closest hero twice for 2, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 11. Stand behind him.', 'Open Stance hits everyone next to him for 10, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 1 damage 5 times.'];
@@ -350,7 +350,7 @@
   function setHit(id, card, n, val, txtFrom, txtTo) { var b = boss(id), c = b.cards.filter(function (x) { return x.n === card; })[0]; if (val.md != null) c.md = val.md; if (val.ops) c.ops = val.ops; if (txtFrom) c.t = c.t.replace(txtFrom, txtTo); }
   setHit('red_knight', 'Thrust', 0, { md: 11 }, '8 damage', '11 damage');
   setHit('red_knight', 'Sweep', 0, { ops: [['dmg', 11, 'adjFront']] }, '8 damage', '11 damage');
-  setHit('red_knight', 'Charge', 0, { md: 12 }, '9 damage', '12 damage');
+  setHit('red_knight', 'Rush', 0, { md: 12 }, '9 damage', '12 damage');
   setHit('purple_mage', 'Beam', 0, { ops: [['markfirst', 11]] }, '8 damage', '11 damage');
   setHit('purple_mage', 'Burst', 0, { md: 10 }, 'take 7', 'take 10');
   setHit('green_troll', 'Rock Throw', 0, { md: 10 }, 'take 7', 'take 10');
@@ -455,7 +455,7 @@
   nd('volley', { n: 'Volley', type: 'Wep', tier: 3.5, c: 'odd', rg: [3, 5], t: 'Deal 3(+2R) damage. Only from 3 hexes or more.', fx: { d: 3, r: 2 } });      // 0.93
   nd('hunters_mark', { n: "Hunter's Mark", type: 'Wep', tier: 3.5, c: ['eq', 6], rg: [2, 4], t: 'Deal 5(+2R) damage. This round, your ranged attacks deal +1 for each hex past 2 to their target.', fx: { d: 5, r: 2, markHex: true } });      // 1.07
   nd('grappling_hook', { n: 'Grappling Hook', type: 'Item', tier: 3.5, c: 'odd', t: 'Move an ally within 3 up to 2 hexes.', fx: { sp: 'grapple' } });
-  nd('reckless_charge', { n: 'Reckless Charge', type: 'Skill', tier: 3.5, c: 'diff3', t: 'Move up to the difference between the two dice, then deal 2(+R) damage to an enemy next to you.', fx: { mvDiff: true, mvFirst: true, d: 2, r: 1, drg: [1, 1] } });      // 0.87
+  nd('reckless_charge', { n: 'Reckless Rush', type: 'Skill', tier: 3.5, c: 'diff3', t: 'Move up to the difference between the two dice, then deal 2(+R) damage to an enemy next to you.', fx: { mvDiff: true, mvFirst: true, d: 2, r: 1, drg: [1, 1] } });      // 0.87
   nd('shared_strength', { n: 'Shared Strength', type: 'Skill', tier: 3.5, c: 'even', t: "An ally's next attack this round deals +3(+2R) damage.", fx: { sp: 'shared', sh: 3, shR: 2 } });      // 0.78 (scored as your own hit)
   nd('splitting_maul', { n: 'Splitting Maul', type: 'Wep', tier: 3.5, c: 'diff5', rg: [1, 1], t: 'Pay with a [1] and a [6]: deal 10(+2R) damage to the boss, and 5 to every add next to it.', fx: { d: 10, r: 2, addsNear: 5 } });      // 1.00 (adds not counted)
   nd('anchor_stance', { n: 'Anchor Stance', type: 'Item', tier: 3.5, c: 'even', t: "Gain 3(+B) Armor this round. You can't be moved this round.", fx: { ar: 3, b: 1, noPush: true } });      // x1.06
@@ -851,9 +851,9 @@
     [['Flame Line', 3, 4, 'target'], ['Ring of Fire', 2, 3, 'target'], ['Meteor', 2, 4, 'target'], ['Inferno', 3, 5, 'all']].forEach(function (x) { set('cinder_wyrm', x[0], { ops: [['dmg', x[2], x[3]], ['marks']] }); txt('cinder_wyrm', x[0], 'Deal ' + x[1] + ' damage', 'Deal ' + x[2] + ' damage'); });
     bs('siege_ogre').hp = 60;
     bs('tusk_matriarch').hp = 42;
-    set('tusk_matriarch', 'Charge', { ops: [['move', 4, 'toward'], ['dmg', 8, 'target']] }); txt('tusk_matriarch', 'Charge', 'Deal 3 damage', 'Deal 8 damage');
+    set('tusk_matriarch', 'Rush', { ops: [['move', 4, 'toward'], ['dmg', 8, 'target']] }); txt('tusk_matriarch', 'Rush', 'Deal 3 damage', 'Deal 8 damage');
     S.v5rules.storm_herald.pts[2] = 'Its rings hit hard (16-18). Lightning Bolt also deals 2 to everyone, and Thunderstorm deals 6 to everyone. It heals 4 for every hero its rings hit.';
-    S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 17. Charge runs down the furthest hero for 8 and leaves her Exposed: hit her rear for +2.';
+    S.v5rules.tusk_matriarch.pts[2] = 'Tusk Sweep hits her front for 17. Rush runs down the furthest hero for 8 and leaves her Exposed: hit her rear for +2.';
   })();
   /* Amulet and Bracelet for v5 (2026-12-17, tools/v5trink.js): as a fifth action a Trinket costs no die and no Energy, so it should lift careful pairs more than a good attack but less than the best
      Shield or heal. Win-rate lift, both heroes: Tier 3 Flicker Knife +14, Healing Light +2 +31, Life Amulet +23 (kept), Iron Heart +4/+1 +30, now +2/+1 +26. Tier 5 Flicker Knife +14, Healing Light +4 +18, Titan +15 and Mithril Heart +10/+1 both above it. */
