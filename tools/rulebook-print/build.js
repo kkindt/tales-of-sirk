@@ -20,6 +20,8 @@ const PIC = [['A fight:', 'fight', 5.6], ['A Rogue ready', 'setup', 4.6], ['The 
   ['A line of hexes', 'marked', 4.6]];
 
 function prep(md) {
+  // the doc export splits back-to-back bold runs ("**Class **Passive:****"): join them again
+  md = md.replace(/\*\*([^*\n]+?) \*\*([^*\n]+?)\*\*\*\*/g, '**$1 $2**').replace(/\*\*([^*\n]+?) \*\*([^*\n]+?), \*\*/g, '**$1 $2, ');
   md = md.replace(/&#91;image: ([^\n]*?)\\\]/g, function (m, alt) {
     const alt2 = alt.replace(/&#39;|’/g, "'");
     const p = PIC.find(x => alt2.startsWith(x[0]));

@@ -89,10 +89,10 @@ Every hero also knows two basic moves. Colors don’t boost them.
 
 ### Your class
 
-Your class card gives you two special powers:
+Your class card gives you two special powers, and both work from your very first fight:
 
-- A **passive** that is always on.
-- An **active**, a \[12!\] Countdown. Using it costs no Energy.
+- Your **Class Passive** is always on.
+- Your **Class Active** is a \[12!\] Countdown. Dice you don’t spend park on it by themselves at the end of each round, and you can add more any time. When it’s full, use it for no Energy!
 
 ### Consumables
 
@@ -177,7 +177,7 @@ Shopping time! Two shops open in the Town Hub:
 - **General Store:** stronger gear for your classes, plus Trinkets.
 - **Specialty Shop:** combo pieces, and actions any class can use.
 
-Cards for sale lie face up. When someone buys one, deal a new one in its place. Don’t like what you see? Pay 2 Gold to deal fresh cards in every row of a shop.
+Cards for sale lie face up. When someone buys one, deal a new one in its place. Don’t like what you see? Pay 2 Gold to **Restock a shop**: fresh cards in every row.
 
 **Trinkets** are always on and cost nothing to use. A Trinket fills one of your 5 action slots, and each hero can bring only one.
 
@@ -223,7 +223,7 @@ The air is thin up here, and the bosses are legends. Every hero starts these fig
 
 - **Bigger shops:** both shops add a Tier 5 section. The Tier 3 cards stay for sale.
 - **Double loot:** after a win, each hero also gets a second drop, a **Relic**.
-- **Capstones:** Trinkets that supercharge your class passive or active. Each hero can bring only one.
+- **Capstones:** Trinkets that supercharge your Class Passive or Class Active. Each hero can bring only one.
 - **Knockback:** you get shoved straight away from the boss. Hit something on the way? You stop and take 2 damage.
 - **Phases:** some bosses don’t stay down at 0 Health. The round ends, and a new phase begins with new cards and new rules.
 
