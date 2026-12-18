@@ -1120,7 +1120,7 @@ function storeDie(ci, aid) {
   var c = F.chars[ci], dice = selDice(c);
   if (F.phase !== 'act') { toast('Reveal the boss card first.'); return; }
   var multi = A[aid].multi;
-  var stN = 1 + (c.t6 && c.t6.storeN || 0); if (c.storeUsed >= stN && !multi) { toast('You can park ' + (stN === 1 ? 'one die' : stN + ' dice') + ' on Store actions per round.'); return; }
+  var stN = 1 + (c.t6 && c.t6.storeN || 0); if (c.storeUsed >= stN && !multi) { toast('You can park ' + (stN === 1 ? 'one die' : stN + ' dice') + ' on Charge actions per round.'); return; }
   if (dice.length !== 1) { toast('Select one die to store.'); return; }
   c.hand.splice(c.hand.indexOf(dice[0]), 1);
   if (multi) { var old = c.stored[aid]; c.stored[aid] = old ? { v: old.v + dice[0].v, c: old.c, list: (old.list || [old]).concat([dice[0]]) } : dice[0]; }      // Capstone: any number of dice on this action
@@ -2467,7 +2467,7 @@ function boardSvg() {
 function actRow(ci, aid) {
   var c = F.chars[ci], a = A[aid], e = a.e == null ? 1 : a.e, s, why;
   var head = '<div class="row"><b>' + esc(a.n) + '</b><span class="tag cost">' + costTxt(a) + '</span>' + (e !== 1 ? '<span class="tag">' + e + ' Energy</span>' : '') +
-    (a.rg ? '<span class="tag">Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') + '</span>' : '') + (a.store ? '<span class="tag">Store</span>' : '') + '</div>';
+    (a.rg ? '<span class="tag">Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') + '</span>' : '') + (a.store ? '<span class="tag">Charge</span>' : '') + '</div>';
   if (isCd(a)) {
     var st = c.cd[aid] || { val: 0 }, full = st.val >= cdNeed(aid, c);
     return '<div class="act' + (full ? ' can' : '') + '">' + head + '<div class="t">' + esc(a.t) + '</div><div class="row"><span class="pill">' + st.val + ' / ' + cdNeed(aid, c) + '</span>' +
@@ -2476,7 +2476,7 @@ function actRow(ci, aid) {
   why = F.phase === 'act' ? canUse(ci, aid) : 'x';
   s = '<div class="act' + (!why ? ' can' : '') + '">' + head + '<div class="t">' + esc(a.t) + '</div><div class="row">';
   s += '<button class="mini' + (!why ? ' primary' : '') + '" data-do="use" data-a="' + aid + '">Use</button>';
-  if (a.store) s += '<button class="mini" data-do="store" data-a="' + aid + '">Store selected die</button>' + (c.stored[aid] ? '<span class="pill">stored ' + dieTxt(c.stored[aid]) + '</span>' : '');
+  if (a.store) s += '<button class="mini" data-do="store" data-a="' + aid + '">Charge with the selected die</button>' + (c.stored[aid] ? '<span class="pill">stored ' + dieTxt(c.stored[aid]) + '</span>' : '');
   if (a.fx.chain && c.chain[aid] != null) s += '<span class="pill">Chain on ' + c.chain[aid] + '</span>';
   if (a.fx.sp === 'haki') s += '<span class="pill">' + (c.haki ? 'stance ' + dieTxt(c.haki) : 'no stance die') + (c.dodge ? ' · dodging' : '') + '</span>';
   if (a.type === 'Cons') s += '<span class="pill">' + (c.cons[aid] || 0) + ' left</span>';
@@ -2739,7 +2739,7 @@ function storeSvcs() {
     if (!shopOpen(+r[0][1])) return;
     st.row[r[0]].forEach(function (id, j) { out.push({ id: 'store:' + r[0] + ':' + j, n: 'General Store: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: S.v5store.price[A[id].tier], shopRow: r[0], shopIdx: j, shopId: id }); });
   });
-  out.push({ id: 'store_refresh', n: 'General Store: Refresh the store (new cards in every open row)', cost: S.v5store.refresh, storeRefresh: true });
+  out.push({ id: 'store_refresh', n: 'General Store: Restock (new cards in every open row)', cost: S.v5store.refresh, storeRefresh: true });
   return out;
 }
 function shopSvcs() {
@@ -2749,7 +2749,7 @@ function shopSvcs() {
     if (!shopOpen(+r[0][1])) return;
     sh.row[r[0]].forEach(function (id, j) { out.push({ id: 'shop:' + r[0] + ':' + j, n: 'Specialty Shop: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: shopPrice(id), shopRow: r[0], shopIdx: j, shopId: id }); });
   });
-  out.push({ id: 'shop_refresh', n: 'Specialty Shop: Refresh the shop (3 new cards in every open row)', cost: S.v5shop.refresh, shopRefresh: true });
+  out.push({ id: 'shop_refresh', n: 'Specialty Shop: Restock (3 new cards in every open row)', cost: S.v5shop.refresh, shopRefresh: true });
   return out;
 }
 function foundRemedies() { var all = window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'test'; return Object.keys(all ? A : C.found || {}).filter(function (id) { return A[id] && A[id].fam === 'Remedy' && !A[id].v4only; }); }      // Testing: every Remedy
@@ -2795,7 +2795,7 @@ function shopSections(loc, list, btn) {
     s += '</section>';
   });
   var rf = list.filter(function (x) { return x.storeRefresh || x.shopRefresh; })[0];
-  if (rf) s += btn({ id: rf.id, n: loc + ': Refresh: deal ' + total + ' cards again', cost: rf.cost, deal: deal.join('. ') + '. The cards shown shuffle back into their decks first.' });
+  if (rf) s += btn({ id: rf.id, n: loc + ': Restock: deal ' + total + ' new cards', cost: rf.cost, deal: deal.join('. ') + '. The cards shown shuffle back into their decks first.' });
   return s;
 }
 function townHtml(loc) {      // loc: show only that place's services, as buttons (the phone game's town map); none: every service in a menu (Playtest Table)
@@ -2812,7 +2812,7 @@ function townHtml(loc) {      // loc: show only that place's services, as button
     '<select id="town-svc" data-town="svc" aria-label="What to buy">' + list.map(function (x) { var c = svcCost(pc, x); return '<option value="' + x.id + '"' + (x.id === TRADE.svc ? ' selected' : '') + '>' + esc(x.n) + (c == null ? ' (maxed)' : ' · ' + c + ' Gold') + '</option>'; }).join('') + '</select></div>');
   var tu = UI.town || (UI.town = { q: '', closed: {} }), tq = tu.q.toLowerCase(), byId = {}, order = [];
   stash().forEach(function (id, j) { if (!A[id] || isCons(id)) return; if (!byId[id]) { byId[id] = []; order.push(id); } byId[id].push(j); });      // Consumables can't be traded in
-  if (loc && sv) s += '<div class="buying"><span class="small">Trading for</span>' + '<div class="row spread"><b>' + esc(sv.shopId ? A[sv.shopId].n + ' · Tier ' + A[sv.shopId].tier : sv.deal || sv.storeRefresh || sv.shopRefresh ? 'Refresh' : sv.n.split(': ').slice(1).join(': ') || sv.n) + '</b><span class="stats">' + offered + ' of ' + (cost == null ? '–' : cost) + ' Gold</span></div>' + (sv.shopId ? '<span class="small">' + esc((A[sv.shopId].type === 'Trinket' ? '' : costTxt(A[sv.shopId]) + ' · ') + A[sv.shopId].t) + '</span>' : '') + '</div>';      // stays on screen while the stash scrolls (user 2026-12-17)
+  if (loc && sv) s += '<div class="buying"><span class="small">Trading for</span>' + '<div class="row spread"><b>' + esc(sv.shopId ? A[sv.shopId].n + ' · Tier ' + A[sv.shopId].tier : sv.deal || sv.storeRefresh || sv.shopRefresh ? 'Restock' : sv.n.split(': ').slice(1).join(': ') || sv.n) + '</b><span class="stats">' + offered + ' of ' + (cost == null ? '–' : cost) + ' Gold</span></div>' + (sv.shopId ? '<span class="small">' + esc((A[sv.shopId].type === 'Trinket' ? '' : costTxt(A[sv.shopId]) + ' · ') + A[sv.shopId].t) + '</span>' : '') + '</div>';      // stays on screen while the stash scrolls (user 2026-12-17)
   s += '<h3>Trade in from the shared stash</h3><p class="small muted">Actions a hero brings stay with them: untick them in the Camp to trade them in.</p><div class="row small"><input type="text" id="town-q" data-town="q" value="' + esc(tu.q) + '" placeholder="Search" aria-label="Search what to trade in" style="width:150px">' +
        (TRADE.picks.length ? '<button class="mini ghost" data-do="tradeclear">Untick all (' + TRADE.picks.length + ')</button>' : '') + '<span class="muted">Consumables can\'t be traded in.</span></div>';
   GROUPS.forEach(function (gr) {

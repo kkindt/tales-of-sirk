@@ -495,7 +495,7 @@ function heroHtml(pc, i) {
   var c = C(), test = U.mode === 'test', cn = pc.load.filter(X.isCons)[0], reg = X.regular(pc.load);
   var s = '<div class="bar"><div class="row spread"><button class="mini back" data-do="uihero">◀ ' + (test ? 'Party' : 'Camp') + '</button><div style="text-align:right"><h1>' + esc(pc.name) + '</h1><div class="small">' + esc(pc.cls) + (X.V5 ? '' : ' · ' + esc(pc.bg)) + '</div></div></div></div>';
   s += '<div class="herostage">' + classArt(pc.cls, { bg: true, w: 150 }) + '<div class="hinfo">' + statChips(pc) + diceChips(pc) + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div></div></div>' + legendHtml();
-  if (X.V5) s += '<div class="panel"><b>Class passive:</b> ' + esc(S.backgrounds[pc.bg].passive) + '<br><b>Class active, ' + esc(S.backgrounds[pc.bg].n) + ' [' + (S.activeNeed || 7) + '!]:</b> ' + esc(S.backgrounds[pc.bg].active) + ' <span class="small muted">Free to resolve, no color bonus. Leftover dice park on it at the end of each round.</span>' + (pc.pips && Object.keys(pc.pips).length ? '<br><b>Smith pips:</b> ' + Object.keys(pc.pips).map(function (id) { return esc(A[id] ? A[id].n : id) + ' <span class="pip pip' + pc.pips[id] + '">+' + pc.pips[id] + '</span>'; }).join(', ') : '') + '</div>';
+  if (X.V5) s += '<div class="panel"><b>Class Passive:</b> ' + esc(S.backgrounds[pc.bg].passive) + '<br><b>Class Active, ' + esc(S.backgrounds[pc.bg].n) + ' [' + (S.activeNeed || 7) + '!]:</b> ' + esc(S.backgrounds[pc.bg].active) + ' <span class="small muted">Free to resolve, no color bonus. Leftover dice park on it at the end of each round.</span>' + (pc.pips && Object.keys(pc.pips).length ? '<br><b>Smith pips:</b> ' + Object.keys(pc.pips).map(function (id) { return esc(A[id] ? A[id].n : id) + ' <span class="pip pip' + pc.pips[id] + '">+' + pc.pips[id] + '</span>'; }).join(', ') : '') + '</div>';
   s += '<details class="panel"><summary>Edit hero: name, class' + (X.V5 ? '' : ', background') + '</summary>' + heroFields(pc, i, c) + (X.V5 ? '' : '<p class="small muted">Background passive: ' + esc(S.backgrounds[pc.bg].passive) + '<br>Active: ' + esc(S.backgrounds[pc.bg].active) + '</p>') + '</details>';
   if (test) s += '<details class="panel"' + ((window.SIRKTT || {})[i] ? ' open' : '') + ' ontoggle="(window.SIRKTT = window.SIRKTT || {})[' + i + '] = this.open"><summary>Test tools</summary><div class="row small"><span class="muted">Adjust</span>' + (X.V5 ? ['hp', 'armor', 'int'] : ['hp', 'power', 'armor', 'speed', 'int']).map(function (k) { return '<button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':-1">' + k + ' −</button><button class="mini" data-do="mod" data-a="' + i + '" data-b="' + k + ':1">' + k + ' +</button>'; }).join('') + '</div>' + X.testToolsHtml(pc, i) + '</details>';
   s += '<div class="slots"><div class="slotgrid">';
@@ -534,14 +534,14 @@ var GEAR5 = {      // v5 (Rulebook 9.1): the 4 starting actions at the region's 
 };
 var SHORT = { 'General Store': 'Gear for your classes and a Trinket, face up.', 'Smith': 'Add a color pip to an action you bring.', 'Specialty Shop': 'Class combo pieces and any-class actions, face up.' };      // shorter notes on the town map (v5)
 var PLACES = [      // the Town Hub map: each place opens its own menu
-  ['General Store', 'GS', '#8a6a3a', (window.SIRK && window.SIRK.v5store) ? 'Three Class Gear cards for the classes in your party and one Trinket, face up: Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; refresh the whole store for 2 Gold.' : 'Trade in actions for a random action of a chosen Tier.'],
+  ['General Store', 'GS', '#8a6a3a', (window.SIRK && window.SIRK.v5store) ? 'Three Class Gear cards for the classes in your party and one Trinket, face up: Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; Restock the whole store for 2 Gold.' : 'Trade in actions for a random action of a chosen Tier.'],
   (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring with a pip: its color bonus grows by 1, on the same part the bonus already adds to (damage, Armor, healing or movement), when it is paid with the color you choose. A bonus counts once per action, however many dice of that color pay for it. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
   ["Mage's Guild", 'MG', '#3949ab', '+1 Intellect for good: one more die each round.'],
   (window.SIRK && window.SIRK.v5) ? null : ['Training Gym', 'TG', '#2f7a38', '+1 Speed for good.'],
   ["Brawler's Pit", 'BP', '#7a3a2a', '+10 Health for good.'],
   ['Apothecary', 'Ap', '#5a8a7a', 'Healing potions and Remedies you have found.'],
   ["Gambler's Den", 'GD', '#6a3f9a', 'Change die colors, gain a Wild die, cut dice, or buy one of the few special dice.'],
-  (window.SIRK && window.SIRK.v5) ? ['Specialty Shop', 'SS', '#2a6a7a', 'Rows of three face-up cards: class combo pieces and actions any class can use, Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; refresh the whole shop for 2 Gold.'] : null
+  (window.SIRK && window.SIRK.v5) ? ['Specialty Shop', 'SS', '#2a6a7a', 'Rows of three face-up cards: class combo pieces and actions any class can use, Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; Restock the whole shop for 2 Gold.'] : null
 ].filter(Boolean);
 H.uitown = function (loc) { U.townLoc = loc || null; window.scrollTo(0, 0); };
 // bottom menu bar (like Clash Royale's): Camp, Map, Town Hub
@@ -616,7 +616,7 @@ function setupHtml() {
   c.party.forEach(function (pc, i) {
     var stt = X.stats(pc);
     s += '<div class="panel setuphero"><div class="row" style="align-items:flex-start;flex-wrap:nowrap">' + classArt(pc.cls, { bg: true, w: 84 }) + '<div><h3>Hero ' + (i + 1) + '</h3>' + heroFields(pc, i, c) + '</div></div>' + '<div class="role">' + esc(roleTxt(pc.cls)) + '</div><div class="small muted">Starts with: ' + pc.load.map(function (id) { return esc(A[id].n); }).join(', ') + '.</div>' +
-      '<div class="small muted">' + (X.V5 ? 'Passive: ' : 'Background: ') + esc(S.backgrounds[pc.bg].passive) + '</div></div>';
+      '<div class="small muted">' + (X.V5 ? 'Class Passive: ' : 'Background: ') + esc(S.backgrounds[pc.bg].passive) + '</div></div>';
   });
   if (c.party.length < 4) s += '<div class="row" style="padding:0 10px"><button data-do="addchar">Add a hero</button></div>';
   return s + '<div class="dock"><div><button class="primary" data-do="uibegin">Begin the adventure</button></div></div>';
@@ -857,7 +857,7 @@ function hintHtml(F) {
   else if (h.kind === 'resolve') t = an + ' is full: tap Resolve on it.';
   else if (h.kind === 'use') { var fx = a.fx, why = fx.sp === 'taunt' ? "Taunt pulls the boss's attack onto you." : fx.hl ? 'A heal where it is needed most.' : fx.ar ? "Armor soaks the boss's coming hit." : (fx.d != null || fx.dv) ? 'It is the best hit you can make right now.' : (fx.mv || fx.sp === 'teleport') ? 'Moving gets you into Range, or out of harm\'s way.' : '';
     t = 'Tap the ' + h.ids.map(function (id) { return dieName(c, id); }).join(' and the ') + ' die' + (h.ids.length > 1 ? 's' : '') + ', then tap ' + an + (h.en != null && F.adds[h.en] ? ' (aim at the ' + F.adds[h.en].n + ' first: tap it on the board)' : '') + '. ' + why; }
-  else if (h.kind === 'park' && !(h.aid === 'bg' && firstFight())) t = 'Nothing fits well now. Park the ' + dieName(c, h.ids[0]) + ' on ' + an + ': Countdowns save dice for later, at no Energy.';
+  else if (h.kind === 'park' && !(h.aid === 'bg' && firstFight() && !X.V5)) t = 'Nothing fits well now. Park the ' + dieName(c, h.ids[0]) + ' on ' + an + ': Countdowns save dice for later, at no Energy.';
   else t = 'Nothing useful is left for ' + c.name + ' this round. Switch heroes, or end the round.';
   return '<div class="card prompt hintcard row spread"><span><b>Hint:</b> ' + esc(t) + '</span><button class="mini" data-do="uihintx">OK</button></div>';
 }
@@ -963,7 +963,7 @@ function actFrame(F, ci, aid, kind) {      // one action frame: tap to use (or p
   return '<button class="' + cls + '" data-do="' + dd + '" data-a="' + aid + '" data-tip="' + aid + '" style="--tc:' + tc[0] + '">' + (kind === 'base' ? '' : '<span class="sband">' + tc[1] + '</span>') + '<span class="sname">' + esc(a.n) + (X.V5 && X.pipOf(C().party[c.pi], aid) ? ' <span class="pip pip' + X.pipOf(C().party[c.pi], aid) + '">+' + X.pipOf(C().party[c.pi], aid) + '</span>' : '') + '</span><span class="arow"><span class="tag cost">' + X.costTxt(a) + '</span>' + (e !== 1 ? '<span class="tag">' + e + 'E</span>' : '') + '</span>' + sub + '</button>';
 }
 function bgHtml(F) {      // the background active: a Countdown bar above the action frames
-  if (firstFight()) return '';
+  if (firstFight() && !X.V5) return '';      // v5: the Class Active and Class Passive both start in the first fight (user 2026-12-18)
   var c = F.chars[F.sel.ci], bst = c.cd.bg || { val: 0 }, need = X.cdNeed('bg', c), full = bst.val >= need;
   return '<div id="fbg" class="bgbar act' + (full ? ' can' : '') + (hintOn(F) && U.hint.aid === 'bg' ? ' hintact' : '') + '" data-tip="bg"><span class="bglab"><b>' + esc(X.bgName(c)) + '</b> <span class="tag cost">[' + need + '!]</span></span><span class="cdbar"><i style="width:' + Math.min(100, 100 * bst.val / need) + '%"></i><b>' + bst.val + '/' + need + '</b></span>' +
     '<button class="mini" data-do="park" data-a="bg">Park</button><button class="mini' + (full ? ' primary' : '') + '" data-do="resolve" data-a="bg"' + (full ? '' : ' disabled') + '>Resolve</button></div>';
@@ -989,10 +989,10 @@ function baseHtml(F) {
 function tipHtml(F) {      // hold an action (hover on a computer) for its details
   var aid = U.tip; if (!aid) return '';
   var c = F.chars[F.sel.ci];
-  if (aid === 'bg') { var bg = S.backgrounds[c.bg]; return '<div class="tipb" data-do="uitipx"><b>' + esc(X.bgName(c)) + '</b> <span class="tag">' + (X.V5 ? 'Class active' : 'Background') + '</span><p>Active (Countdown, free to resolve' + (X.V5 ? ', no color bonus; leftover dice park here at the end of the round' : '') + '): ' + gloss(bg.active) + '</p><p>Passive: ' + gloss(bg.passive) + '</p></div>'; }
+  if (aid === 'bg') { var bg = S.backgrounds[c.bg]; return '<div class="tipb" data-do="uitipx"><b>' + esc(X.bgName(c)) + '</b> <span class="tag">' + (X.V5 ? 'Class Active' : 'Background') + '</span><p>' + (X.V5 ? 'Class Active' : 'Active') + ' (Countdown, free to resolve' + (X.V5 ? ', no color bonus; leftover dice park here at the end of the round' : '') + '): ' + gloss(bg.active) + '</p><p>' + (X.V5 ? 'Class Passive' : 'Passive') + ': ' + gloss(bg.passive) + '</p></div>'; }
   var a = A[aid]; if (!a) return '';
   var e = a.e == null ? 1 : a.e, ex = [];
-  if (a.store) ex.push('<button class="mini" data-do="store" data-a="' + aid + '">Store the chosen die</button>');
+  if (a.store) ex.push('<button class="mini" data-do="store" data-a="' + aid + '">Charge with the chosen die</button>');
   if (a.fx.sp === 'haki') ex.push(pill('', c.haki ? 'stance ' + c.haki.c + c.haki.v : 'no stance die'));
   if (F.phase === 'act' && X.canUse(F.sel.ci, aid) && !X.isCd(a)) ex.push('<span class="small" style="color:#ff9f8f">' + esc(X.canUse(F.sel.ci, aid)) + '</span>');
   return '<div class="tipb" data-do="uitipx"><b>' + esc(a.n) + '</b> <span class="tag cost">' + X.costTxt(a) + '</span> <span class="tag">' + frameColor(a)[1] + (e !== 1 ? ' · ' + e + ' Energy' : '') + (a.rg ? ' · Range ' + a.rg[0] + (a.rg[1] !== a.rg[0] ? '-' + a.rg[1] : '') : '') + '</span><p>' + gloss(a.t) + '</p>' + rangeLine(F) + (ex.length ? '<div class="row">' + ex.join('') + '</div>' : '') + '<div class="small muted">Tap to close.</div></div>';
@@ -1214,7 +1214,7 @@ var TERMS = {
   'Exposed': 'Until the end of the next round the boss doesn\'t turn on reveal, and each hero\'s first attack from its rear deals more.',
   'Linger': 'A boss card that resolves again: it waits beside the deck and acts again right after the next card.',
   'Echo': 'Your action resolves again at the start of next round, before anyone acts (its die stays parked on it).',
-  'Store': 'Once a round you may park a die on a Store action (no Energy). Its number adds to the die you pay with later.',
+  'Charge': 'Once a round you may park a die on a Charge action (no Energy). Until the end of the round, its number adds to the die you pay with.',
   'Chain': 'You can use it again this round with a die showing the same number.',
   'Countdown': 'Park dice on it (no Energy) to add up their numbers over any number of rounds. When the total reaches the cost, Resolve it.',
   'Blight': 'Healing on you is halved. At 3 Blight you are Overcome: you take damage and lose 1 Energy next round. Blight fades by 1 in a round you gain none.',
@@ -1315,7 +1315,7 @@ var TUT = [
   { id: 'mv2', act: true, when: function (x) { var g = guide(x); return g && x.F.sel.dice.length === 1 && g.odd && !x.F.mode && x.F.chars[x.F.sel.ci].hand.some(function (d) { return d.id === x.F.sel.dice[0] && d.v % 2; }); }, sel: function (x) { return '#factions [data-do=use][data-a="' + guide(x).id + '"]'; }, text: function (x) { return 'Now tap ' + guide(x).n + '.'; } },
   { id: 'mv3', act: true, when: function (x) { return x.scr === 'fight' && x.first && x.F.round === 1 && x.F.mode && x.F.mode.k === 'move'; }, sel: '#fstage', with: '#fprompt', text: "Tap a glowing hex toward the boss. Tap it again, or tap Move here, to confirm.\n\nYou don't have to use the whole move: tap Done to stop early." },
   { id: 'mv4', when: function (x) { var c = x.F && x.F.chars[x.F.sel.ci]; return x.scr === 'fight' && x.first && x.calm && x.F.round === 1 && c.moved && c.energy > 0; }, sel: '#factions', text: "Nice! Now spend the Energy you have left on an attack.\n\nTap a die that fits your weapon's cost, then tap the weapon. If the boss is still out of Range, move again.\n\nThen switch to your other heroes with the tabs on the left." },
-  { id: 'countdown', when: function (x) { return x.scr === 'fight' && x.calm && (x.first ? cdHero(x.F) : true); }, sel: function (x) { return x.first ? '#factions .act.cdact' : '#fbg'; }, text: function (x) { return x.first ? 'A cost with ! is a Countdown, like [7!].\n\nTap a die, then tap the Countdown to park it there for free. Its total adds up over as many rounds as you like. When it reaches the number, tap it again to use it (1 Energy).\n\nIt is a good use for dice nothing else wants.' : 'A cost with ! is a Countdown, like [7!].\n\nPark dice on it for free to add up their numbers. When the total reaches the number, use it.\n\nEvery hero\'s ' + ((window.SIRK && window.SIRK.v5) ? 'class active' : 'background') + ' works this way: the bar above your actions. Park adds the chosen die, and Go uses it for free. Its passive gives you an extra die when its condition is met.'; } },
+  { id: 'countdown', when: function (x) { return x.scr === 'fight' && x.calm && (x.first && !X.V5 ? cdHero(x.F) : true); }, sel: function (x) { return x.first && !X.V5 ? '#factions .act.cdact' : '#fbg'; }, text: function (x) { return X.V5 ? "This bar is your hero's Class Active, a [12!] Countdown. A cost with ! adds up: park dice on it for free, over as many rounds as you like. Dice you don't spend park here by themselves at the end of each round.\n\nWhen it's full, tap Resolve to use it for free.\n\nYour class also has a Class Passive that is always on. Hold the bar to read both." : x.first ? 'A cost with ! is a Countdown, like [7!].\n\nTap a die, then tap the Countdown to park it there for free. Its total adds up over as many rounds as you like. When it reaches the number, tap it again to use it (1 Energy).\n\nIt is a good use for dice nothing else wants.' : 'A cost with ! is a Countdown, like [7!].\n\nPark dice on it for free to add up their numbers. When the total reaches the number, use it.\n\nEvery hero\'s ' + ((window.SIRK && window.SIRK.v5) ? 'class active' : 'background') + ' works this way: the bar above your actions. Park adds the chosen die, and Go uses it for free. Its passive gives you an extra die when its condition is met.'; } },
   { id: 'bgcd', when: function (x) { return x.scr === 'fight' && !x.first && x.calm && x.c.tut.countdown === 'first'; }, sel: '#fbg', text: (window.SIRK && window.SIRK.v5) ? "New this fight: your hero's class active.\n\nIt is the bar above your actions: a [12!] Countdown. Dice you don't spend park on it at the end of each round, and you can park more any time. When it is full, Resolve uses it for free." : "New this fight: your hero's background.\n\nIt is the bar above your actions: a Countdown like the one you used. Park adds the chosen die, and Go uses it for free. Its passive rolls you an extra die when its condition is met." },
   { id: 'bot', when: function (x) { return x.scr === 'fight' && x.first && x.calm; }, sel: '[data-do=uihint]', text: "Not sure what to do? Tap Hint. It shows the die and action the bot would pick, and why.\n\nThe bot can also play one hero, or everyone, for you." },
   { id: 'endturn', when: function (x) { return x.scr === 'fight' && x.first && x.calm; }, sel: '#fdock button', text: "When everyone is done, tap here and the boss acts.\n\nUnused dice and Energy don't carry over. The button shows how much Energy is still unused." },
@@ -1363,7 +1363,7 @@ function placeCoach() {
 }
 document.addEventListener('scroll', placeCoach, true);
 window.addEventListener('resize', placeCoach);
-H.uitut = function (id) { C().tut = C().tut || {}; C().tut[id] = id === 'countdown' && firstFight() ? 'first' : 1; X.save(); };
+H.uitut = function (id) { C().tut = C().tut || {}; C().tut[id] = id === 'countdown' && firstFight() && !X.V5 ? 'first' : 1; X.save(); };
 H.uitutoff = function () { C().tut = C().tut || {}; C().tut.off = true; X.save(); };
 H.uitutreset = function () { C().tut = {}; X.save(); U.screen = 'world'; try { localStorage.removeItem('sirk-app-nonag'); } catch (e) { /* no storage */ } };
 

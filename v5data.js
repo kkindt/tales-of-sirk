@@ -101,8 +101,8 @@
   patch('charge', { t: 'Move up to 3(+Y) in a straight line to a hex adjacent to an enemy. Deal 2(+R) damage to it.', fx: { mv: 3, y: 1, mvFirst: true, d: 2, r: 1, drg: [1, 1] } });
   patch('sweep', { t: 'Deal 4(+R) damage to every enemy adjacent to you. Take 1 damage.', fx: { d: 4, r: 1, self: 1, aoe: 1 } });
   patch('amethyst_staff', { t: 'Deal 2(+R) damage. Chain. If you have not moved this round, deal 1 more.', fx: { d: 2, r: 1, chain: true, still: 1 } });
-  patch('void_orb', { t: 'Store. Deal 2(+R) damage and gain 2(+B) Armor this round.', fx: { d: 2, r: 1, ar: 2, b: 1 } });
-  patch('beam', { t: 'Store. Deal 4(+2R) damage in a line towards the target. The first character or enemy in the line takes it, allies included.', fx: { d: 4, r: 2 } });
+  patch('void_orb', { t: 'Charge. Deal 2(+R) damage and gain 2(+B) Armor this round.', fx: { d: 2, r: 1, ar: 2, b: 1 } });
+  patch('beam', { t: 'Charge. Deal 4(+2R) damage in a line towards the target. The first character or enemy in the line takes it, allies included.', fx: { d: 4, r: 2 } });
   patch('blip', { t: 'Teleport to an empty hex up to 3 away. This does not count as moving.' });
   patch('troll_club', { t: 'Deal 1 damage. If a [6] was used, deal 4(+R) instead.', fx: { d: 1, ifv: { v: 6, d: 4, r: 1 } } });
   patch('troll_hide', { t: 'Gain 1(+B) Armor this round. If a [4] was used, gain 4(+B) instead.', fx: { ar: 1, b: 1, ifv: { v: 4, ar: 4 } } });
@@ -389,7 +389,7 @@
   patch('fire_bolt', { t: 'Deal 6 damage.', fx: { d: 6 } });      // about 1.1 (was 7: 1.58)
   patch('molten_burst', { t: 'Deal 5(+2R) damage to every enemy within 2 of you.', fx: { d: 5, r: 2, aoe: 2 } });      // about 1.1 on one enemy (was 11(+2R): 3.39)
   patch('meteor_fist', { t: 'Deal 5(+4R) damage.', fx: { d: 5, r: 4 } });      // about 1.1 (was 5(+10R): 2.11)
-  patch('star_bow', { t: 'Store. Deal 5(+4R) damage.', fx: { d: 5, r: 4 } });      // about 1.0 (was 6(+10R): 2.33)
+  patch('star_bow', { t: 'Charge. Deal 5(+4R) damage.', fx: { d: 5, r: 4 } });      // about 1.0 (was 6(+10R): 2.33)
   patch('nova', { t: 'Deal 18 damage to every enemy within 2 of you.', fx: { d: 18, aoe: 2 } });      // about 1.0 (was 11: 0.52)
   patch('branding_iron', { t: 'Deal 4 damage. If the target moves this round, deal 3 more.', fx: { d: 4, ifMoves: 3 } });      // about 1.06 (was 5 +5: 1.96)
   patch('eruption_strike', { t: 'Deal 11 damage to a target 1 hex away, 8 to one 2 hexes away, or 5 to one 3 hexes away.' });      // about 1.0 (was 10/7/4: 0.85); amounts in app.js 'eruption'
@@ -466,7 +466,7 @@
   // Tier 3 bosses (Tier 4.5 drops)
   nd('wind_up_hammer', { n: 'Wind-Up Hammer', type: 'Wep', tier: 4.5, c: ['cd', 9], rg: [1, 1], t: 'Deal 7 damage.', fx: { d: 7 } });      // 0.96
   nd('clockwork_charm', { n: 'Clockwork Charm', type: 'Trinket', tier: 4.5, t: 'Equipped: the first die you park on a Countdown each round counts +2.', fx: { eq: {}, hg: 2 } });
-  nd('charged_lance', { n: 'Charged Lance', type: 'Wep', tier: 4.5, c: ['gte', 5], store: true, rg: [1, 2], t: 'Store. Deal 3(+3R) damage.', fx: { d: 3, r: 3 } });      // 0.92
+  nd('charged_lance', { n: 'Charged Lance', type: 'Wep', tier: 4.5, c: ['gte', 5], store: true, rg: [1, 2], t: 'Charge. Deal 3(+3R) damage.', fx: { d: 3, r: 3 } });      // 0.92
   nd('ember_refrain', { n: 'Ember Refrain', type: 'Trinket', tier: 4.5, t: 'Equipped: when you Refresh your dice pool, deal 8 damage to the boss and to every add next to you.', fx: { eq: {}, refrain: 8 } });      // set by hand
   nd('snake_eyes', { n: 'Snake Eyes', type: 'Wep', tier: 4.5, c: 'doubles2', rg: [1, 1], t: 'Deal 10(+3R) damage, then move up to 2.', fx: { d: 10, r: 3, mv: 2 } });      // 1.05
   nd('arcane_ladder', { n: 'Arcane Ladder', type: 'Skill', tier: 4.5, c: 'straight4', rg: [2, 4], t: 'Deal 26(+3R) damage.', fx: { d: 26, r: 3 } });      // 1.01 (Mage 1.98; hand test)
@@ -555,7 +555,7 @@
   nd('last_stand', { n: 'Last Stand', type: 'Skill', cls: 'Warrior', tier: 5.5, c: 'set13', t: 'Pay with 3 dice that sum to 13 or more. Taunt: boss abilities that target a specific character target you instead this round. This round, you take half damage, rounded up.', fx: { sp: 'laststand' } });      // user's idea (double Health, then halve it) written as its exact equivalent
   patch('miasma_step', { t: 'Move up to 2(+Y). Your next attack this round deals +4(+4R) damage.', fx: { mv: 2, y: 1, nx: [4, 4, 0] } });      // 1.02 (was +6(+14R))
   patch('abbots_rosary', { t: 'Equipped: your healing actions (not Consumables) heal +3, and remove 1 Blight from the target first.', fx: { eq: {}, rosary: 3 } });      // was +5
-  patch('umbral_veil', { t: 'Store. Gain 4(+B) Armor this round, and every ally next to you gains 2. If you soak this round, you take half the soak damage (rounded down).', fx: { ar: 4, b: 1, allyAr: 2, halfSoak: true } });      // x1.14 yourself (was 9(+B), allies 5)
+  patch('umbral_veil', { t: 'Charge. Gain 4(+B) Armor this round, and every ally next to you gains 2. If you soak this round, you take half the soak damage (rounded down).', fx: { ar: 4, b: 1, allyAr: 2, halfSoak: true } });      // x1.14 yourself (was 9(+B), allies 5)
   patch('oracles_eye', { t: 'Equipped: +1 Intellect. Once per round, you may reroll a die in your hand.', fx: { eq: { int: 1 }, rerolls: 1 } });      // was +3 Intellect, 2 rerolls
   patch('blast_shield', { t: "Take 2 damage, then gain 8(+B) Armor this round. You can't be Staggered this round.", fx: { self: 2, selfFirst: true, ar: 8, b: 1, noStagger: true } });      // user 2026-12-10: a true blast before the shield
   patch('short_fuse', { t: 'Equipped: your Countdowns need 2 less to resolve (a [12!] class active resolves at 10).', fx: { eq: {}, fuse: 2 } });      // was 3 less
@@ -702,7 +702,7 @@
     shop('second_glance' + s, t, { n: 'Second Glance', c: 'any', e: 0, t: 'Put ' + (f ? 'up to 2 dice' : 'a die') + ' from your hand into your discard, then draw that many.', fx: { sp: 'glance', amt: f ? 2 : 1 } });
     shop('recall' + s, t, { n: 'Recall', c: 'any', e: 0, t: f ? 'Draw 2 dice.' : 'Draw a die.', fx: { sp: f ? 'draw2' : 'draw1' } });
     shop('focus_well' + s, t, { n: 'Focus Well', c: 'any', e: 0, t: 'Keep ' + (f ? 'up to 2 other dice' : 'another die') + ' in your hand until next round (if unspent).', fx: { sp: 'focus', amt: f ? 2 : 1 } });
-    shop('capacitor' + s, t, { n: 'Capacitor', type: 'Trinket', t: 'Equipped: you may Store ' + (f ? 'three dice' : 'two dice') + ' a round.', fx: { eq: {}, storeN: f ? 2 : 1 } });
+    shop('capacitor' + s, t, { n: 'Capacitor', type: 'Trinket', t: 'Equipped: you may Charge ' + (f ? 'three dice' : 'two dice') + ' a round.', fx: { eq: {}, storeN: f ? 2 : 1 } });
     shop('sequence_ward' + s, t, { n: 'Sequence Ward', c: 'straight3', t: 'Gain ' + (f ? 3 : 2) + ' Armor this round for each die in the straight, +' + (f ? 3 : 2) + 'B.', fx: { sp: 'seqward', ars: f ? 3 : 2, b: f ? 3 : 2 } });      // proposed 12-14 (the defense test caps at one round's hit, so it can't value big Armor); colour bonus once
     shop('echo_brand' + s, t, { n: 'Echo Brand', c: ['gte', 5], rg: [1, 1], t: 'Linger. Deal ' + (f ? '2(+4R)' : '1(+3R)') + ' damage.', fx: { linger: true, d: f ? 2 : 1, r: f ? 4 : 3 } });      // [5+] (user 12-14): 0.95 / 1.13 ([4+] stepped 0.68 to 1.71)
     shop('adrenaline_rush' + s, t, { n: 'Adrenaline Rush', c: 'odd', e: 0, t: 'Take ' + (f ? 2 : 3) + ' damage. Gain 1 Energy this round.', fx: { sp: 'adren', self: f ? 2 : 3 } });

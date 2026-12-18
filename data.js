@@ -5,7 +5,7 @@
    Action fields
      n name · type Wep/Item/Skill/Trinket · cls class name, 'all' (shared) or 'boss' (Boss Tier drop) · tier
      c cost: 'any' 'even' 'odd' ['eq',6] ['lte',3] ['gte',4] 'doubles' ['cd',7] (Countdown)
-     store true = Store action (a parked die adds to the cost die) · e Energy (default 1) · rg [min,max] Range to the boss
+     store true = Charge action (a parked die adds to the cost die; called Store before 2026-12-18) · e Energy (default 1) · rg [min,max] Range to the boss
      t rules text shown to the player
      fx what the app does for you:
        d base damage · dv add the die's value · r red bonus to damage · times number of hits
@@ -120,13 +120,13 @@ window.SIRK = {
     /* Red Knight Boss Tier drops (Tier 2.5) */
     knights_greatsword: { n: "Knight's Greatsword", type: 'Wep', cls: 'boss', tier: 2.5, c: ['eq', 6], rg: [1, 1], t: 'Deal 6(+R) damage.', fx: { d: 6, r: 1 } },
     knights_plate:      { n: "Knight's Plate", type: 'Item', cls: 'boss', tier: 2.5, c: ['gte', 5], t: 'Gain 5(+B) Armor this round. Equipped: +4 Health.', fx: { ar: 5, b: 1, eq: { hp: 4 } } },
-    charge:             { n: 'Charge', type: 'Skill', cls: 'boss', tier: 2.5, c: ['eq', 5], t: 'Move up to 3(+Y) in a straight line to a hex adjacent to an enemy. Deal 5(+2R) damage to it.', fx: { mv: 3, y: 1, mvFirst: true, d: 5, r: 2, drg: [1, 1] } },
+    charge:             { n: 'Bull Rush', type: 'Skill', cls: 'boss', tier: 2.5, c: ['eq', 5], t: 'Move up to 3(+Y) in a straight line to a hex adjacent to an enemy. Deal 5(+2R) damage to it.', fx: { mv: 3, y: 1, mvFirst: true, d: 5, r: 2, drg: [1, 1] } },
     sweep:              { n: 'Sweep', type: 'Skill', cls: 'boss', tier: 2.5, c: 'even', t: 'Deal 4(+2R) damage to every enemy adjacent to you. Take 1 damage.', fx: { d: 4, r: 2, self: 1, aoe: 1 } },
 
     /* Purple Mage Boss Tier drops */
     amethyst_staff: { n: 'Amethyst Staff', type: 'Wep', cls: 'boss', tier: 2.5, c: 'any', rg: [2, 4], t: 'Deal 2 damage. Chain. If you have not moved this round, deal 1 more.', fx: { d: 2, chain: true, still: 1 } },
-    void_orb:       { n: 'Void Orb', type: 'Item', cls: 'boss', tier: 2.5, c: ['gte', 8], store: true, rg: [1, 3], t: 'Store. Deal 3(+R) damage and gain 3(+B) Armor this round.', fx: { d: 3, r: 1, ar: 3, b: 1 } },
-    beam:           { n: 'Beam', type: 'Skill', cls: 'boss', tier: 2.5, c: ['gte', 10], store: true, rg: [1, 4], t: 'Store. Deal 8(+R) damage in a line towards the target. The first character or enemy in the line takes it, allies included.', fx: { d: 8, r: 1 } },
+    void_orb:       { n: 'Void Orb', type: 'Item', cls: 'boss', tier: 2.5, c: ['gte', 8], store: true, rg: [1, 3], t: 'Charge. Deal 3(+R) damage and gain 3(+B) Armor this round.', fx: { d: 3, r: 1, ar: 3, b: 1 } },
+    beam:           { n: 'Beam', type: 'Skill', cls: 'boss', tier: 2.5, c: ['gte', 10], store: true, rg: [1, 4], t: 'Charge. Deal 8(+R) damage in a line towards the target. The first character or enemy in the line takes it, allies included.', fx: { d: 8, r: 1 } },
     blip:           { n: 'Blip', type: 'Skill', cls: 'boss', tier: 2.5, c: 'odd', t: 'Teleport to an empty hex up to 3 away. This does not count as moving, and Speed does not apply.', fx: { sp: 'teleport', tp: 3 } },
 
     /* Green Troll Boss Tier drops */
@@ -220,10 +220,10 @@ window.SIRK = {
     /* Eclipse Oracle Boss Tier drops (Tier 5.5, 18 Gold) */
     eclipse_fang:   { n: 'Eclipse Fang', type: 'Wep', cls: 'boss', tier: 5.5, c: 'odd', rg: [1, 1], t: 'Deal 5(+R) damage, +6 if you moved this round.', fx: { d: 5, r: 1, moved: [6, 0] } },
     starfall_staff: { n: 'Starfall Staff', type: 'Wep', cls: 'boss', tier: 5.5, c: ['cd', 10], rg: [2, 4], t: 'Deal 10 damage.', fx: { d: 10 } },
-    umbral_veil:    { n: 'Umbral Veil', type: 'Skill', cls: 'boss', tier: 5.5, c: ['gte', 4], store: true, t: 'Store. Gain 9(+B) Armor this round, and every ally adjacent to you gains 5. If you soak this round, you take half the soak damage (rounded down).', fx: { ar: 9, b: 1, allyAr: 5, halfSoak: true } },
+    umbral_veil:    { n: 'Umbral Veil', type: 'Skill', cls: 'boss', tier: 5.5, c: ['gte', 4], store: true, t: 'Charge. Gain 9(+B) Armor this round, and every ally adjacent to you gains 5. If you soak this round, you take half the soak damage (rounded down).', fx: { ar: 9, b: 1, allyAr: 5, halfSoak: true } },
     oracles_eye:    { n: "Oracle's Eye", type: 'Trinket', cls: 'boss', tier: 5.5, t: 'Equipped: +3 Intellect. Twice per round, you may reroll a die in your hand.', fx: { eq: { int: 3 }, rerolls: 2 } },
     /* Powder Baron Boss Tier drops (Tier 5.5, 18 Gold; proposed 2026-11-18) */
-    keg_maul:       { n: 'Keg Maul', type: 'Wep', cls: 'boss', tier: 5.5, c: ['gte', 9], store: true, rg: [1, 1], t: 'Store. Deal 5(+12R) damage.', fx: { d: 5, r: 12 } },
+    keg_maul:       { n: 'Keg Maul', type: 'Wep', cls: 'boss', tier: 5.5, c: ['gte', 9], store: true, rg: [1, 1], t: 'Charge. Deal 5(+12R) damage.', fx: { d: 5, r: 12 } },
     blunderbuss:    { n: 'Blunderbuss', type: 'Wep', cls: 'boss', tier: 5.5, c: ['eq', 6], rg: [2, 3], t: 'Deal 10(+28R) damage. Take 2 damage.', fx: { d: 10, r: 28, self: 2 } },
     blast_shield:   { n: 'Blast Shield', type: 'Item', cls: 'boss', tier: 5.5, c: ['gte', 3], t: "Gain 5(+9B) Armor this round. You can't be Staggered this round.", fx: { ar: 5, b: 9, noStagger: true } },
     short_fuse:     { n: 'Short Fuse', type: 'Trinket', cls: 'boss', tier: 5.5, t: 'Equipped: your Countdowns, background active included, need 3 less to resolve (a [7!] resolves at 4).', fx: { eq: {}, fuse: 3 } },
@@ -310,7 +310,7 @@ window.SIRK = {
     climbing_hooks: { n: 'Climbing Hooks', type: 'Item', cls: 'boss', tier: 6.5, c: ['gte', 3], t: "Gain 9(+2B) Armor this round. You can't be knocked back this round.", fx: { ar: 9, b: 2, noPush: true } },
     rockslide_maul: { n: 'Rockslide Maul', type: 'Wep', cls: 'Barbarian', cap: true, tier: 6.5, c: ['eq', 5], rg: [1, 1], t: 'Capstone. Deal 7 damage, +1 for each Health you are missing.', fx: { d: 7, miss: 1 } },
     summit_longbow: { n: 'Summit Longbow', type: 'Wep', cls: 'Archer', cap: true, tier: 6.5, c: ['gte', 5], rg: [2, 4], t: "Capstone. Deal 4(+8R) damage, +2 for each hex to the target if you haven't moved this round. Gain 0(+6B) Armor this round.", fx: { d: 4, r: 8, hexStill: 2, arB: 6 } },
-    avalanche_orb:  { n: 'Avalanche Orb', type: 'Skill', cls: 'Mage', cap: true, tier: 6.5, c: ['gte', 12], store: true, multi: true, rg: [2, 4], t: 'Capstone. Store: any number of dice can be stored on it each round. Deal 4(+8R) damage.', fx: { d: 4, r: 8 } },
+    avalanche_orb:  { n: 'Avalanche Orb', type: 'Skill', cls: 'Mage', cap: true, tier: 6.5, c: ['gte', 12], store: true, multi: true, rg: [2, 4], t: 'Capstone. Charge: any number of dice can be charged on it each round. Deal 4(+8R) damage.', fx: { d: 4, r: 8 } },
     bedrock_charm:  { n: 'Bedrock Charm', type: 'Trinket', cls: 'boss', tier: 6.5, t: "Equipped: +6 Armor while you haven't moved this round (being pushed, pulled or knocked back doesn't count).", fx: { eq: {}, stillAr: 6 } },
 
     /* Tide Leviathan Boss Tier drops (Tier 6.5, 26 Gold; proposed 2026-11-22; names are placeholders; rulebook 9.9.2) */
@@ -334,7 +334,7 @@ window.SIRK = {
     omni_orb:          { n: 'Omni-orb', type: 'Item', cls: 'all', cap: true, tier: 6, c: 'any', t: 'Capstone. Deal 0(+8R) damage to an enemy within 1-3. Heal you or an ally within 1-3 for 0(+8B). Move you or an ally up to 0(+3Y). The app moves you; move an ally by hand.', fx: { d: 0, r: 8, drg: [1, 3], omniB: 8, omniY: 3, hrg: 3 } },
     colorcast:         { n: 'Colorcast', type: 'Skill', cls: 'all', cap: true, tier: 6, c: ['cd', 12], rg: [1, 4], t: 'Capstone. Countdown. Deal 5 damage once for each color among the dice that filled it (up to 3 hits).', fx: { d: 5, colorHits: true } },
     pegasian_shoes:    { n: 'Pegasian Shoes', type: 'Item', cls: 'all', cap: true, tier: 6, c: 'any', t: 'Capstone. Move up to 3(+2Y). Your next action this round adds +4(+2Y) once to each of its numbers (damage, Armor, healing, movement), after doubling or tripling.', fx: { mv: 3, y: 2, peg: [4, 2] } },
-    observation_haki:  { n: 'Observation Haki', type: 'Skill', cls: 'all', cap: true, tier: 6, c: 'any', e: 2, t: "Capstone. Store a stance die: the die stays on this action from round to round. Spend a die showing the same number to dodge: until the end of the round the boss's abilities don't damage or affect you (Attrition still does), and you can't soak or share a split. Using any other die swaps the stance die. Costs 2 Energy.", fx: { sp: 'haki', keep: true } },
+    observation_haki:  { n: 'Observation Haki', type: 'Skill', cls: 'all', cap: true, tier: 6, c: 'any', e: 2, t: "Capstone. Park a stance die: the die stays on this action from round to round. Spend a die showing the same number to dodge: until the end of the round the boss's abilities don't damage or affect you (Attrition still does), and you can't soak or share a split. Using any other die swaps the stance die. Costs 2 Energy.", fx: { sp: 'haki', keep: true } },
     executioners_mark: { n: "Executioner's Mark", type: 'Trinket', cls: 'all', tier: 6, t: 'Equipped: attacks paid with a [6] deal +12 damage.', fx: { eq: {}, six: 12 } },
     prayer_beads:      { n: 'Prayer Beads', type: 'Trinket', cls: 'all', tier: 6, t: 'Equipped: every Chain repeat deals +14 damage.', fx: { eq: {}, chainB: 14 } },
     momentum_band:     { n: 'Momentum Band', type: 'Trinket', cls: 'all', tier: 6, t: 'Equipped: your first attack each round after you move deals +7 damage.', fx: { eq: {}, mom: 7 } },
@@ -369,7 +369,7 @@ window.SIRK = {
 
     /* Comet Caller Boss Tier drops */
     meteor_fist: { n: 'Meteor Fist', type: 'Wep', cls: 'boss', tier: 4.5, c: ['lte', 2], rg: [1, 1], t: 'Deal 5(+10R) damage.', fx: { d: 5, r: 10 } },
-    star_bow:    { n: 'Star Bow', type: 'Wep', cls: 'boss', tier: 4.5, c: ['gte', 10], store: true, rg: [2, 4], t: 'Store. Deal 6(+10R) damage.', fx: { d: 6, r: 10 } },
+    star_bow:    { n: 'Star Bow', type: 'Wep', cls: 'boss', tier: 4.5, c: ['gte', 10], store: true, rg: [2, 4], t: 'Charge. Deal 6(+10R) damage.', fx: { d: 6, r: 10 } },
     star_aegis:  { n: 'Star Aegis', type: 'Item', cls: 'boss', tier: 4.5, c: ['lte', 3], t: 'Gain 8(+B) Armor this round. If you soak this round, you are not Starstruck.', fx: { ar: 8, b: 1, noStar: true } },
     nova:        { n: 'Nova', type: 'Skill', cls: 'boss', tier: 4.5, c: ['cd', 12], t: 'Deal 11 damage to every enemy within 2 of you.', fx: { d: 11, aoe: 2 } },
 
