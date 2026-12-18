@@ -123,7 +123,8 @@
      drop's value. Traded in at the Town Hub like an action; never equipped. One card per value. */
   // Gold values (user 2026-12-16, from tools/v5budget.js): Boss Tier drops by boss Tier 0-5 are worth 3 / 5 / 8 / 13 / 21 / 34 (Fibonacci);
   // a Gold card from a Tier 1-5 boss is worth 4 / 6 / 10 / 16 / 24, whatever item it stands for. Item Gold values (1 / 2 / 4 / 8 / 16) and the Store stay.
-  S.gold[1.5] = 3; S.gold[2.5] = 5; S.gold[3.5] = 8; S.gold[4.5] = 13; S.gold[5.5] = 21; S.gold[6.5] = 34;
+  // Boss Tier drops changed to 3 / 6 / 10 / 16 / 24 / 34 (user 2026-12-17: rounder numbers; a Tier T boss's drop = a Gold card one Tier up).
+  S.gold[1.5] = 3; S.gold[2.5] = 6; S.gold[3.5] = 10; S.gold[4.5] = 16; S.gold[5.5] = 24; S.gold[6.5] = 34;
   S.v5goldCard = { 1: 4, 2: 6, 3: 10, 4: 16, 5: 24 };
   S.goldCards = [];
   Object.keys(S.v5goldCard).forEach(function (bt) { var v = S.v5goldCard[bt]; if (A['gold_' + v]) return;
@@ -145,6 +146,10 @@
      Gear deck: one set for each hero in play plus a spare set per class (that class's General Gear and class drop of the Tier; Fleet Boots at Tier 3). Trinket deck: 2 of each. A traded-in card goes back to its deck. */
   S.town = S.town.filter(function (x) { return x.id !== 'store3' && x.id !== 'store5'; });
   S.v5store = { price: { 3: 6, 5: 24 }, refresh: 2, gear: 3, trinkets: 1, trinketCopies: 2 };
+  /* Mage's Guild and Brawler's Pit repriced (user 2026-12-17: permanent, no action slot). tools/v5trink.js, both heroes, win-rate lift:
+     Tier 3 +1 Intellect +9, +10 Health +16; Tier 5 +1 Intellect +21 and +10 Health +21, as much as the Titan Amulet (+20, a 24 Gold Trinket).
+     Both now cost a Tier 3 card, then double: 6, 12, 24 (were 2 / 4 / 8 and 5 / 10 / 20). */
+  S.town.forEach(function (sv) { if (sv.id === 'int' || sv.id === 'hp') sv.costs = [6, 12, 24]; });
   /* the v4.7 Findable abilities were a parking place for unused ideas: out of the game (user, 2026-12-06) */
   ['shadowstep', 'quick_shoes', 'blue_shoes'].forEach(function (id) { if (A[id]) A[id].v4only = true; });
   S.smith = { colors: ['R', 'Y', 'B'] };      /* one pip per action: +1 colour bonus of the player's choice; cost = the action's Gold value (proposed) */

@@ -2692,6 +2692,7 @@ function shopOpen(t) {      // Tier t is open once a Tier t-1 boss is beaten (th
   if (!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp')) return true;
   return S.bosses.some(function (b) { return b.tier >= t - 1 && b.tier < 6 && C.wins[b.id]; });
 }
+function shopPrice(id) { return S.v5store && S.v5store.price[A[id].tier] || goldOf(id); }      // both shops charge the same: Tier 3 = 6, Tier 5 = 24 (user 2026-12-17); trade-in value stays the item's Gold value
 function shopLocked() { return !!(V5 && S.v5shop) && !shopOpen(S.v5shop.opens); }
 function shopState() {
   var sh = C.shop;
@@ -2746,7 +2747,7 @@ function shopSvcs() {
   var sh = shopState(), out = [];
   SHOP_ROWS.forEach(function (r) {
     if (!shopOpen(+r[0][1])) return;
-    sh.row[r[0]].forEach(function (id, j) { out.push({ id: 'shop:' + r[0] + ':' + j, n: 'Specialty Shop: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: goldOf(id), shopRow: r[0], shopIdx: j, shopId: id }); });
+    sh.row[r[0]].forEach(function (id, j) { out.push({ id: 'shop:' + r[0] + ':' + j, n: 'Specialty Shop: ' + A[id].n + (A[id].cls !== 'all' ? ' (' + A[id].cls + ')' : '') + ' · Tier ' + A[id].tier, cost: shopPrice(id), shopRow: r[0], shopIdx: j, shopId: id }); });
   });
   out.push({ id: 'shop_refresh', n: 'Specialty Shop: Refresh the shop (3 new cards in every open row)', cost: S.v5shop.refresh, shopRefresh: true });
   return out;
