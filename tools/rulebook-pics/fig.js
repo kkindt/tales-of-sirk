@@ -18,16 +18,16 @@ const boss=(x,y,h,deg)=>{const k=h/46;let s=`<g transform="translate(${x},${y}) 
 const dot=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="15" fill="#7a3b12" stroke="#fff" stroke-width="2"/>`+tx(x,y+7,n,{s:20,w:700,f:'#fff',a:'middle'});
 const arrow=(x1,y1,x2,y2,c=INK,w=4)=>{const a=Math.atan2(y2-y1,x2-x1),L=14;return`<line x1="${x1}" y1="${y1}" x2="${x2-L*.7*Math.cos(a)}" y2="${y2-L*.7*Math.sin(a)}" stroke="${c}" stroke-width="${w}"/><polygon points="${x2},${y2} ${x2-L*Math.cos(a-.5)},${y2-L*Math.sin(a-.5)} ${x2-L*Math.cos(a+.5)},${y2-L*Math.sin(a+.5)}" fill="${c}"/>`};
 const card=(x,y,w,h,f='#fffaf0')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${f}" stroke="#6b5330" stroke-width="3"/>`;
-const figs={};const fig=(n,h,body)=>figs[n]=`<svg id="fig-${n}" xmlns="http://www.w3.org/2000/svg" width="640" height="${h}" viewBox="0 0 640 ${h}" style="display:block"><rect width="640" height="${h}" fill="#f4ecd8"/>${body}</svg>`;
+const figs={};const fig=(n,h,body,w=640)=>figs[n]=`<svg id="fig-${n}" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><rect width="${w}" height="${h}" fill="#f4ecd8"/>${body}</svg>`;
 
 // 1 fight
-{const sz=34,cx=320,cy=290;let s=board(4,sz,cx,cy,()=>null);
+{const sz=34,cx=285,cy=275;let s=board(4,sz,cx,cy,()=>null);
  const at=(q,r)=>hex(q,r,sz,cx,cy);let p=at(0,0);s+=boss(p[0],p[1]+22,84);
  [['Warrior',-1,0],['Mage',3,-2],['Cleric',-2,3],['Rogue',0,1]].sort((a,b)=>a[2]-b[2]).forEach(h=>{const q=at(h[1],h[2]);s+=hero(h[0],q[0],q[1]+20,70)});
  s+=tx(112,70,'Heroes and boss',{s:0.1});
- s+=card(20,560,290,96,'#f1e3f5')+tx(40,596,'Boss card: Big Stomp',{s:21,w:700})+tx(40,632,'Energy 2: 2 actions each',{s:20});
- s+=tx(340,580,'Your dice this round',{s:21,w:700});[['R',3],['Y',5],['B',2],['R',5]].forEach((d,i)=>s+=die(340+i*62,596,d[0],d[1],50));
- fig('fight',672,s)}
+ s+=card(590,150,300,96,'#f1e3f5')+tx(610,186,'Boss card: Big Stomp',{s:21,w:700})+tx(610,222,'Energy 2: 2 actions each',{s:20});
+ s+=tx(590,310,'Your dice this round',{s:21,w:700});[['R',3],['Y',5],['B',2],['R',5]].forEach((d,i)=>s+=die(590+i*62,326,d[0],d[1],50));
+ fig('fight',555,s,920)}
 // 2 setup
 {let s='';s+=card(20,20,170,215);s+=hero('Rogue',105,190,150);s+=tx(105,222,'Class card',{s:20,w:700,a:'middle'});
  s+=tx(215,48,'Health 20',{s:24,w:700});s+=tx(215,80,'Armor 0   Intellect 0',{s:20});
@@ -39,10 +39,10 @@ const figs={};const fig=(n,h,body)=>figs[n]=`<svg id="fig-${n}" xmlns="http://ww
  s+=`<rect x="540" y="295" width="80" height="120" rx="12" fill="#e7dcf2" stroke="#6b5330" stroke-width="3" stroke-dasharray="8 7"/>`+tl(580,346,['Consum-','able'],{s:15,a:'middle'});
  fig('setup',435,s)}
 // 3 round loop
-{const n=[['Reveal','Boss card'],['Roll','4 dice each'],['Act','Spend dice'],['Boss acts','Do the card'],['Discard','All dice']];let s='';const cx=320,cy=225,rx=225,ry=155;
+{const n=[['Reveal','Boss card'],['Roll','4 dice each'],['Act','Spend dice'],['Boss attacks','Do the card'],['Clean up','All dice']];let s='';const cx=320,cy=225,rx=225,ry=155;
  const P=n.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]});
- P.forEach((p,i)=>{const q=P[(i+1)%5],dx=q[0]-p[0],dy=q[1]-p[1];const clip=(hw,hh)=>1/Math.max(Math.abs(dx)/hw,Math.abs(dy)/hh);const t=clip(86,50);s+=arrow(p[0]+dx*t,p[1]+dy*t,q[0]-dx*t,q[1]-dy*t,'#7a3b12',5)});
- P.forEach((p,i)=>{s+=card(p[0]-80,p[1]-40,160,80,i==2?'#fff0c2':'#fffaf0');s+=dot(p[0]-80,p[1]-40,i+1);s+=tx(p[0],p[1]-3,n[i][0],{s:24,w:700,a:'middle'});s+=tx(p[0],p[1]+24,n[i][1],{s:19,a:'middle'})});
+ P.forEach((p,i)=>{const q=P[(i+1)%5],dx=q[0]-p[0],dy=q[1]-p[1];const clip=(hw,hh)=>1/Math.max(Math.abs(dx)/hw,Math.abs(dy)/hh);const t=clip(98,50);s+=arrow(p[0]+dx*t,p[1]+dy*t,q[0]-dx*t,q[1]-dy*t,'#7a3b12',5)});
+ P.forEach((p,i)=>{s+=card(p[0]-94,p[1]-40,188,80,i==2?'#fff0c2':'#fffaf0');s+=dot(p[0]-94,p[1]-40,i+1);s+=tx(p[0],p[1]-3,n[i][0],{s:24,w:700,a:'middle'});s+=tx(p[0],p[1]+24,n[i][1],{s:19,a:'middle'})});
  s+=tx(cx,cy+2,'One round',{s:24,w:700,a:'middle',f:'#7a3b12'});fig('round',425,s)}
 // 4 dice
 {let s='';const row=(y,dice,name,cost,res,note)=>{dice.forEach((d,i)=>s+=die(24+i*54,y+20,d[0],d[1],46));s+=arrow(146,y+43,186,y+43);s+=card(198,y,200,86);s+=tx(298,y+35,name,{s:21,w:700,a:'middle'});s+=tx(298,y+66,cost,{s:21,a:'middle',f:'#7a3b12',w:700});s+=arrow(408,y+43,446,y+43);s+=tx(458,y+37,res,{s:22,w:700});s+=tx(458,y+64,note,{s:18})};
