@@ -31,7 +31,7 @@ if (window.SIRK && window.SIRK.v5) ROLES = {      // v5.0 classes: combo, passiv
   Archer: ['ranged damage from far away, on exact numbers', 'Ranged damage from 2 to 4 hexes. The bow needs a 6, Quick Shot any odd die, and Disengage steps away for a bigger next shot. Every hex past 3 adds damage; Hunter\'s Dash moves and powers the next shot.'],
   Mage: ['one big hand, on straights', 'Times one big hand. The staff climbs (each repeat needs a die one higher), Arcane Blast wants a 4, and two dice in a row pay for Prism Shard. Keeps 2 dice for next round; Overcharge gives 1 more Energy.'],
   Cleric: ['the healer, on even dice', 'The healer. Even dice heal or strike from range, two even dice pay for Twin Prayer, and once a round the Cleric can give an ally a die. Sanctify heals everyone nearby.'],
-  Barbarian: ['taking hits to hit harder, on Dice Difference', 'The heavy hitter. Odd dice swing the maul, even dice Bash (2 Energy), and two dice 3 or more apart pay for Wild Swing. After taking damage his first attack hits harder; Blood Rage trades 2 Health for a big hit.']
+  Barbarian: ['taking hits to hit harder, on Dice Difference', 'The heavy hitter. Odd dice swing the maul, even dice Bash (2 Energy), and two dice 3 or more apart pay for Haymaker. After taking damage his first attack hits harder; Blood Rage trades 2 Health for a big hit.']
 };
 /* ---------- class portraits: original chibi heroes (SVG, viewBox 0 0 100 130) ---------- */
 var OL = '#2a1a10';

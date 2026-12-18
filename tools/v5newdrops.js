@@ -25,7 +25,7 @@ var D = {
   charged_lance: { t: 4.5, n: 'Charged Lance', c: 'cd_5', r: 3, k: [['d', 1]], lo: 2, hi: 10, text: 'Store ([5+]). Deal N(+3R).' },
   snake_eyes: { t: 4.5, n: 'Snake Eyes', c: 'doubles2', r: 3, mv: 2, k: [['d', 1]], lo: 4, hi: 16, text: 'Deal N(+3R), then move up to 2.' },
   arcane_ladder: { t: 4.5, n: 'Arcane Ladder', c: 'straight4', r: 3, ranged: 4, k: [['d', 1]], lo: 6, hi: 30, text: 'Deal N(+3R).' },
-  bloodied_cleave: { t: 4.5, n: 'Bloodied Cleave', c: 'odd', r: 3, k: [['d', 1.35]], lo: 2, hi: 9, text: 'Deal N(+3R); +N while you are at half Health or lower (35% of attacks assumed).' },
+  bloodied_cleave: { t: 4.5, n: 'Bloodied Hatchet', c: 'odd', r: 3, k: [['d', 1.35]], lo: 2, hi: 9, text: 'Deal N(+3R); +N while you are at half Health or lower (35% of attacks assumed).' },
   prism_edge: { t: 4.5, n: 'Prism Edge', c: 'any', k: [['d', 1], ['perColor', 1]], lo: 1, hi: 6, text: 'Deal N, +N for each colour among the dice you spent this round.' },
   called_shot: { t: 4.5, n: 'Called Shot', c: 'any', k: [['callN', 1]], lo: 1, hi: 8, text: 'This round, your attacks paid with a die of the same number as the cost die deal +N.' },
   // Tier 4 bosses (Tier 5.5 drops; mapping 2026-12-09)

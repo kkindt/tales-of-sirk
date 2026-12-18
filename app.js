@@ -1890,8 +1890,8 @@ function applyPlan() {
   });
   F.adds.forEach(function (a) { if (a.drum) a.beats++; });      // War Drums grow louder every round they stand
   if (b.def.drums && b.def.drums.heal && b.hp > 0) { var nd = F.adds.filter(function (a) { return a.drum; }).length; if (nd) { b.hp = Math.min(b.max, b.hp + b.def.drums.heal * nd); log('', '  The War Drums rally ' + b.def.n + ': heals ' + b.def.drums.heal * nd + ' (Health ' + b.hp + ').'); } }
-  F.chars.forEach(function (c) { if (!c.anchorE || c.hp <= 0) return; var hk = key(c.pos);      // Anchor Chain: ending the round in water, lava or a marked hex gives 1 Energy next round
-    if (isWater(c.pos) || (F.safe && !F.safe.hex[hk]) || (F.marks && F.marks.hex[hk]) || (F.lmarks && F.lmarks.hex[hk])) { c.gainE = 1; log('', '  Anchor Chain: ' + c.name + ' gains 1 Energy next round.'); } });
+  F.chars.forEach(function (c) { if (!c.anchorE || c.hp <= 0) return; var hk = key(c.pos);      // Tide Anchor: ending the round in water, lava or a marked hex gives 1 Energy next round
+    if (isWater(c.pos) || (F.safe && !F.safe.hex[hk]) || (F.marks && F.marks.hex[hk]) || (F.lmarks && F.lmarks.hex[hk])) { c.gainE = 1; log('', '  Tide Anchor: ' + c.name + ' gains 1 Energy next round.'); } });
   F.chars.forEach(function (c) { if (!c.crgain && c.crushed > 0) c.crushed--; c.crgain = false; });      // Crushed fades by 1 in a round without a new one
   F.chars.forEach(function (c) { if (!c.bgain && c.blight > 0) c.blight--; c.bgain = false; c.sgain = false; if (!c.sungain && c.sunder > 0) c.sunder--; c.sungain = false; });     // Blight and Sunder fade by 1 in a round without a new one; Stone doesn't fade     // Blight fades by 1 in a round without new Blight
   endRound();

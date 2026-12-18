@@ -127,7 +127,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     <div class="cards" id="cards"></div>
     <div class="panel result" id="result" hidden></div>
     <div class="panel lg"><b>Round log</b><ol class="log" id="log"></ol></div>
-    <p class="sub nt">Tap dice to select them, then tap an action card to pay with exactly those dice. Simplified yard: the boss doesn't hit back, distance is 3 hexes (4 after Disengage), and the boss has moved on about half the rounds (then a melee attack needs 1 hex of movement first). Bot scores are the v5 bench's averages (branch v5, tools/v5bench.js). Updated 2026-12-05 after the first playtest: Quick Shot has no move, Oak Staff chains upward, Wild Swing deals 2 more, Blood Rage +3.</p>
+    <p class="sub nt">Tap dice to select them, then tap an action card to pay with exactly those dice. Simplified yard: the boss doesn't hit back, distance is 3 hexes (4 after Disengage), and the boss has moved on about half the rounds (then a melee attack needs 1 hex of movement first). Bot scores are the v5 bench's averages (branch v5, tools/v5bench.js). Updated 2026-12-05 after the first playtest: Quick Shot has no move, Oak Staff chains upward, Haymaker deals 2 more, Blood Rage +3.</p>
   </section>
 </main>
 <style>
@@ -159,7 +159,7 @@ const A={
  disengage:{n:'Disengage',c:'even',mv:3,nxRanged:2,away:1,combo:1,t:'Move up to 3 away from the boss. Next ranged attack this round +2.'},
  prism_shard:{n:'Prism Shard',c:'straight2',d:3,r:1,draw:1,ranged:4,combo:1,t:'Range 2-4. Deal 3(+R). Draw a die.'},
  twin_prayer:{n:'Twin Prayer',c:'evenpair',hl:2,hlAlly:1,b:1,combo:1,t:'Heal yourself 2(+B) and an ally 1(+B).'},
- wild_swing:{n:'Wild Swing',c:'diff3',d:2,perDiff:1,r:1,combo:1,t:'Deal 2, plus 1 per point between the two dice (+R).'}
+ wild_swing:{n:'Haymaker',c:'diff3',d:2,perDiff:1,r:1,combo:1,t:'Deal 2, plus 1 per point between the two dice (+R).'}
 };
 const COSTLBL={any:'[Any]',odd:'[Odd]',even:'[Even]',lte2:'[2-]',lte3:'[3-]',lte5:'[5-]',gte4:'[4+]',eq4:'[4]',eq6:'[6]',doubles:'[Doubles]',pair7:'[Pair 7]',straight2:'[Straight 2]',evenpair:'[Even pair]',diff3:'[Diff 3+]'};
 const C={

@@ -317,7 +317,7 @@ window.SIRK = {
     riptide_knives: { n: 'Riptide Knives', type: 'Wep', cls: 'Rogue', cap: true, tier: 6.5, c: 'any', rg: [1, 1], t: 'Capstone. Deal 8 damage. If you paid with a [1], the Energy is refunded.', fx: { d: 8, refund1: true } },
     coral_longbow:  { n: 'Coral Longbow', type: 'Wep', cls: 'Archer', cap: true, tier: 6.5, c: ['gte', 5], rg: [2, 4], t: 'Capstone. Deal 4(+8Y)(+8B) damage, +6 if you are next to an ally.', fx: { d: 4, yd: 8, bd: 8, ally: 6 } },
     maelstrom_orb:  { n: 'Maelstrom Orb', type: 'Skill', cls: 'Mage', cap: true, tier: 6.5, c: ['cd', 12], rg: [2, 4], t: 'Capstone. Countdown. When it resolves, deal 3 damage for each die in your hand (the dice stay in your hand).', fx: { d: 0, perHand: 3 } },
-    anchor_chain:   { n: 'Anchor Chain', type: 'Item', cls: 'boss', tier: 6.5, c: ['gte', 3], t: 'Gain 9(+2B) Armor this round. If you end the round in water, lava or a marked hex, gain 1 Energy next round.', fx: { ar: 9, b: 2, anchorE: true } },
+    anchor_chain:   { n: 'Tide Anchor', type: 'Item', cls: 'boss', tier: 6.5, c: ['gte', 3], t: 'Gain 9(+2B) Armor this round. If you end the round in water, lava or a marked hex, gain 1 Energy next round.', fx: { ar: 9, b: 2, anchorE: true } },
 
     /* Twin bosses (Sol and Luna) Boss Tier drops (Tier 6.5, 26 Gold; proposed 2026-11-23; names are placeholders; rulebook 9.9.3) */
     sunplate_slam:   { n: 'Sunplate Slam', type: 'Wep', cls: 'Warrior', cap: true, tier: 6.5, c: ['gte', 4], rg: [1, 1], t: 'Capstone. This round, after the boss acts, deal twice your Armor in damage to it if you are next to it.', fx: { d: 0, armDmg: 2 } },

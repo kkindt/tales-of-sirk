@@ -51,7 +51,7 @@
   act('disengage',    { n: 'Disengage', type: 'Skill', cls: 'Archer', tier: 1, c: 'even', t: 'Move up to 3, ending further from the boss. Your next ranged attack this round deals +2 damage.', fx: { mv: 3, nxRng: 2 } });
   act('prism_shard',  { n: 'Prism Shard', type: 'Skill', cls: 'Mage', tier: 1, c: 'straight2', rg: [2, 4], t: 'Deal 3(+R) damage, then draw and roll 1 die.', fx: { d: 3, r: 1, sp: 'draw1' } });
   act('twin_prayer',  { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', tier: 1, c: 'evenpair', t: 'Heal yourself for 2(+B) and an ally within 1-3 for 1(+B).', fx: { sp: 'twinprayer', hlSelf: 2, hlAlly: 1, b: 1 } });
-  act('wild_swing',   { n: 'Wild Swing', type: 'Skill', cls: 'Barbarian', tier: 1, c: 'diff3', rg: [1, 1], t: 'Deal 2 damage, +1 per point of Dice Difference (+R).', fx: { d: 2, perDiff: 1, r: 1 } });
+  act('wild_swing',   { n: 'Haymaker', type: 'Skill', cls: 'Barbarian', tier: 1, c: 'diff3', rg: [1, 1], t: 'Deal 2 damage, +1 per point of Dice Difference (+R).', fx: { d: 2, perDiff: 1, r: 1 } });
   /* the Mage's passive: hold up to 2 dice to keep for next round (no Energy, not an action; tap again to let go) */
   act('hold_die',     { n: 'Hold a Die', type: 'Base', cls: 'base', tier: 0, c: 'any', e: 0, t: 'Mage passive: keep this die for next round if you don\'t spend it (up to 2). Tap a held die again to let it go.', fx: { sp: 'hold', keep: true, flat: true, passive: true } });
   /* the Cleric's passive as a 0-Energy class action (not in a slot) */
@@ -470,7 +470,7 @@
   nd('ember_refrain', { n: 'Ember Refrain', type: 'Trinket', tier: 4.5, t: 'Equipped: when you Refresh your dice pool, deal 8 damage to the boss and to every add next to you.', fx: { eq: {}, refrain: 8 } });      // set by hand
   nd('snake_eyes', { n: 'Snake Eyes', type: 'Wep', tier: 4.5, c: 'doubles2', rg: [1, 1], t: 'Deal 10(+3R) damage, then move up to 2.', fx: { d: 10, r: 3, mv: 2 } });      // 1.05
   nd('arcane_ladder', { n: 'Arcane Ladder', type: 'Skill', tier: 4.5, c: 'straight4', rg: [2, 4], t: 'Deal 26(+3R) damage.', fx: { d: 26, r: 3 } });      // 1.01 (Mage 1.98; hand test)
-  nd('bloodied_cleave', { n: 'Bloodied Cleave', type: 'Wep', tier: 4.5, c: 'odd', rg: [1, 1], t: 'Deal 3(+3R) damage, +3 while you are at half Health or lower.', fx: { d: 3, r: 3, low: 3 } });      // 1.02
+  nd('bloodied_cleave', { n: 'Bloodied Hatchet', type: 'Wep', tier: 4.5, c: 'odd', rg: [1, 1], t: 'Deal 3(+3R) damage, +3 while you are at half Health or lower.', fx: { d: 3, r: 3, low: 3 } });      // 1.02
   nd('prism_edge', { n: 'Prism Edge', type: 'Wep', tier: 4.5, c: 'any', rg: [1, 1], t: 'Deal 1 damage, +2 for each colour among the dice you have spent this round (this one included).', fx: { d: 1, perColor: 2 } });      // 0.98
   nd('called_shot', { n: 'Called Shot', type: 'Skill', tier: 4.5, c: 'any', t: 'This round, your attacks paid with a die showing the same number as this die deal +9 damage.', fx: { sp: 'called', callN: 9 } });      // 1.06 (Mage 1.68; hand test)
   // Class drop: Rally Cry replaces Taunt (the Warrior's Challenge active already works like Taunt; user 2026-12-09)
@@ -720,7 +720,7 @@
     shop('disengage' + s, t, { n: 'Disengage', type: 'Skill', cls: 'Archer', c: 'even', t: 'Move up to 3, ending further from the boss. Your next ranged attack this round deals +' + (f ? 6 : 4) + ' damage.', fx: { mv: 3, nxRng: f ? 6 : 4 } });      // 1.09 / 1.13
     shop('prism_shard' + s, t, { n: 'Prism Shard', type: 'Skill', cls: 'Mage', c: 'straight2', rg: [2, 4], t: 'Deal 4(+' + (f ? '2R' : 'R') + ') damage, then draw and roll 1 die.', fx: { d: 4, r: f ? 2 : 1, sp: 'draw1' } });      // 0.77 / 0.78
     shop('twin_prayer' + s, t, { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', c: 'evenpair', t: 'Heal yourself for ' + (f ? '5(+2B)' : '4(+B)') + ' and an ally within 1-3 for ' + (f ? '4(+2B)' : '3(+B)') + '.', fx: { sp: 'twinprayer', hlSelf: f ? 5 : 4, hlAlly: f ? 4 : 3, b: f ? 2 : 1 } });      // pattern
-    shop('wild_swing' + s, t, { n: 'Wild Swing', type: 'Skill', cls: 'Barbarian', c: 'diff3', rg: [1, 1], t: 'Deal ' + (f ? 1 : 4) + ' damage, +' + (f ? 2 : 1) + ' per point of Dice Difference (+' + (f ? '2R' : 'R') + ').', fx: { d: f ? 1 : 4, perDiff: f ? 2 : 1, r: f ? 2 : 1 } });      // 1.05 / 0.91 (T5 +2 per point, user 12-14)
+    shop('wild_swing' + s, t, { n: 'Haymaker', type: 'Skill', cls: 'Barbarian', c: 'diff3', rg: [1, 1], t: 'Deal ' + (f ? 1 : 4) + ' damage, +' + (f ? 2 : 1) + ' per point of Dice Difference (+' + (f ? '2R' : 'R') + ').', fx: { d: f ? 1 : 4, perDiff: f ? 2 : 1, r: f ? 2 : 1 } });      // 1.05 / 0.91 (T5 +2 per point, user 12-14)
   });
   ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'grave_dig', 'recycle', 'adrenaline_rush'].forEach(function (id) { [3, 5].forEach(function (t) { A[id + '_s' + t].t += ' Costs 0 Energy (once per round).'; }); });      // user 2026-12-14: utility is free
   S.v5shop = { opens: 3, opens5: 5, refresh: 2, ideaCopies: 2, comboCopies: 4,

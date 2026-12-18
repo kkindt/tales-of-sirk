@@ -101,7 +101,7 @@ var A = {
   disengage: { n: 'Disengage', c: 'even', mv: 3, nxRanged: 2, away: true },
   prism_shard: { n: 'Prism Shard', c: 'straight2', d: 3, r: 1, draw: 1, ranged: 4 },
   twin_prayer: { n: 'Twin Prayer', c: 'evenpair', hl: 2, hlAlly: 1, b: 1 },
-  wild_swing: { n: 'Wild Swing', c: 'diff3', d: 2, perDiff: 1, r: 1 }      // v5: 2 + 1 per point (playtest: was barely worth two dice)
+  wild_swing: { n: 'Haymaker', c: 'diff3', d: 2, perDiff: 1, r: 1 }      // v5: 2 + 1 per point (playtest: was barely worth two dice)
 };
 /* class passives (proposed numbers) */
 var PASSIVE = {
@@ -121,7 +121,7 @@ var ACTIVE = {
   Archer: { mv: 3, nx: 2 },                // move up to 3; your next attack this round +2
   Mage: { en: 1 },                         // gain 1 Energy this round (adding a die was worth about 1 a fire: dice aren't the limit)
   Cleric: { value: 4 },                    // heal yourself and each ally within 2 for 4 (team value: 2 targets x 4 x 0.5 used)
-  Barbarian: { self: 2, nx: 3 }            // take 2 damage; your next attack this round +3 (was +4, to offset Wild Swing)
+  Barbarian: { self: 2, nx: 3 }            // take 2 damage; your next attack this round +3 (was +4, to offset Haymaker)
 };
 var KIT = {
   Rogue: ['iron_dagger', 'iron_shiv', 'dashing_shoes', 'twin_fangs'],

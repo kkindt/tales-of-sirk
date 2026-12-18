@@ -85,8 +85,8 @@ fight('magma_colossus', ['Mage', 'Barbarian'], [['ember_refrain']]); var mc = F.
 // Snake Eyes and Arcane Ladder costs
 fight('comet_caller', ['Rogue', 'Mage'], [['snake_eyes'], ['arcane_ladder']]); place(0, [0, -1]); hand(F.chars[0], ['Y3', 'R3']); ok('Snake Eyes refuses 3+3', use(0, 'snake_eyes', [0, 1]) !== ''); hand(F.chars[0], ['Y2', 'R2']); ok('Snake Eyes takes 2+2', use(0, 'snake_eyes', [0, 1]) === '');
 F.mode = null; place(1, [0, -3]); hand(F.chars[1], ['Y2', 'R3', 'B4', 'Y5']); h0 = bossHpNow(); var why = use(1, 'arcane_ladder', [0, 1, 2, 3]); ok('Arcane Ladder takes 2-3-4-5', why === '', why); ok('Arcane Ladder deals 26+3R', h0 - bossHpNow() === 29, h0 - bossHpNow());
-// Bloodied Cleave
-fight('earth_juggernaut', ['Barbarian', 'Cleric'], [['bloodied_cleave']]); place(0, [0, -1]); F.chars[0].hp = 5; hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'bloodied_cleave', [0]); ok('Bloodied Cleave at low Health 3+3 (halved by Hardened)', h0 - bossHpNow() === 3, h0 - bossHpNow());
+// Bloodied Hatchet
+fight('earth_juggernaut', ['Barbarian', 'Cleric'], [['bloodied_cleave']]); place(0, [0, -1]); F.chars[0].hp = 5; hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'bloodied_cleave', [0]); ok('Bloodied Hatchet at low Health 3+3 (halved by Hardened)', h0 - bossHpNow() === 3, h0 - bossHpNow());
 // Prism Edge + Called Shot
 fight('crystal_sovereign', ['Mage', 'Archer'], [['prism_edge', 'called_shot']]); F.pillars = []; place(0, [0, -1]); hand(F.chars[0], ['Y4', 'B4', 'R2']); use(0, 'called_shot', [0]); h0 = bossHpNow(); use(0, 'prism_edge', [0]);
 ok('Called Shot +9 and Prism Edge 1 + 2x2 colours', h0 - bossHpNow() === 14, h0 - bossHpNow());
