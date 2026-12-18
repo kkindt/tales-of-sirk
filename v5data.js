@@ -167,12 +167,12 @@
   ];
   var rk = boss('red_knight');
   rk.hp = 34; rk.facing = true;
-  rk.blurb = 'He faces and charges. Get behind him on Sweep, off the line on Rush, and punish the Opening.';
+  rk.blurb = 'He faces and rushes. Get behind him on Sweep, off the line on Rush, and punish the Opening.';
   rk.cards = [
     { n: 'Slice', e: 2, count: 3, tg: 'closest', rg: 1, t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
     { n: 'Thrust', e: 2, count: 2, tg: 'ldd', rg: 1, t: 'Move up to 3 toward whoever dealt damage last. Deal 4 damage.', ops: [['move', 3, 'toward'], ['dmg', 4, 'target']] },
     { n: 'Sweep', e: 1, count: 2, tg: 'adjacent', t: 'Deal 4 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 4, 'adjFront']] },
-    { n: 'Rush', e: 3, count: 1, shuffle: true, tg: 'furthest', mark: 'line', md: 5, opening: 2, t: 'On reveal, the line toward the furthest character is marked. He charges: 5 damage to everyone on the line, and he ends next to the target. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['tpadj']] }
+    { n: 'Rush', e: 3, count: 1, shuffle: true, tg: 'furthest', mark: 'line', md: 5, opening: 2, t: 'On reveal, the line toward the furthest character is marked. He rushes: 5 damage to everyone on the line, and he ends next to the target. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['tpadj']] }
   ];
   /* the phone game's Rules sheet (ui.js RULES) for the reworked bosses */
 
@@ -226,7 +226,7 @@
 
   S.v5rules = {
     slime: { sum: 'The first boss. It faces the hero it attacks.', pts: ["Slam hits the closest hero next to it for 6, but the Slime doesn't move. Step away and it misses.", 'Slither moves it up to 2 toward the closest hero and hits for 3.', 'Plop puts a crosshair on the furthest hero\'s hex. When it acts, the Slime leaps there: still on it, you take 6 and are pushed 1. Next to it, 2.', 'Acid Spray also hits everyone next to the target, so spread out.', 'Attacks from its rear (the green side) are where the Rogue shines.'] },
-    red_knight: { sum: 'A charging knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Rush marks the line to the furthest hero: everyone on it takes 22 and he charges down it.', 'After Rush he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
+    red_knight: { sum: 'A rushing knight. He faces his target, and his rear is safe.', pts: ['Slice and Thrust move him toward his target (up to 2 or 3) and hit for 4.', 'Sweep hits only the heroes next to him in his front. Stand behind him.', 'Rush marks the line to the furthest hero: everyone on it takes 22 and he rushes down it.', 'After Rush he is Exposed (Opening 2): attacks from his rear deal 2 more next round.'] }
   };
   /* the other Tier 1 bosses (drafts approved by the user 2026-12-06); Health 40 is a first guess for 4-die hands */
   S.statusText.counter = 'Counter Stance: a hero who hits him from his front takes 2';
@@ -273,7 +273,7 @@
     Slice: { t: 'Move up to 2 toward the closest character. Deal 10 damage.', ops: [['move', 2, 'toward'], ['dmg', 10, 'target']] },
     Thrust: { tg: 'closest', rg: null, mark: 'line', md: 21, t: 'On reveal, the line toward the closest character is marked. He thrusts along it: 21 damage to everyone on the line. He does not move.', ops: [['marks']] },
     Sweep: { t: 'Deal 21 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 21, 'adjFront']] },
-    Rush: { md: 22, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 22 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['charge']] } });
+    Rush: { md: 22, t: 'On reveal, the line toward the furthest character is marked. He rushes down it: 22 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.', ops: [['marks'], ['charge']] } });
   t2('purple_mage', { hp: 46, pullDmg: 10 }, {
     Beam: { t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 18 damage to the first character on it.', ops: [['markfirst', 18]] },
     Burst: { mark: 'tAdj', md: 14, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 14 damage.", ops: [['marks']] },
@@ -298,7 +298,7 @@
     Grind: { t: 'Deal 7 damage to whoever dealt damage last. They move 2 dice from their pool to their discard.', ops: [['dmg', 7, 'target'], ['grind']] },
     Avalanche: { t: 'Deal 22 damage to characters next to him and 1 to everyone else.', ops: [['dmg', 22, 'adjB'], ['dmg', 1, 'others']] } });
 
-  S.v5rules.red_knight = { sum: 'A charging knight. He faces his target; his front is deadly, his rear is safe.', pts: ['Slice moves him up to 2 toward the closest hero and hits for 10.', 'Thrust and Rush mark a line on reveal: step off it or take 21-22. Thrust stays put; Rush sends him down the line. After Rush his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 21. Stand behind him.'] };
+  S.v5rules.red_knight = { sum: 'A rushing knight. He faces his target; his front is deadly, his rear is safe.', pts: ['Slice moves him up to 2 toward the closest hero and hits for 10.', 'Thrust and Rush mark a line on reveal: step off it or take 21-22. Thrust stays put; Rush sends him down the line. After Rush his rear takes +2 next round.', 'Sweep hits the heroes next to him in his front for 21. Stand behind him.'] };
   S.v5rules.purple_mage = { sum: 'A caster who strikes from range. Dodge his marks.', pts: ['Beam marks a line toward whoever dealt damage last: the first hero on it takes 18.', 'Burst marks the closest hero\'s hex and every hex next to it: 14 there. Spread out and step off.', 'Blip teleports him next to the furthest hero (4 to those next to him); then his rear takes +2.', 'Pull draws everyone 1 closer; bumping into him or terrain costs 10.'] };
   S.v5rules.green_troll = { sum: 'A tough troll who heals himself.', pts: ["Rock Throw marks the furthest hero's hex and the hexes around it: 14 there.", 'Bonk moves him up to 2 toward whoever dealt damage last and hits for 10.', 'Stink hits everyone next to him for 7 and keeps going while it hits someone.', 'Regeneration heals him 2 per hit, but hits from his rear stop it.'] };
   S.v5rules.orange_monk = { sum: 'A fast fighter. His front and his stances are deadly.', pts: ["Flurry moves him up to 2 and hits the closest hero twice for 5, or three times if he didn't need to move. Don't stand still next to him.", 'Palm Strike hits the heroes next to him in his front for 20. Stand behind him.', 'Open Stance hits everyone next to him for 17, then he takes 1 extra from each hit.', 'Counter Stance: hitting him from his front costs you 2. Hundred Fists rushes the lowest-Health hero: 2 damage 5 times.'] };
@@ -314,7 +314,7 @@
     Slice: { t: 'Move up to 2 toward the closest character. Deal 4 damage.', ops: [['move', 2, 'toward'], ['dmg', 4, 'target']] },
     Thrust: { md: 8, t: 'On reveal, the line toward the closest character is marked. He thrusts along it: 8 damage to everyone on the line. He does not move.' },
     Sweep: { t: 'Deal 8 damage to each adjacent character in his front. His rear is safe.', ops: [['dmg', 8, 'adjFront']] },
-    Rush: { md: 9, t: 'On reveal, the line toward the furthest character is marked. He charges down it: 9 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.' } });
+    Rush: { md: 9, t: 'On reveal, the line toward the furthest character is marked. He rushes down it: 9 damage to everyone on the line, and he stops on the last free hex before where the target stood. Opening 2: his rear takes +2 next round.' } });
   t2('purple_mage', { pullDmg: 5 }, {
     Beam: { t: 'On reveal, the line toward whoever dealt damage last is marked. Deal 8 damage to the first character on it.', ops: [['markfirst', 8]] },
     Burst: { md: 7, t: "On reveal, the closest character's hex and every hex next to it are marked. Marked hexes take 7 damage." },
