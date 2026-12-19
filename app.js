@@ -97,15 +97,22 @@ function tidy() {      // a hero holds only what they bring (and their Consumabl
     });
     pc.inv = keep; pc.load = pc.load.filter(function (id) { return keep.indexOf(id) >= 0; });
   });
+  if (V5) {      // a Smith pip stays with its card (user 2026-12-19): a pipped card put in the stash keeps its pip there
+    var sp = C.stashPips || (C.stashPips = {});
+    C.party.forEach(function (pc) { if (!pc.pips) return; Object.keys(pc.pips).forEach(function (id) { if (pc.inv.indexOf(id) < 0) { (sp[id] = sp[id] || []).push(pc.pips[id]); delete pc.pips[id]; } }); });
+    Object.keys(sp).forEach(function (id) { var n = st.filter(function (x) { return x === id; }).length; sp[id] = sp[id].slice(0, n); if (!sp[id].length) delete sp[id]; });
+  }
 }
-function takeFromStash(pc, id, n) { var st = stash(), got = 0; for (var k = 0; k < n; k++) { var j = st.indexOf(id); if (j < 0) break; st.splice(j, 1); pc.inv.push(id); got++; } return got; }
+function takeFromStash(pc, id, n) { var st = stash(), got = 0; for (var k = 0; k < n; k++) { var j = st.indexOf(id); if (j < 0) break; st.splice(j, 1); pc.inv.push(id); got++;
+  if (V5 && C.stashPips && C.stashPips[id] && C.stashPips[id].length && pc.pips && !pc.pips[id]) { pc.pips[id] = C.stashPips[id].shift(); if (!C.stashPips[id].length) delete C.stashPips[id]; } }      // the card's pip comes with it
+  return got; }
 function setSlot(pi, oldId, newId) {      // the phone game's Camp: swap what a hero brings (oldId out, newId in from the stash); returns a reason when it can't
   var pc = C.party[pi], a = newId ? A[newId] : null; if (!pc) return 'No such hero.';
   if (a) {
     var rest = pc.load.filter(function (x) { return x !== oldId; });
     if (isCons(newId)) rest = rest.filter(function (x) { return !isCons(x); });
     else if (regular(rest).length >= slots()) return 'A hero brings at most ' + slots() + ' actions.';
-    if (a.type === 'Trinket' && rest.some(function (x) { return A[x].type === 'Trinket'; })) return 'A hero can bring at most 1 Trinket.';
+    if (a.type === 'Trinket' && !a.cap && rest.some(function (x) { return A[x].type === 'Trinket' && !A[x].cap; })) return 'A hero can bring at most 1 Trinket.';      // a Capstone is its own type, not the one Trinket (user 2026-12-19)
     if (a.cap && a.cls !== 'all' && a.cls !== pc.cls) return a.n + ' is a Capstone for the ' + a.cls + ' only.';
     if (a.cap && rest.some(function (x) { return A[x].cap; })) return 'A hero can bring at most 1 Capstone.';
   }
@@ -692,6 +699,7 @@ function hitEnemy(ci, n, src, add, pierce) {
   if (b.def.orbPhase && F.orb && F.orb.holder == null && n > 0) { n = Math.floor(n / 2); note += ' (the Orb is on the ground: halved)'; }
   if (bondOn() && n > 0) { n = Math.floor(n / 2); note += ' (Bond: the twins are ' + (F.boss.def.twins.bond === 1 ? 'next to each other' : 'within ' + F.boss.def.twins.bond) + ', halved)'; }
   if (hardened() && pierce) note += ' (ignores Hardened)';
+  else if (hardened() && V5) { n = Math.floor(n / 2); note += ' (Hardened: halved)'; }      // v5: every hit halved on its own, so 1-damage hits deal 0 (user 2026-12-19)
   else if (hardened()) { c.raw += n; var ap = Math.floor(c.raw / 2) - c.app; c.app += ap; n = ap; note += ' (Hardened: halved)'; }
   var bz = V5 && b.def.facing && b.face != null ? zone(c.pos, b.pos, b.face) : null;
   if (b.status.open) { n += 1; note += ' (+1 Open Stance)'; }
@@ -721,8 +729,10 @@ function runFx(ci, aid, v, col, die) {
   var cdice = COMBO_DICE; COMBO_DICE = null; COMBO_LAST = cdice;
   if (cdice) cdice.forEach(function (d) { if (d.c === 'R' || d.c === 'W') isR = true; if (d.c === 'Y' || d.c === 'W') isY = true; if (d.c === 'B' || d.c === 'W') isB = true; });      // a combo: any of its dice gives its color bonus (3.3)
   var pc0 = C && C.party ? C.party[c.pi] : null, pipC = A[aid].type !== 'Cons' ? pipOf(pc0, aid) : null, pipTo = null;      // Smith pip: +1 when paid with that color (11)
-  if (pipC && col && (col === pipC || wild || (cdice && cdice.some(function (d) { return d.c === pipC || d.c === 'W'; })))) {
-    pipTo = fx.nx ? 'nx' : (fx.d != null || fx.dv) ? 'd' : (fx.ar || fx.arPer) ? 'ar' : (fx.hl || fx.hlSelf) ? 'hl' : (fx.mv || fx.mvv) ? 'mv' : null;
+  var cdc = CD_COLS; CD_COLS = null;
+  if (pipC && ((col && (col === pipC || wild || (cdice && cdice.some(function (d) { return d.c === pipC || d.c === 'W'; })))) || (cdc && (cdc.indexOf(pipC) >= 0 || cdc.indexOf('W') >= 0)))) {
+    var hasD = fx.d != null || fx.dv, hasAr = fx.ar || fx.arPer, hasHl = fx.hl || fx.hlSelf, hasMv = fx.mv || fx.mvv;      // the part with a color bonus, else the damage, else the first number (user 2026-12-19)
+    pipTo = (fx.nx && fx.nx[1]) ? 'nx' : (fx.r && hasD) ? 'd' : (fx.b && hasAr) ? 'ar' : (fx.b && hasHl) ? 'hl' : (fx.y && hasMv) ? 'mv' : hasD ? 'd' : fx.nx ? 'nx' : hasAr ? 'ar' : hasHl ? 'hl' : hasMv ? 'mv' : null;
     if (pipTo) log('', '  Smith pip (' + pipC + '): +1.');
   }
   if (pipTo === 'nx') fx.nx = [fx.nx[0] + 1, fx.nx[1], fx.nx[2]];
@@ -1101,6 +1111,7 @@ function park(ci, aid) {
 }
 function cdName(c, aid) { return aid === 'bg' ? (V5 ? bgName(c) : c.bg + ' active') : A[aid].n; }
 function cdNeed(aid, c) { return Math.max(1, (aid === 'bg' ? (S.activeNeed || 7) : A[aid].c[1]) - (c && c.fuse || 0)); }      /* Short Fuse: Countdowns need less */
+var CD_COLS = null;
 function resolveCd(ci, aid) {
   var c = F.chars[ci], s = c.cd[aid];
   if (F.phase !== 'act') { toast('Reveal the boss card first.'); return; }
@@ -1110,10 +1121,12 @@ function resolveCd(ci, aid) {
   if (F.place.length) { toast('Place the tokens on the board first.'); return; }
   if (aid !== 'bg') { if (c.energy < 1) { toast('Not enough Energy.'); return; } c.energy -= 1; }       // a background active costs no Energy
   c.ccHits = s.dice.filter(function (x, j, arr) { return arr.indexOf(x) === j && !isSpecial(x); }).length;      // Colorcast: distinct colors that filled it
+  CD_COLS = s.dice.slice();      // a Smith pip on a Countdown counts any parked die of its color (user 2026-12-19)
   s.val = 0; s.dice.forEach(function (x) { c.discard.push(x); }); s.dice = [];
   log('', c.name + ' resolves ' + cdName(c, aid) + '.');
   if (aid === 'bg') special(ci, 'bg', { sp: S.backgrounds[c.bg].sp }, 0, null, null);
   else runFx(ci, aid, 0, null, null);
+  CD_COLS = null;
   trigger(ci, 'cd');
 }
 function storeDie(ci, aid) {
@@ -1906,7 +1919,6 @@ function lootPool(pc, b) {
     var a = A[id];
     if ((a.cls === pc.cls || a.cls === 'all') && a.type !== 'Cons' && !a.v4only && !(V5 && a.classDrop) && (a.tier === b.tier || a.tier === b.tier + 1)) pool.push(V5 && S.goldCards ? 'gold_' + (S.v5goldCard ? S.v5goldCard[b.tier] : goldOf(id)) : id);      // v5: a Gold card worth it
   });
-  if (V5 && b.tier >= 4 && S.v5classDrops && S.v5classDrops[pc.cls]) pool.push(S.v5classDrops[pc.cls]);      // v5 class drops: any Tier 4 or 5 boss, for the hero's class (user 2026-12-09)
   return pool;
 }
 function spendCons() {                             // copies drunk in a counted fight are gone for good
@@ -1922,10 +1934,16 @@ function drawCons(b) {                              // the consumable draw: Toni
   if (!pool.length) pool = Object.keys(A).filter(function (id) { return A[id].fam === fam && (fam !== 'Tonic' || A[id].tier <= t); });
   return pool[rnd(pool.length)];
 }
+function v5Drop(pc, b) {      // loot at the table (user 2026-12-19): roll a die; on a 1 or 2 a Boss Tier drop your class can use, else a Gold card for the boss's Tier
+  var own = b.drops.filter(function (id) { return !(A[id].cap && A[id].cls !== 'all' && A[id].cls !== pc.cls); });
+  var gold = S.goldCards && S.v5goldCard && S.v5goldCard[b.tier] ? 'gold_' + S.v5goldCard[b.tier] : null;
+  if (!gold || (rnd(6) < 2 && own.length)) return own.length ? own[rnd(own.length)] : gold;
+  return gold;
+}
 function rollLoot() {
   spendCons();
   var b = F.boss.def, first = b.first && !C.wins[b.id];
-  LOOT = { boss: b, drops: C.party.map(function (pc) { var pool = lootPool(pc, b); return first ? b.first : pool[rnd(pool.length)]; }) };
+  LOOT = { boss: b, drops: C.party.map(function (pc) { var pool = lootPool(pc, b); return first ? b.first : V5 ? v5Drop(pc, b) : pool[rnd(pool.length)]; }) };
   LOOT.extra = C.party.map(function (pc) { if (b.tier < 5) return null; if (V5 && S.v5relics) return S.v5relics[rnd(S.v5relics.length)]; var pool = lootPool(pc, b); return pool[rnd(pool.length)]; });      // v5: the second drop rolls on the Relic pool (user 2026-12-14)      // Tier 5 bosses: two drops per character (decided 2026-11-20)
   LOOT.cons = C.party.map(function () { return Math.random() < (S.consChance == null ? 1 : S.consChance) ? drawCons(b) : null; });      // each character finds a consumable only some of the time (proposed 2026-11-26: half)
   C.found = C.found || {};
@@ -2476,7 +2494,7 @@ function actRow(ci, aid) {
   why = F.phase === 'act' ? canUse(ci, aid) : 'x';
   s = '<div class="act' + (!why ? ' can' : '') + '">' + head + '<div class="t">' + esc(a.t) + '</div><div class="row">';
   s += '<button class="mini' + (!why ? ' primary' : '') + '" data-do="use" data-a="' + aid + '">Use</button>';
-  if (a.store) s += '<button class="mini" data-do="store" data-a="' + aid + '">Charge with the selected die</button>' + (c.stored[aid] ? '<span class="pill">stored ' + dieTxt(c.stored[aid]) + '</span>' : '');
+  if (a.store) s += '<button class="mini" data-do="store" data-a="' + aid + '">Charge with the selected die</button>' + (c.stored[aid] ? '<span class="pill">charged ' + dieTxt(c.stored[aid]) + '</span>' : '');
   if (a.fx.chain && c.chain[aid] != null) s += '<span class="pill">Chain on ' + c.chain[aid] + '</span>';
   if (a.fx.sp === 'haki') s += '<span class="pill">' + (c.haki ? 'stance ' + dieTxt(c.haki) : 'no stance die') + (c.dodge ? ' · dodging' : '') + '</span>';
   if (a.type === 'Cons') s += '<span class="pill">' + (c.cons[aid] || 0) + ' left</span>';
@@ -2611,7 +2629,7 @@ function testToolsHtml(pc, i) {
     return !q || (a.n + ' ' + a.t).toLowerCase().indexOf(q) >= 0;
   }).sort(function (x, y) { return A[y].tier - A[x].tier || A[x].n.localeCompare(A[y].n); });
   s += '<div class="inv">' + list.slice(0, 40).map(function (id) { var a = A[id], have = pc.inv.concat(stash()).filter(function (x) { return x === id; }).length;
-    return '<div class="row spread" style="padding:4px 6px"><span><b>' + esc(a.n) + '</b> <span class="tag cost">' + costTxt(a) + '</span> <span class="tag">' + (a.cap ? 'Capstone · ' : '') + a.type + ' · ' + tierTxt(a) + (a.cls !== 'all' && a.cls !== 'boss' ? ' · ' + a.cls : '') + '</span>' + (have ? ' <span class="pill">have ' + have + '</span>' : '') + '<br><span class="small muted">' + esc(a.t) + '</span></span>' +
+    return '<div class="row spread" style="padding:4px 6px"><span><b>' + esc(a.n) + '</b> <span class="tag cost">' + costTxt(a) + '</span> <span class="tag">' + (a.cap ? 'Capstone' : a.type) + ' · ' + tierTxt(a) + (a.cls !== 'all' && a.cls !== 'boss' ? ' · ' + a.cls : '') + '</span>' + (have ? ' <span class="pill">have ' + have + '</span>' : '') + '<br><span class="small muted">' + esc(a.t) + '</span></span>' +
       '<span class="row"><button class="mini" data-do="giveact" data-a="' + i + '" data-b="' + id + ':1">Give</button>' + (a.type === 'Cons' ? '<button class="mini" data-do="giveact" data-a="' + i + '" data-b="' + id + ':4">Give 4</button>' : '') + '</span></div>'; }).join('') +
        (list.length > 40 ? '<p class="small muted">' + (list.length - 40) + ' more: narrow the search.</p>' : !list.length ? '<p class="small muted">Nothing matches.</p>' : '') + '</div></div>';
   return s;
@@ -2687,7 +2705,7 @@ function spLeft(k) { var own = 0; C.party.forEach(function (p) { p.pool.forEach(
 function denLocked() { return !!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp') && !S.bosses.some(function (b) { return b.tier >= (S.denTier || 0) && b.tier < 6 && C.wins[b.id]; }); }
 function svcShown(x) { return !(x.id.indexOf('den_') === 0 && denLocked()) && !(x.shopRow && x.shopRow.slice(1) === '5' && !shopOpen(5)); }
 /* ---------- v5 Specialty Shop (user 2026-12-14): rows of 3 face-up cards, each from its own deck ---------- */
-var SHOP_ROWS = [['c3', 'Tier 3 class combo pieces'], ['i3', 'Tier 3 any-class actions'], ['c5', 'Tier 5 class combo pieces'], ['i5', 'Tier 5 any-class actions']];
+var SHOP_ROWS = [['c3', 'Tier 3 Class Specialties'], ['i3', 'Tier 3 any-class actions'], ['c5', 'Tier 5 Class Specialties'], ['i5', 'Tier 5 any-class actions']];
 function shopOpen(t) {      // Tier t is open once a Tier t-1 boss is beaten (the Playtest Table: always)
   if (!(window.SIRKUI && SIRKUI.U && SIRKUI.U.mode === 'camp')) return true;
   return S.bosses.some(function (b) { return b.tier >= t - 1 && b.tier < 6 && C.wins[b.id]; });
@@ -2780,7 +2798,7 @@ function townList() {      // the Town Hub's services; v5 adds one Smith service
 function isShop(loc) { return !!V5 && (loc === 'General Store' && !!S.v5store || loc === 'Specialty Shop' && !!S.v5shop); }
 function shopSections(loc, list, btn) {
   var gs = loc === 'General Store', rows = gs ? STORE_ROWS : SHOP_ROWS, sh = gs ? storeState() : shopState(), s = '', deal = [], total = 0;
-  var name = { g: ['Class Gear card', 'Class Gear cards'], t: ['Trinket', 'Trinkets'], c: ['Class Combo Piece', 'Class Combo Pieces'], i: ['Any-Class Action', 'Any-Class Actions'] }, head = { g: 'Class Gear', t: 'Trinkets', c: 'Class Combo Pieces', i: 'Any-Class Actions' }, tu = UI.town || (UI.town = { q: '', closed: {} });
+  var name = { g: ['Class Gear card', 'Class Gear cards'], t: ['Trinket', 'Trinkets'], c: ['Class Specialty', 'Class Specialties'], i: ['Any-Class Action', 'Any-Class Actions'] }, head = { g: 'Class Gear', t: 'Trinkets', c: 'Class Combo Pieces', i: 'Any-Class Actions' }, tu = UI.town || (UI.town = { q: '', closed: {} });
   function key(t) { return (gs ? 'store' : 'shop') + t; }
   function cnt(k, n) { return n + ' ' + name[k[0]][n === 1 ? 0 : 1]; }
   function left(k) { return gs ? storeDeck(k).length - sh.row[k].length : sh.deck[k].length; }
@@ -3041,7 +3059,7 @@ document.addEventListener('change', function (e) {
       if (a.type === 'Gold') toast('Gold cards are traded in at the Town Hub; they are never brought into a fight.');
       else if (a.type === 'Cons') { if (pc.load.some(isCons) && pc.load.indexOf(id) < 0) toast('A character brings one Consumable stack: untick the other first.'); else if (pc.load.indexOf(id) < 0) pc.load.push(id); }
       else if (regular(pc.load).length >= slots()) toast('A character brings at most ' + slots() + ' actions, plus one Consumable stack.');
-      else if (a.type === 'Trinket' && pc.load.some(function (x) { return A[x].type === 'Trinket'; })) toast('A character can bring at most 1 Trinket.');
+      else if (a.type === 'Trinket' && !a.cap && pc.load.some(function (x) { return A[x].type === 'Trinket' && !A[x].cap; })) toast('A character can bring at most 1 Trinket.');
       else if (a.cap && a.cls !== 'all' && a.cls !== pc.cls) toast(a.n + ' is a Capstone for the ' + a.cls + ' only.');
       else if (a.cap && pc.load.some(function (x) { return A[x].cap; })) toast('A character can bring at most 1 Capstone.');
       else if (pc.load.indexOf(id) < 0) pc.load.push(id);

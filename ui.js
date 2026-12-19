@@ -532,7 +532,7 @@ var GEAR5 = {      // v5 (Rulebook 9.1): the 4 starting actions at the region's 
   5: 'Gear: Tier 5 kit, 2 potions · Health 40',
   6: 'Gear: Tier 5 kit, 2 potions · Health 40'
 };
-var SHORT = { 'General Store': 'Gear for your classes and a Trinket, face up.', 'Smith': 'Add a color pip to an action you bring.', 'Specialty Shop': 'Class combo pieces and any-class actions, face up.' };      // shorter notes on the town map (v5)
+var SHORT = { 'General Store': 'Gear for your classes and a Trinket, face up.', 'Smith': 'Add a color pip to an action you bring.', 'Specialty Shop': 'Class Specialties and any-class actions, face up.' };      // shorter notes on the town map (v5)
 var PLACES = [      // the Town Hub map: each place opens its own menu
   ['General Store', 'GS', '#8a6a3a', (window.SIRK && window.SIRK.v5store) ? 'Three Class Gear cards for the classes in your party and one Trinket, face up: Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; Restock the whole store for 2 Gold.' : 'Trade in actions for a random action of a chosen Tier.'],
   (window.SIRK && window.SIRK.v5) ? ['Smith', 'Sm', '#a2482a', 'Upgrade an action you bring with a pip: its color bonus grows by 1, on the same part the bonus already adds to (damage, Armor, healing or movement), when it is paid with the color you choose. A bonus counts once per action, however many dice of that color pay for it. One upgrade per action; it costs the action\'s Gold value.'] : ["Fighter's Guild", 'FG', '#a2482a', '+1 Power for good.'],
@@ -541,7 +541,7 @@ var PLACES = [      // the Town Hub map: each place opens its own menu
   ["Brawler's Pit", 'BP', '#7a3a2a', '+10 Health for good.'],
   ['Apothecary', 'Ap', '#5a8a7a', 'Healing potions and Remedies you have found.'],
   ["Gambler's Den", 'GD', '#6a3f9a', 'Change die colors, gain a Wild die, cut dice, or buy one of the few special dice.'],
-  (window.SIRK && window.SIRK.v5) ? ['Specialty Shop', 'SS', '#2a6a7a', 'Rows of three face-up cards: class combo pieces and actions any class can use, Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; Restock the whole shop for 2 Gold.'] : null
+  (window.SIRK && window.SIRK.v5) ? ['Specialty Shop', 'SS', '#2a6a7a', 'Rows of three face-up cards: Class Specialties and actions any class can use, Tier 3 now and Tier 5 once Tier 5 opens. A bought card is replaced at once; Restock the whole shop for 2 Gold.'] : null
 ].filter(Boolean);
 H.uitown = function (loc) { U.townLoc = loc || null; window.scrollTo(0, 0); };
 // bottom menu bar (like Clash Royale's): Camp, Map, Town Hub
@@ -953,7 +953,7 @@ function actFrame(F, ci, aid, kind) {      // one action frame: tap to use (or p
     var why = act ? X.canUse(ci, aid) : 'x', dieBad = /does not meet|Select one die|Select two dice|No yellow/.test(why);
     cls += !why ? ' can' : picked && dieBad ? ' dim' : '';
     if (a.type === 'Cons') sub = '<span class="asub">' + (c.cons[aid] || 0) + ' left</span>';
-    else if (c.stored[aid]) sub = '<span class="asub">stored ' + c.stored[aid].v + '</span>';
+    else if (c.stored[aid]) sub = '<span class="asub">charged ' + c.stored[aid].v + '</span>';
     else if (a.fx.chain && c.chain[aid] != null) sub = '<span class="asub">Chain ' + c.chain[aid] + '</span>';
     var bc = bonusColors(a), pd = c.hand.filter(function (d) { return F.sel.dice.indexOf(d.id) >= 0; })[0];
     if (picked && pd && !dieBad && (bc[pd.c] || (pd.c === 'W' && Object.keys(bc).length))) sub = '<span class="asub bonus">color bonus!</span>';
