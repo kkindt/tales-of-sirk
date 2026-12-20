@@ -13,7 +13,7 @@ var S = SIRK, A = S.actions, args = process.argv.slice(2);
 function arg(k, d) { var i = args.indexOf('--' + k); return i >= 0 ? +args[i + 1] : d; }
 var BOSS2 = args.indexOf('--boss2') >= 0, CARDS2 = args.indexOf('--cards2') >= 0, CARDS3 = args.indexOf('--cards3') >= 0, CARD3 = { 1: 4, 2: 6, 3: 10, 4: 16, 5: 24 };      // --cards3: a Gold card from a Tier N boss is worth 4 / 6 / 10 / 16 / 24 (user idea 12-16)
 if (BOSS2) [[1.5, 3], [2.5, 5], [3.5, 8], [4.5, 13], [5.5, 21], [6.5, 34]].forEach(function (r) { S.gold[r[0]] = r[1]; });      // --boss2: Boss Tier drops 3 / 5 / 8 / 13 / 21 / 34 (user idea 12-16)
-var K = arg('k', 2), PICK = args.indexOf('--pick') >= 0, JSON_OUT = args.indexOf('--json') >= 0;
+var ROLL = args.indexOf('--roll') >= 0, K = arg('k', 2), PICK = args.indexOf('--pick') >= 0, JSON_OUT = args.indexOf('--json') >= 0;
 var CLS = Object.keys(S.classes);
 function goldOf(id) { var a = A[id]; return a.type === 'Cons' ? 0 : (S.gold[a.tier] || 0); }
 
@@ -28,6 +28,12 @@ function lootPool(cls, b) {      // mirrors app.js lootPool (v5)
 }
 function win(cls, b, first) {
   if (first) return { gold: 0, bossN: 1, bossG: goldOf(b.first) };      // the Slime's first kill: Acid Blast for everyone
+  if (ROLL && b.tier >= 1) {      // --roll: loot at the table (user 2026-12-19): 1-2 on a die = a Boss Tier drop your class can use, else a Gold card for the boss's Tier
+    var own = b.drops.filter(function (id) { return !(A[id].cap && A[id].cls !== 'all' && A[id].cls !== cls); }), q = own.length ? 1 / 3 : 0;
+    var rr = { gold: (1 - q) * S.v5goldCard[b.tier], bossN: q, bossG: q * own.reduce(function (t, id) { return t + goldOf(id); }, 0) / Math.max(1, own.length) };
+    if (b.tier >= 5 && S.v5relics) { rr.bossN += 1; rr.bossG += S.v5relics.reduce(function (t, id) { return t + goldOf(id); }, 0) / S.v5relics.length; }
+    return rr;
+  }
   var pool = lootPool(cls, b), r = { gold: 0, bossN: 0, bossG: 0 };
   pool.forEach(function (p) { if (p.boss) { r.bossN += 1 / pool.length; r.bossG += goldOf(p.id) / pool.length; } else r.gold += p.gold / pool.length; });
   if (b.tier >= 5 && S.v5relics) { r.bossN += 1; r.bossG += S.v5relics.reduce(function (t, id) { return t + goldOf(id); }, 0) / S.v5relics.length; }
