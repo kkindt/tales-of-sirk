@@ -1,10 +1,10 @@
 /* Installable-app glue: registers the service worker, offers updates, marks the dev site. */
 (function () {
   var host = location.hostname;
-  window.SIRK_CHANNEL = /^dev[.-]/.test(host) || host === 'localhost' || host === '127.0.0.1' ? 'dev' : 'live';
+  window.SIRK_CHANNEL = /^dev[.-]/.test(host) || host === 'localhost' || host === '127.0.0.1' ? 'dev' : /^v47[.-]/.test(host) ? 'v47' : 'live';
   function onReady(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
-  if (window.SIRK_CHANNEL === 'dev') onReady(function () {
-    var t = document.createElement('div'); t.className = 'devtag'; t.textContent = 'DEV'; document.body.appendChild(t);
+  if (window.SIRK_CHANNEL !== 'live') onReady(function () {
+    var t = document.createElement('div'); t.className = 'devtag'; t.textContent = window.SIRK_CHANNEL === 'v47' ? 'V4.7' : 'DEV'; document.body.appendChild(t);
   });
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   var tapped = false;
