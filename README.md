@@ -5,12 +5,14 @@ A dice boss battler for phones. Everyone plays from one phone. Plain HTML and Ja
 ## Branches and sites
 | Branch | Site | What it is |
 | --- | --- | --- |
-| `main` | https://tales-of-sirk.kristopher-kindt.workers.dev | Live game for players |
+| `main` | https://tales-of-sirk.kristopher-kindt.workers.dev | Live game for players: **v5** since 2026-12-22 |
 | `dev`  | https://dev-tales-of-sirk.kristopher-kindt.workers.dev | Test version: every change lands here first |
+| `v47` | https://v47-tales-of-sirk.kristopher-kindt.workers.dev | The old v4.7 game, kept playable; no further changes |
+| `v5` | https://v5-tales-of-sirk.kristopher-kindt.workers.dev | The v5 preview from before the switch; kept for the saves on it, work now goes to `dev` |
 
 Hosted as a Cloudflare Worker (static files only, `wrangler.jsonc`) connected to this repo with Workers Builds: pushes to `main` deploy the live site (`npx wrangler deploy`), pushes to `dev` update its Worker Preview (`npx wrangler preview`, named after the branch). `.assetsignore` keeps repo-only files off the site. A bad release is rolled back from the Cloudflare dashboard (the Worker, Deployments).
 
-The two sites keep separate saves (different addresses). Move a save across with the title screen: Campaign, then Backups (copy, then paste).
+The sites keep separate saves (different addresses). Move a save across with the title screen: Campaign, then Backups (copy, then paste).
 
 ## Playtest Table
 `table/` is the Sirk Playtest Table: a desktop page over the same engine (`../app.js`, `../data.js`, `../bench.js`), with every boss, Tier kits, the auto-play bot and fix-by-hand tools. It is served at `/table/` on both sites (saves are separate from the phone game's).
@@ -24,10 +26,10 @@ The two sites keep separate saves (different addresses). Move a save across with
 3. Merge `dev` into `main`. The live site offers the update to players the next time they open the game.
 
 ## Files
-- `index.html` (styles), `ui.js` (screens), `app.js` (rules engine and bot), `data.js` (all classes, actions and bosses), `bench.js` (balance test, used by the bot).
+- `index.html` (styles), `ui.js` (screens), `app.js` (rules engine and bot), `data.js` (the v4.7 classes, actions and bosses), `v5data.js` (turns on the v5 rules and patches `data.js`), `bench.js` (balance test, used by the bot).
 - `version.js`, `sw.js` (offline play and updates), `pwa.js` (registers the service worker, update banner, DEV tag), `manifest.webmanifest` and `icons/` (installing to the home screen), `_headers` (Cloudflare caching), `wrangler.jsonc` and `.assetsignore` (Cloudflare Worker setup).
 
 ## Run it on a computer
 `python3 -m http.server 8000` in this folder, then open http://localhost:8000 (localhost counts as the dev site).
 
-Rules source of truth: the Tales of Sirk Rulebook (v4.7) in the Claude Project.
+Rules source of truth: the Tales of Sirk Rulebook (v5.0) in the Claude Project.

@@ -287,7 +287,7 @@ function titleHtml() {
   return '<div class="title">' + crest + '<h1>Tales of Sirk</h1><div class="sub">A dice boss battler. Everyone plays from this phone.</div>' +
     '<button class="primary" data-do="uicampmenu">Campaign</button>' +
     '<button data-do="uimode" data-a="test">Testing</button>' +
-    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.</div></div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + (S.v5 ? ' · v5.0 rules (preview)' : '') + '</div>' : '') + '</div>';
+    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.</div></div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + (S.v5 ? ' · v5.0 rules' : '') + '</div>' : '') + '</div>';
 }
 
 /* ---------- overworld ---------- */

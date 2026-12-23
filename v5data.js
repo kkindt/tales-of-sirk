@@ -10,8 +10,8 @@
 (function () {
   var S = window.SIRK, A = S.actions;
   S.v5 = true;
-  S.rules = 'Rulebook v5.0, rev 31';
-  S.stage = 'v5 slice, pass 2: v5 rules, six classes, Tier 1/3/5 General Gear, the Smith; every Tier 0-1 boss reworked (proposed)';
+  S.rules = 'Rulebook v5.0, rev 527';
+  S.stage = 'v5: every boss from Tier 0 to the Wee Wizard';
   S.hand = 4;                      /* 4 dice + Intellect every round (4) */
   S.activeNeed = 12;               /* class actives: free [12!] Countdowns (proposed) */
 
