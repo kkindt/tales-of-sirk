@@ -1,6 +1,6 @@
 /* Installable-app glue: registers the service worker, offers updates, marks the dev site. */
 (function () {
-  var host = location.hostname;
+  var host = location.hostname, SW = new URL('sw.js', document.currentScript.src).href;      // the companion page loads this file from one folder up
   window.SIRK_CHANNEL = /^dev[.-]/.test(host) || host === 'localhost' || host === '127.0.0.1' ? 'dev' : /^v5[.-]/.test(host) ? 'v5' : 'live';
   function onReady(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
   if (window.SIRK_CHANNEL === 'dev' || window.SIRK_CHANNEL === 'v5') onReady(function () {
@@ -19,7 +19,7 @@
     });
   }
   navigator.serviceWorker.addEventListener('controllerchange', function () { if (tapped) location.reload(); });
-  navigator.serviceWorker.register('sw.js').then(function (reg) {
+  navigator.serviceWorker.register(SW).then(function (reg) {
     if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
     reg.addEventListener('updatefound', function () {
       var w = reg.installing; if (!w) return;
