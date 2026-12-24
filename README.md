@@ -18,7 +18,7 @@ The sites keep separate saves (different addresses). Move a save across with the
 `table/` is the Sirk Playtest Table: a desktop page over the same engine (`../app.js`, `../data.js`, `../bench.js`), with every boss, Tier kits, the auto-play bot and fix-by-hand tools. It is served at `/table/` on both sites (saves are separate from the phone game's).
 
 ## Companion
-`companion/` is the table companion: team gear and Gold, the Town Hub, loot rolls and the boss guide, for games played on a real board. Served at `/companion/`, works offline, installs on its own, and saves as `sirk-companion-v1`. It reads prices and items from `data.js` + `v5data.js`; its wording (`guide.js`) is made by `tools/bossbook/build.js`.
+`companion/` is the table companion: team gear and Gold, the Town Hub, loot rolls and the boss guide, for games played on a real board. Served at `/companion/`, works offline, installs on its own, and saves as `sirk-companion-v1`. It reads prices and items from `data.js` + `v5data.js`; its wording (`guide.js`) is made by `tools/bossbook/build.js`. "See how it works" on an attack opens step-by-step pictures from `companion/demos.js`, played by the real engine: `node tools/bossbook/demos.js` writes it and `node tools/bossbook/demos.js check` says whether it is current.
 
 ## Balance tools
 `tools/` holds the command-line balance tests (not served on the site). From `tools/`: `node cli.js help`, `node cli.js check`, `node cli.js bot <boss> --n 100`, `node cli.js roster <boss>`. They load the game files one folder up. Older one-off scripts from the Claude Project (`claude/sim/*.js`) run unchanged when copied into `tools/`: the stand-ins `tools/app.js`, `data.js` and `bench.js` load the real files.

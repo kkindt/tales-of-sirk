@@ -661,7 +661,8 @@ function tileColor(F, h, k, beam) {
   if (X.isPillar(h)) return ['#a58fd8', '#5e4b8f'];
   if (bd.lava && X.isLava(h)) return ['#f2763a', '#8a2f12'];
   if (bd.tide && X.isRaft(h)) return ['#b58a56', '#6a4a26'];
-  if ((bd.tide || F.back) && X.isWater(h)) return ['#6fa6dd', '#2f5c8c'];
+  if ((bd.tide || F.back || bd.shore) && X.isWater(h)) return ['#6fa6dd', '#2f5c8c'];
+  if (bd.coves && X.dist(h, [0, 0]) === X.R - 1 && X.DIRS.some(function (d) { return d[0] * (X.R - 1) === h[0] && d[1] * (X.R - 1) === h[1]; })) return ['#e6cf96', '#9a7c42'];
   if (beam[k]) return ['#c7a6f0', '#6c4a9a'];
   if (F.wind != null && X.dist(X.add(h, X.WIND[F.wind]), F.boss.pos) > X.dist(h, F.boss.pos) && !X.same(h, F.boss.pos)) return ['#dbe9c4', '#7a8a62', 'gw'];
   var g = ground(F);
@@ -829,7 +830,7 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.plating) add('warn', 'Plating ' + F.plates + ' · Stage ' + F.stage, 'Each plate takes 1 off every hit. A hit of ' + bd.plating.crack + '+ cracks one.');
   if (bd.drums && F.adds.some(function (a) { return a.drum; })) add('warn', 'Drums +' + X.drumTotal(), 'Every War Drum adds to his hits and heals him at the end of each round. Break them.');
   if (F.exposed) add('good', 'Exposed +' + F.exposed.n, 'Until the end of round ' + F.exposed.round + ', each hero\'s first attack from its rear deals ' + F.exposed.n + ' more.');
-  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Staggers you.'); else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and ' + (X.V5 ? 'Staggers you (1 less Energy next round).' : 'Mires you.'));
+  if (F.back) add('warn', 'On his back', 'Only his back is dry. Falling off costs Health and Staggers you.'); else if (bd.shore) { add('warn', F.stranded ? 'Stranded' : 'Water', F.stranded ? 'He can’t swim or turn this round. Hit him from behind, then he slides back to the closest cove.' : 'The outer ring is water. End the round in it and you lose ' + bd.shore + ' Health past Armor and are Staggered (1 less Energy next round).'); } else if (bd.tide) add('warn', 'Tide ' + F.tide + (F.submerged ? ' · submerged' : ''), 'Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and ' + (X.V5 ? 'Staggers you (1 less Energy next round).' : 'Mires you.'));
   if (bd.attrition) add('warn', 'Attrition ' + bd.attrition, 'Every hero loses ' + bd.attrition + ' Health at the end of each round, past Armor.');
   if (F.wind != null) add('', 'Wind ' + X.WINDN[F.wind], 'Heroes downwind take more and are blown away.');
   if (bd.ringHeal) add('bad', 'Heals from rings', 'It heals ' + bd.ringHeal + ' for each hero its rings hit.');
@@ -1044,6 +1045,7 @@ function boardKey(F) {      // a key for the board, with only the things this bo
   if (any(function (c) { return c.soak || c.soakN || c.meteorReveal; })) k.push('Blue rings are soak tokens and red dashed rings are meteors: stand on one to soak it, or it blasts everyone.');
   if (b.boulders || any(function (c) { return /fire/.test(JSON.stringify(c.ops)) || c.fireReveal; })) k.push('Orange hexes are fire.');
   if ((b.phases || []).some(function (p) { return p.lava; })) k.push('Orange rows are lava: they swap every round.');
+  if (b.shore) k.push('Blue hexes are water. Sand hexes are his coves.');
   if (b.tide) k.push('Blue hexes are water and brown hexes are rafts.');
   if ((b.phases || []).some(function (p) { return p.beams; }) || b.beams) k.push('Purple hexes are crystal beam lines.');
   if (b.pillars || b.shatter) k.push('Purple spires are crystal pillars.');
@@ -1274,6 +1276,7 @@ function mechList(F) {
   m('attrition', b.attrition || (b.stages || []).length, 'Attrition', "Every hero loses Health at the end of each round, past Armor.\n\nLong fights wear you down.");
   m('drums', b.drums, 'War Drums', "War Drums appear in the corners. Each makes his hits stronger and heals him.\n\nBreak them.");
   m('bombs', b.bombs, 'Bombs', "Bombs crawl toward the closest hero. They explode at the end of the next round, or when hit.\n\nTap one to aim at it.");
+  m('shore', b.shore, 'Water and coves', "The outer ring is water. End a round in it and you lose Health and are Staggered.\n\nHe hunts from six coves. After Breach he is stranded on land for a round: get behind him.");
   m('tide', b.tide, 'Tide and rafts', "Ending the round in water costs Health and Staggers you.\n\nRafts drift and carry you. Tentacles pull heroes in.");
   m('knock', b.mountain || op('kb'), 'Knockback', "His blows knock heroes straight back. Past the cliff edge is a fall.\n\nKeep an ally or a boulder behind you.");
   m('plating', b.plating, 'Plating', "Plates take 1 off every hit. Only hits of 10 or more crack them.\n\nSave up for big attacks.");

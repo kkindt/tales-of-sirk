@@ -232,9 +232,21 @@ function applyPhase(i) {               // Final boss: the phase's fields overlay
   }
   if (ph.orbGone) F.orb = null;
   if (ph.lava) { F.lavaPar = 0; F.meteors = []; log('', b.def.n + ' shatters the floor: every other row of hexes is lava, and the rows swap at the start of every round.'); }
+  if (ph.coves) { var cv = rnd(6); b.pos = covePos(cv); b.face = (cv + 3) % 6; F.stranded = false; shove(b.pos); log('', 'The die shows ' + (cv + 1) + ': ' + b.def.n + ' lurks in that cove. The outer ring is water all fight: end a round in it and you lose ' + ph.shore + ' Health, past Armor, and are Staggered.'); }
+  if (ph.beached) { b.pos = [0, 0]; b.face = null; F.stranded = false; F.tgthex = null; F.marks = null; shove(b.pos); log('', b.def.n + ' throws himself ashore into the center. He never moves again. Knocked into the water: ' + ph.swept + ' Health past Armor and Staggered, then you climb out next round.'); }
   F.phRound = 0;
   if (ph.startCrystals) placeCrystals(ph.startCrystals);
   if (ph.startSentries) placeSentries(ph.startSentries);
+}
+/* Tide Leviathan (v5 rework, 2026-12-24): the outer ring is water all fight; phase 1 he hunts from six coves (the corners just inside it), phase 2 he is stranded in the center */
+function covePos(k) { return add([0, 0], DIRS[k], R - 1); }
+function shoveTo(h, taken) { return HEXES.filter(function (x) { return !same(x, h) && !taken(x); }).sort(function (x, y) { return dist(x, h) - dist(y, h) || dist(x, [0, 0]) - dist(y, [0, 0]); })[0]; }
+function shove(h) { F.chars.forEach(function (c, i) { if (c.hp <= 0 || !same(c.pos, h)) return; var to = shoveTo(h, function (x) { return occupied(x, i); }); if (to) { c.pos = to; log('', c.name + ' steps aside.'); } }); }
+function swimTo(ti) {      // on reveal: one cove around, toward the target (he stays if neither neighbor is closer)
+  var b = F.boss, k = 0, d0 = dist(b.pos, F.chars[ti].pos); DIRS.forEach(function (d, i) { if (same(covePos(i), b.pos)) k = i; });
+  var to = [(k + 1) % 6, (k + 5) % 6].sort(function (x, y) { return dist(covePos(x), F.chars[ti].pos) - dist(covePos(y), F.chars[ti].pos); })[0];
+  if (dist(covePos(to), F.chars[ti].pos) >= d0) { log('', b.def.n + ' stays in his cove.'); return; }
+  b.pos = covePos(to); shove(b.pos); log('', b.def.n + ' swims to the next cove, toward ' + F.chars[ti].name + '.');
 }
 function isLava(h) { return !!(F && F.boss.def.lava) && (h[1] + R + (F.lavaPar || 0)) % 2 === 0; }      // phase 3: alternating rows, top to bottom
 function lavaPen(c, la) { return la <= 0 ? 0 : la >= c.hp ? 999 : la * 1.3 + (la * 2 >= c.hp ? 6 : 0); }      // the bot never walks into lethal lava
@@ -291,7 +303,7 @@ function lineOff(h, f) {             // Tide Leviathan phase 2: signed distance 
   if (!best) return 0; var p = px(h), q = px(DIRS[f]); return p[0] * q[1] - p[1] * q[0] > 0 ? best : -best;
 }
 function onBack(h) { return !!(F && F.back) && inBoard(h) && Math.abs(lineOff(h, F.back.f)) <= 1 && !same(h, F.boss.pos); }
-function isWater(h, lvl) { if (F && F.back) return inBoard(h) && !onBack(h) && !same(h, F.boss.pos); return !!(F && F.boss.def.tide) && waterRing(h, lvl == null ? F.tide : lvl) && !isRaft(h); }
+function isWater(h, lvl) { if (F && F.boss.def.shore) return dist(h, [0, 0]) >= R; if (F && F.back) return inBoard(h) && !onBack(h) && !same(h, F.boss.pos); return !!(F && F.boss.def.tide) && waterRing(h, lvl == null ? F.tide : lvl) && !isRaft(h); }
 function isBoulder(h) { return (F.boulders || []).some(function (p) { return same(p.pos, h); }); }
 function occupied(h, exceptCi) {
   if (same(h, F.boss.pos)) return true;
@@ -376,6 +388,11 @@ function reveal() {
     var spot = HEXES.filter(function (h) { return onBack(h) && !occupied(h, i); }).sort(function (x, y) { return dist(x, c.pos) - dist(y, c.pos); })[0];
     if (spot) { c.pos = spot; log('', c.name + ' climbs back onto his back.'); }
   });
+  if (F.boss.def.shore) F.chars.forEach(function (c, i) {      // swept out last round: climb onto the closest dry hex
+    if (c.hp <= 0 || !c.swim) return; c.swim = false; if (!isWater(c.pos)) return;
+    var dry = HEXES.filter(function (h) { return !isWater(h) && !occupied(h, i); }).sort(function (x, y) { return dist(x, c.pos) - dist(y, c.pos); })[0];
+    if (dry) { c.pos = dry; log('', c.name + ' climbs out of the water.'); }
+  });
   F.crest = null; F.crestTxt = null;
   if (!F.back && F.current != null && 1 + rnd(6) === 6) { F.current = rnd(6); log('', 'The current shifts: it now flows ' + WINDN[F.current] + '.'); }
   if (F.card.tideReveal && F.boss.def.tide) { F.tide = Math.max(0, Math.min(F.boss.def.tide.max, F.tide + F.card.tideReveal)); log('', 'The tide rises: water covers ' + F.tide + ' ring' + (F.tide === 1 ? '' : 's') + '.'); }
@@ -407,7 +424,7 @@ function reveal() {
   F.phase = 'act';
   F.sel.en = null;
   F.chars.forEach(function (c, ci) { c.hurtLast = !!c.hurt; if (c.hurt) { c.hurt = false; trigger(ci, 'hurt'); } });
-  if (F.card.leapReveal && F.phase === 'act' && !F.tgthex && !(F.boss.def.facing && !F.exposed && !F.submerged && F.card.leapReveal === F.card.tg)) pickTarget({ tg: F.card.leapReveal, n: F.card.n }, setLeap);      // a target-hex token (crosshair) on that character's hex
+  if (F.card.leapReveal && F.phase === 'act' && !F.tgthex && !(F.boss.def.facing && !F.exposed && !F.submerged && !F.boss.def.coves && F.card.leapReveal === F.card.tg)) pickTarget({ tg: F.card.leapReveal, n: F.card.n }, setLeap);      // a target-hex token (crosshair) on that character's hex
   F.chars.forEach(function (c, ci) {                 // player actions that Linger resolve again before anyone acts
     if (c.hp <= 0) { c.lingers = []; return; }
     c.lingers.forEach(function (l) {
@@ -426,6 +443,12 @@ function reveal() {
       F.boss.face = faceOpts(F.boss.pos, c0.pos)[0];
     }
     if (F.back) { /* phase 2: he doesn't turn */ }
+    else if (F.boss.def.coves) {      // Tide Leviathan phase 1: he faces the center from his cove; stranded, he lies as he landed
+      var ahead = function () { if (!F.stranded) F.boss.face = faceOpts(F.boss.pos, [0, 0])[0]; if (F.card.ahead) { F.marks = { hex: {}, dmg: F.card.md }; for (var ah = add(F.boss.pos, DIRS[F.boss.face]); inBoard(ah); ah = add(ah, DIRS[F.boss.face])) F.marks.hex[key(ah)] = 1; log('', F.card.n + ': the line straight ahead of him is marked, edge to edge.'); } };
+      if (F.stranded) { log('', F.boss.def.n + ' is stranded: he can\'t swim or turn this round.'); ahead(); }
+      else if (F.card.swim) pickTarget({ tg: F.card.swim, n: F.card.n }, function (ti) { if (ti != null) swimTo(ti); ahead(); });
+      else ahead();
+    }
     else if (F.submerged) log('', F.boss.def.n + ' is under the water: it does not turn this round.');
     else if (F.exposed) log('', F.boss.def.n + ' is Exposed: it does not turn this round.');
     else if (F.boss.def.faceShadow) {             // turns to face the most Shadow (none: the closest)
@@ -1331,7 +1354,7 @@ function buildPlan(card, ti, extra) {
   var apos = F.adds.map(function (a) { return a.pos.slice(); }), wd = F.wind != null ? WIND[F.wind] : null;
   var fsim = {}, replay = false, k0; for (k0 in F.fire) fsim[k0] = 1;
   var stayed = false;      // the stand-still bonus: a move op that didn't move the boss
-  var bsim = (F.boulders || []).map(function (b) { return { pos: b.pos.slice(), dir: b.dir }; }), fallen = {}, lastHit = [], tr0 = null, dodged = {};      // dodged: Observation Haki notes      // Peak Tyrant: boulders, falls
+  var bsim = (F.boulders || []).map(function (b) { return { pos: b.pos.slice(), dir: b.dir }; }), fallen = {}, lastHit = [], tr0 = null, dodged = {}, sweptOut = {};      // dodged: Observation Haki notes      // Peak Tyrant: boulders, falls
   function bfs(src) {
     var seen = {}, fr = src.slice(); src.forEach(function (h) { seen[key(h)] = 0; });
     for (var d = 1; fr.length; d++) { var nx = []; fr.forEach(function (h) { nbs(h).forEach(function (n) { if (seen[key(n)] == null && (!occ(n) || same(n, bp))) { seen[key(n)] = d; nx.push(n); } }); }); fr = nx; }
@@ -1354,6 +1377,7 @@ function buildPlan(card, ti, extra) {
       if (!ok.length) { hit(x, 2, 1, 'block'); return mv; }
       ok.sort(function (a, b) { function line(h) { return faceOpts(bp, h).length === 1 ? 1 : 0; } return line(a) - line(b); });      // players choose: off the boulder lines first
       pos[x] = ok[0]; mv = true; steps.push({ k: 'cmove', ci: x, to: ok[0].slice(), text: F.chars[x].name + ' is knocked back 1.' });
+      if (bdef.swept && dist(pos[x], [0, 0]) >= R) { sweptOut[x] = 1; steps.push({ k: 'fallin', ci: x, to: pos[x].slice(), amt: bdef.swept, text: F.chars[x].name + ' is swept out: loses ' + bdef.swept + ' Health (past Armor) and is Staggered.' }); return mv; }
     }
     return mv;
   }
@@ -1383,7 +1407,7 @@ function buildPlan(card, ti, extra) {
   function hit(i, amt, times, tag) { if (fallen[i]) return; if (S.dmgMul) amt = Math.round(amt * S.dmgMul);      /* balance sweeps only (cli DMUL) */ if (F.chars[i].dodge) { if (!dodged[i]) { dodged[i] = 1; steps.push({ k: 'note', text: F.chars[i].name + ' dodges (Observation Haki): no damage or effects from the boss this round.' }); } return; } if (tag !== 'block' && tag !== 'crush') lastHit.push(i); if (bdef.drums && tag !== 'bomb') amt += drumBonus(); if (bdef.crushed && F.chars[i].crushed && tag !== 'block' && tag !== 'crush') amt += bdef.crushed * F.chars[i].crushed; if (bdef.empower && F.emp && tag !== 'block' && tag !== 'beam') amt += bdef.empower * F.emp; if (bdef.rockRage && tag !== 'block' && tag !== 'beam') amt += bdef.rockRage * F.adds.filter(function (a) { return a.rock; }).length;
     steps.push({ k: 'hit', ci: i, amt: amt, times: times || 1, on: true, stink: tag === 'stink', tag: tag || '' }); }
   function turn() {                        // a single-target card: after moving, the boss turns to face its target
-    if (!bdef.facing || turned || ti == null || F.noTurn || F.back) return;
+    if (!bdef.facing || turned || ti == null || F.noTurn || F.back || bdef.coves) return;
     turned = true; var nf = bestFace(bp, pos[ti], ti, pos);
     if (nf != null && nf !== fc) { fc = nf; steps.push({ k: 'bface', f: fc, text: bdef.n + ' turns to face ' + F.chars[ti].name + '.' }); }
   }
@@ -1426,7 +1450,7 @@ function buildPlan(card, ti, extra) {
       al.forEach(function (x) { if (same(pos[x], lh)) crushed = x; });
       if (crushed != null) {
         hit(crushed, op[1], 1);
-        var away = nbs(lh).filter(function (h) { return !occ(h, crushed) && !same(h, from); }).sort(function (x, y) { return dist(y, from) - dist(x, from); })[0];
+        var away = nbs(lh).filter(function (h) { return !occ(h, crushed) && !same(h, from); }).sort(function (x, y) { return (bdef.shore ? (dist(x, [0, 0]) >= R ? 1 : 0) - (dist(y, [0, 0]) >= R ? 1 : 0) : 0) || dist(y, from) - dist(x, from); })[0];
         if (away && !F.chars[crushed].noPush) { pos[crushed] = away; steps.push({ k: 'cmove', ci: crushed, to: away.slice(), text: F.chars[crushed].name + ' is pushed 1.' }); }
         else hit(crushed, 2, 1, 'block');
       }
@@ -1621,6 +1645,16 @@ function buildPlan(card, ti, extra) {
       al.forEach(function (x) { if (fsim[key(pos[x])] && !F.chars[x].fireTonic) hit(x, op[1], 1, 'fire'); });
       if (fsim[key(bp)]) bossFire(op[2] != null ? op[2] : op[1], 'stands on a fire token');      // v5: op[2] = what the fire does to the boss
     }
+    else if (kind === 'offmarks' && F.marks) al.forEach(function (x) { if (!F.marks.hex[key(pos[x])]) hit(x, op[1], 1, ''); });      // everyone the marks miss
+    else if (kind === 'bite' && ti != null) {      // Tide Leviathan: Cleave; nobody in reach, he spits at the closest
+      if (dist(pos[ti], bp) > 1) { steps.push({ k: 'note', text: 'Nobody is in reach: he spits.' }); hit(ti, op[2], 1, ''); }
+      else { hit(ti, op[1], 1, ''); al.forEach(function (x) { if (x !== ti && dist(pos[x], bp) === 1 && zone(pos[x], bp, fc) === 'front') hit(x, op[1], 1, 'cleave'); }); }
+    }
+    else if (kind === 'undertow') al.slice().sort(function (x, y) { return dist(pos[y], [0, 0]) - dist(pos[x], [0, 0]); }).forEach(function (x) {      // pulled 1 toward the closest water, then hit
+      if (F.chars[x].noPush || F.chars[x].dodge) steps.push({ k: 'note', text: F.chars[x].name + " can't be pulled this round." });
+      else { var dc = dist(pos[x], [0, 0]), out = nbs(pos[x]).filter(function (h) { return dist(h, [0, 0]) === dc + 1 && !occ(h, x) && !same(h, bp); }).sort(function (a, b) { return dist(b, bp) - dist(a, bp); })[0]; if (out) { pos[x] = out; steps.push({ k: 'cmove', ci: x, to: out.slice(), text: F.chars[x].name + ' is pulled 1 toward the water.' }); } }
+      hit(x, op[1], 1, ''); });
+    else if (kind === 'shorehit') al.forEach(function (x) { hit(x, dist(pos[x], [0, 0]) >= R - 1 ? op[1] : op[2], 1, ''); });      // in the water or next to it, else
     else if (kind === 'fireline' && ti != null) { var fl = [bp.slice()].concat(farLine(bp, pos[ti])); fl.forEach(function (h) { fsim[key(h)] = 1; }); steps.push({ k: 'fire', hexes: fl, text: 'Fire tokens along the line through ' + F.chars[ti].name + '.' }); }
     else if (kind === 'firebrand' && ti != null) {
       var fb = [pos[ti].slice()], beyond = farLine(bp, pos[ti]).filter(function (h) { return dist(h, bp) > dist(pos[ti], bp); })[0];
@@ -1714,6 +1748,12 @@ function buildPlan(card, ti, extra) {
     var mouth = fc != null && !F.submerged ? add(bp, DIRS[fc]) : null;
     if (!steps.some(function (s) { return s.k === 'submerge' || (bdef.breachCalm && s.k === 'surface'); }) && (!mouth || !al.some(function (x) { return !fallen[x] && same(pos[x], mouth); })) && tsim < tmax) { tsim++; steps.push({ k: 'tide', d: 1, text: 'No one stands in front of his mouth: the tide rises one ring.' }); }
   }
+  if (bdef.shore) al.forEach(function (x) { if (!fallen[x] && !sweptOut[x] && !F.chars[x].dodge && dist(pos[x], [0, 0]) >= R) steps.push({ k: 'water', ci: x, amt: bdef.shore, text: F.chars[x].name + ' ends the round in the water: loses ' + bdef.shore + ' Health (past Armor) and is Staggered.' }); });
+  if (bdef.coves && F.stranded && !card.leapReveal) {      // the round after a Breach: he acts, then swims back to the closest cove
+    var cvs = DIRS.map(function (d, i) { return i; }).sort(function (x, y) { return dist(covePos(x), bp) - dist(covePos(y), bp); })[0]; bp = covePos(cvs);
+    al.forEach(function (x) { if (!fallen[x] && same(pos[x], bp)) { var asd = shoveTo(bp, function (h) { return occ(h, x) || isWater(h); }); if (asd) { pos[x] = asd; steps.push({ k: 'cmove', ci: x, to: asd.slice(), text: F.chars[x].name + ' steps aside.' }); } } });
+    steps.push({ k: 'bmove', to: bp.slice(), text: bdef.n + ' slides back into the water, to the closest cove.' }); steps.push({ k: 'afloat' }); fc = (cvs + 3) % 6; steps.push({ k: 'bface', f: fc, text: 'He faces the center.' });
+  }
   if (F.boss.def.herd && F.adds.length) { steps.push({ k: 'note', text: 'The boars act: move 1, then 3 damage to the closest character.' }); boarsAct(); }
   if (F.boss.def.bombs && F.adds.length) {
     var bdf = F.boss.def.bombs, fz = F.adds.map(function (a) { return a.fuse; }), gone = [];
@@ -1782,6 +1822,7 @@ function applyPlan() {
   F.plan.steps.forEach(function (s) {
     var c = s.ci != null ? F.chars[s.ci] : null;
     if (s.k === 'bmove') { b.pos = s.to; log('', '  ' + s.text); }
+    else if (s.k === 'afloat') F.stranded = false;
     else if (s.k === 'bface') { b.face = s.f; log('', '  ' + s.text); }
     else if (s.k === 'shadowclear') { F.chars.forEach(function (o) { o.shadow = 0; }); log('', '  ' + s.text); }
     else if (s.k === 'shadow') {
@@ -1892,6 +1933,7 @@ function applyPlan() {
   if (b.hp <= 0) { bossDown(); return; }
   F.linger = F.card.linger ? F.card : null;
   if (F.linger) log('', '  ' + F.card.n + ' lingers: it resolves again after the next card.');
+  if (b.def.coves && F.card.leapReveal) { F.stranded = true; log('', '  ' + b.def.n + ' is stranded until he has acted next round. Get behind him!'); }
   if (F.card.opening) { F.exposed = { n: F.card.opening, round: F.round + 1 }; log('', '  Opening ' + F.card.opening + ': ' + b.def.n + ' is Exposed until the end of the next round. Each character\'s first attack from its rear deals ' + F.card.opening + ' more.'); }
   if (b.def.attrition) {                       // Attrition N: past Armor, after the boss ability
     var att = alive();
@@ -2519,6 +2561,7 @@ function fightHtml() {
   if (bd.bombs && F.adds.length) s += '<div class="row"><span class="pill warn">Bombs: ' + F.adds.length + '</span><span class="small muted">The number is its fuse: at 1 it explodes at the end of this round. Aiming at: ' + (tgt() ? 'a Bomb' : esc(bd.n)) + '. Tap a bomb on the board to aim at it; any hit sets it off.</span></div>';
   if (F.exposed) s += '<div class="row"><span class="pill good">Exposed: +' + F.exposed.n + '</span><span class="small muted">Until the end of round ' + F.exposed.round + ', each character\'s first attack from the green-tinted rear deals ' + F.exposed.n + ' more. It does not turn on reveal.</span></div>';
   if (F.back) s += '<div class="row"><span class="pill warn">Phase 2: on his back</span><span class="small muted">Only the 3-wide strip along his spine is dry; his head is the big token at its end. Every attack from his back reaches him. Pushed off = falls in: ' + bd.back.fall + ' Health past Armor and Staggered, climb back on next round.' + '' + '</span></div>';
+  else if (bd.shore) s += '<div class="row"><span class="pill warn">' + (F.stranded ? 'Stranded' : 'Water') + '</span><span class="small muted">The outer ring is water: end the round in it and you lose ' + bd.shore + ' Health past Armor and are Staggered.' + (F.stranded ? ' He can’t swim or turn this round; after his attack he slides back to the closest cove.' : '') + '</span></div>';
   else if (bd.tide) s += '<div class="row"><span class="pill warn">Tide: ' + F.tide + ' ring' + (F.tide === 1 ? '' : 's') + ' of water</span><span class="small muted">Blue hexes are water, brown hexes are rafts (current: ' + WINDN[F.current] + '). Ending the round in water costs ' + bd.tide.dmg + ' Health past Armor and Staggers you. If no one stands in front of his mouth at the end of a round, the tide rises.' + (F.submerged ? ' He is under the water: no damage to him until he Breaches on the dashed hex.' : '') + '</span></div>';
   if (bd.attrition) s += '<div class="row"><span class="pill warn">Attrition ' + bd.attrition + '</span><span class="small muted">Every character loses ' + bd.attrition + ' Health at the end of each round, past Armor.</span></div>';
   if (F.safe) s += '<div class="row"><span class="pill good">Green hexes are safe</span><span class="small muted">Lava deals ' + F.safe.dmg + ' to everyone else when the card resolves.</span></div>';
