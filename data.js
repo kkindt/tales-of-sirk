@@ -26,7 +26,7 @@ window.SIRK = {
   rules: 'Rulebook v4.7, rev 206',
   stage: 'Tiers 0-3, Tier 4 Plague Abbot, Eclipse Oracle, Powder Baron, Basilisk Matron and Iron Warlord with drops (proposed), Tier 5 Peak Tyrant, Tide Leviathan, Twin bosses and Stonehide Behemoth (proposed), Final boss the Wee Wizard (phases 1-2, proposed), Tier 5 General Gear, Trinkets and fourth Skills, Tier 6 shared drops and Peak Tyrant Capstones (proposed), two drops per character from Tier 5 bosses, Consumables (proposed)',
   baseHealth: 20,
-  baseHealthByTier: { 4: 30, 5: 40, 6: 40 },   /* 2.1: base Health 20 against boss Tiers 0-3, 30 against Tier 4, 40 against Tier 5 */
+  baseHealthByTier: { 4: 30, 5: 40, 6: 40 },   /* testing benchmark only, not a rule: how much Health a hero is expected to have built up by Tier 4 / 5 (benchHp in app.js) */
   maxLoadout: 5,
   stackCap: 4,                /* Consumables (proposed): a character brings 5 actions plus one Consumable stack of up to 4 copies */
   consChance: 0.5,           /* chance that each character finds a Consumable after a won fight (proposed 2026-11-26; was every fight) */

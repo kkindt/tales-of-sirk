@@ -155,6 +155,7 @@ H.uiboss = function (id) { var bb = S.bosses.filter(function (x) { return x.id =
 H.uisheet = function (s) { U.sheet = s || null; };
 H.uigo = function (id, kit) {
   var b = S.bosses.filter(function (x) { return x.id === id; })[0]; if (!b || v5closed(b.tier, b.id)) return;
+  S.benchHp = kit === '1';      // test kits also get the Tier's benchmark Health
   if (kit === '1') C().party.forEach(function (pc) {      // the Tier's test kit plus 2 of its healing potions (same kits as the Playtest Table)
     var t = kitTier(b.tier), kit = X.V5 && S.v5kit ? S.v5kit(pc.cls, t) : window.SIRKBENCH.loadout(pc.cls, t), pot = POTION[t];
     kit.forEach(function (id) { if (pc.inv.indexOf(id) < 0) pc.inv.push(id); });

@@ -177,6 +177,8 @@ function comboOk(k, dice) {
 
 /* ---------- fight setup ---------- */
 var STARTS = [[-4, 0], [4, 0], [0, -4], [0, 4]];
+/* The Tier benchmark (30 / 40 Health) is a yardstick for testing, never a rule (user 2026-12-24): only the balance tools (Node) and "Fight with Tier N kits" (S.benchHp) add it. */
+function benchHp(t) { var tool = typeof process !== 'undefined' && process.versions && process.versions.node; return S.benchHp || tool ? ((S.baseHealthByTier || {})[t] || S.baseHealth) - S.baseHealth : 0; }
 function startFight(bid) {
   var b = S.bosses.filter(function (x) { return x.id === bid; })[0], n = C.party.length;
   if (V5 && S.v5closed && S.v5closed(b) && !AUTO && !(typeof process !== 'undefined' && process.env && process.env.V5)) { toast(b.n + ' is not in v5.0 yet.'); return false; }
@@ -186,7 +188,7 @@ function startFight(bid) {
         adds: [], marks: null, rt: null, linger: null, wind: null,
         force: null, lmarks: null, safe: null, soaks: [], fire: {}, pillars: (b.pillars || []).map(function (p) { return p.slice(); }), boulders: [], place: [], trail: null, delayed: [] };
   C.party.forEach(function (pc, i) {
-    var st = stats(pc), bh = ((S.baseHealthByTier || {})[b.tier] || S.baseHealth) - S.baseHealth;
+    var st = stats(pc), bh = benchHp(b.tier);
     st.hp += bh;
     F.chars.push({ pi: i, name: pc.name, cls: pc.cls, bg: V5 ? pc.cls : pc.bg, hp: st.hp, max: st.hp, blight: 0, bgain: false, stone: 0, sgain: false, sunder: 0, sungain: false, rooted: false, mirror: pc.load.some(function (id) { return A[id].fx.mirror; }), staggerProof: pc.load.some(function (id) { return A[id].fx.noStaggerEq; }), still: pc.load.reduce(function (t, id) { return Math.max(t, A[id].fx.stillAr || 0); }, 0), stillNoHit: pc.load.some(function (id) { return A[id].fx.stillNoHit; }), bedrock: pc.load.reduce(function (t, id) { return Math.max(t, A[id].fx.bedrock || 0); }, 0), mirrorUsed: false, shadow: 0, openUsed: false, pos: STARTS[i].slice(),
       power: st.power, baseArmor: st.armor, speed: st.speed, int: st.int, armor: 0, energy: 0, lost: 0,
@@ -215,7 +217,7 @@ function startFight(bid) {
   if (b.tide) { F.tide = b.tide.start; F.rafts = (b.rafts || []).map(function (r) { return { hexes: r.map(function (h) { return h.slice(); }) }; }); F.current = rnd(6); F.breach = null; F.submerged = false;
     log('', 'The tide covers the outer ring' + (F.tide > 1 ? 's' : '') + '. Ending the round in water (not on a raft) costs ' + b.tide.dmg + ' Health, past Armor, and Staggers you. The current flows ' + WINDN[F.current] + '.'); }
   if (b.mountain) log('', 'Mountain top: the outer ring is the cliff edge. A character knocked past it falls and is defeated. Start within ' + (b.startNear || 2) + ' hexes of ' + b.n + '.');
-  if ((S.baseHealthByTier || {})[b.tier]) log('', 'Tier ' + b.tier + ' fight: every character starts with ' + (S.baseHealthByTier[b.tier] - S.baseHealth) + ' more Health (base ' + S.baseHealthByTier[b.tier] + ').');
+  if (benchHp(b.tier)) log('', 'Test kits: every hero has the Tier ' + b.tier + ' benchmark Health, ' + S.baseHealthByTier[b.tier] + ' before gear.');
   log('', 'Players start on the outer rim. Tap a character, then a rim hex, to change where they start.');
 }
 function applyPhase(i) {               // Final boss: the phase's fields overlay the boss def; Health is listed for two
