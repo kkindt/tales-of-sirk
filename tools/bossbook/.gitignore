@@ -1,0 +1,5 @@
+project/
+shots/
+node_modules/
+keys.json
+package*.json

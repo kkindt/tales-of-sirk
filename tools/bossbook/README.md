@@ -1,0 +1,6 @@
+# Playtest boss book and player sheets
+Writes the letter pages of the Design canvas "Tales of Sirk playtest book" (https://claude.ai/artifact/1hNLbtQpPUf3ivyTfKke8C) from the v5 game data.
+
+- `mkdir -p project && node build.js`: writes `project/*.dc.html` and `project/canvas.json`. Attacks, Health, drops and class gear come from the game data; setup, rules and tips are written by hand in `build.js` (`B`, `X`). `MECH` says which rules go in the Boss mechanics box; the rest are keywords.
+- `python3 fit.py`: picks the largest text size that fits each page (`fit.json`) and prints the spare pixels. Needs Playwright, Chrome and `npm i @fontsource/alegreya-sans @fontsource/alegreya-sc` here.
+- Send only changed pages to the canvas, never `canvas.json` (the layout there has been moved by hand).
