@@ -10,7 +10,7 @@
 (function () {
   var S = window.SIRK, A = S.actions;
   S.v5 = true;
-  S.rules = 'Rulebook v5.0, rev 527';
+  S.rules = 'Rulebook v5.0, rev 528';
   S.stage = 'v5: every boss from Tier 0 to the Wee Wizard';
   S.hand = 4;                      /* 4 dice + Intellect every round (4) */
   S.activeNeed = 12;               /* class actives: free [12!] Countdowns (proposed) */
@@ -674,7 +674,7 @@
   boss('peak_tyrant').drops = ['mountains_fury', 'summit_sight', 'avalanche_mind', 'climbing_hooks'];
   boss('tide_leviathan').drops = ['riptide', 'tidecaller', 'maelstrom_mind', 'anchor_chain'];
   boss('twins').drops = ['sunplate_guard', 'eclipse_dance', 'moonwell', 'twinned_step'];
-  patch('cairn_prayer', { cap: false, tier: 5.5, t: 'Heal yourself or an ally within 1-3 for 5(+B), +1 for each die in your discard (up to +5).', fx: { hl: 5, b: 1, hrg: 3, hlDisc: 1, hlDiscN: 5 } });      // set by pattern (the defense test caps heals at the hit); about Climbing Hooks 6(+B) with a few dice discarded
+  patch('cairn_prayer', { cap: false, tier: 6.5, t: 'Heal yourself or an ally within 1-3 for 5(+B), +1 for each die in your discard (up to +5).', fx: { hl: 5, b: 1, hrg: 3, hlDisc: 1, hlDiscN: 5 } });      // set by pattern (the defense test caps heals at the hit); about Climbing Hooks 6(+B) with a few dice discarded
   boss('behemoth').drops = ['provoke', 'quarry_rage', 'eagle_eye', 'cairn_prayer'];      // Cairn Prayer in place of Bedrock Charm (user 2026-12-14)
   /* Relic pool (user 2026-12-14): each Tier 5 boss's second drop per hero rolls here. Any-class Capstones count toward the one-Capstone
      limit. Numbers set by hand for v5 (hands of 4+ dice make [6]s and Chains more common): to check in bot fights and hand play. */
