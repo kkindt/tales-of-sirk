@@ -10,7 +10,7 @@
 (function () {
   var S = window.SIRK, A = S.actions;
   S.v5 = true;
-  S.rules = 'Rulebook v5.0, rev 528';
+  S.rules = 'Rulebook v5.0, rev 530';
   S.stage = 'v5: every boss from Tier 0 to the Wee Wizard';
   S.hand = 4;                      /* 4 dice + Intellect every round (4) */
   S.activeNeed = 12;               /* class actives: free [12!] Countdowns (proposed) */
