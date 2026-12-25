@@ -26,12 +26,12 @@ var ROLES = {      // how each class is meant to play (proposed wording, 2026-11
   Barbarian: ['heavy melee hits from odd dice', 'The heavy hitter up close. Odd dice swing the maul and Bash (2 Energy for a big hit), and Rage rerolls a die for 1 Health to chase high numbers.']
 };
 if (window.SIRK && window.SIRK.v5) ROLES = {      // v5.0 classes: combo, passive, active (Rulebook v5.0 section 6)
-  Rogue: ['hit and run from the rear, on Doubles', 'Hit and run. Low dice feed the dagger and shiv, Doubles pay for Twin Fangs (move, then strike), and attacks after a move hit harder, more from the boss\'s rear. Shadow Dance rerolls your hand and makes an action free.'],
+  Rogue: ['hit and run from the rear, on Doubles', 'Hit and run. Low dice feed the dagger and shiv, Doubles pay for Twin Fangs (move, then strike), and attacks after a move hit harder, more from the boss\'s rear. Shadow Dance rerolls your hand and makes your next action, or an ally\'s, free.'],
   Warrior: ['the protector, on pairs that sum to 7', 'The protector. The sword takes 5 or less, the shield 4 or more, and a pair that sums to 7 pays for Bracing Roar. Armor he gains also covers an ally next to him, and Challenge picks who the boss hits.'],
   Archer: ['ranged damage from far away, on exact numbers', 'Ranged damage from 2 to 4 hexes. The bow needs a 6, Quick Shot any odd die, and Disengage steps away for a bigger next shot. Every hex past 3 adds damage; Hunter\'s Dash moves and powers the next shot.'],
-  Mage: ['one big hand, on straights', 'Times one big hand. The staff climbs (each repeat needs a die one higher), Arcane Blast wants a 4, and two dice in a row pay for Prism Shard. Keeps 2 dice for next round; Overcharge gives 1 more Energy.'],
+  Mage: ['one big hand, on straights', 'Times one big hand. The staff climbs (each repeat needs a die one higher), Arcane Blast wants a 4, and two dice in a row pay for Prism Shard. Keeps 2 dice for next round; Overcharge gives you or an ally 1 more Energy.'],
   Cleric: ['the healer, on even dice', 'The healer. Even dice heal or strike from range, two even dice pay for Twin Prayer, and once a round the Cleric can give an ally a die. Sanctify heals everyone nearby.'],
-  Barbarian: ['taking hits to hit harder, on Dice Difference', 'The heavy hitter. Odd dice swing the maul, even dice Bash (2 Energy), and two dice 3 or more apart pay for Haymaker. After taking damage his first attack hits harder; Blood Rage trades 2 Health for a big hit.']
+  Barbarian: ['taking hits to hit harder, on Dice Difference', 'The heavy hitter. Odd dice swing the maul, even dice Bash (2 Energy), and two dice 3 or more apart pay for Haymaker. After taking damage his first attack hits harder; Blood Rage trades 2 Health for a big hit, yours or an ally\'s.']
 };
 /* ---------- class portraits: original chibi heroes (SVG, viewBox 0 0 100 130) ---------- */
 var OL = '#2a1a10';
@@ -826,8 +826,8 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.spoilers && F.deck.length) add('', 'Next: ' + F.deck[F.deck.length - 1].n, 'Spoilers: the next card of his deck is always shown.');
   if (F.emp) add('bad', 'Empowered +' + bd.empower * F.emp, 'Each crystal beam that reached him adds ' + bd.empower + ' to his hits for the rest of the phase.');
   if (bd.facing) add('', 'Facing', 'It turns toward its target. Red-tinted hexes are its front, green its rear.');
-  if (X.hardened()) add('warn', 'Hardened', 'Takes half damage from attacks' + (bd.herd ? ' while a boar lives.' : bd.shatter ? ' while a pillar stands.' : '.'));
-  if (F.twin && F.twin.hp > 0) add(X.bondOn() ? 'bad' : 'good', X.bondOn() ? 'Bond: hits halved' : 'Bond broken', 'While the twins stand within ' + bd.twins.bond + ' of each other, every hit on them is halved.');
+  if (X.hardened() && !(F.twin && X.bondOn()) && !(bd.orbPhase && F.orb)) add('warn', 'Hardened', 'Every hit is halved, rounded down' + (bd.herd ? ' while a boar lives.' : bd.shatter ? ' while a pillar stands.' : '.'));
+  if (F.twin && F.twin.hp > 0) add(X.bondOn() ? 'bad' : 'good', X.bondOn() ? 'Bond: Hardened' : 'Bond broken', 'While the twins stand within ' + bd.twins.bond + ' of each other, both are Hardened.');
   if (F.p2) add('warn', bd.twins[F.p2].griefN, griefTxt(F));
   if (bd.plating) add('warn', 'Plating ' + F.plates + ' · Stage ' + F.stage, 'Each plate takes 1 off every hit. A hit of ' + bd.plating.crack + '+ cracks one.');
   if (bd.drums && F.adds.some(function (a) { return a.drum; })) add('warn', 'Drums +' + X.drumTotal(), 'Every War Drum adds to his hits and heals him at the end of each round. Break them.');
@@ -841,10 +841,10 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.scorch) add('', 'Scorch', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.');
   if (bd.mired) add('', 'Staggers', 'Heroes hit by lava are Staggered: 1 less Energy next round.');
   if (bd.starstruck) add('', 'Starstruck', 'A hero who soaks takes double from the next soak until the end of the next round.');
-  if (bd.soakShadow) add('', 'Shadow', 'Soaking gives 1 Shadow. At 3 Shadow a hero is Eclipsed.');
+  if (bd.soakShadow) add('', 'Shadow', 'Soaking gives 1 Shadow. At 3 it bursts: the hero is Eclipsed.');
   if (bd.lava) { add('warn', 'Lava ' + bd.lava.move + '/hex · ' + bd.lava.end + ' at end', 'Each lava hex you enter costs ' + bd.lava.move + ' Health, ending the round on lava ' + bd.lava.end + ', past Armor.'); if (bd.rageQuit) add('bad', 'Rage Quit ' + (F.phRound || 0) + '/' + bd.rageQuit, 'If he stands after ' + bd.rageQuit + ' rounds of this phase, he flips the table.'); var nr = F.adds.filter(function (a) { return a.rock; }).length; if (bd.rockRage && nr) add('bad', 'Rocks +' + bd.rockRage * nr, 'Every rock adds ' + bd.rockRage + ' to his hits. Break them.'); }
   if (F.bastion) add('bad', 'Bastion ' + F.bastion.hp + '/' + F.bastion.max, 'Break the shield this round or everyone takes the Cataclysm.');
-  if (F.orb) add(F.orb.holder != null ? 'good' : 'bad', F.orb.holder != null ? 'Orb: ' + F.chars[F.orb.holder].name + ' (burn ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ')' : 'Orb down: half damage', 'He takes half damage unless a hero holds the Orb. It burns its holder more every round.');
+  if (F.orb) add(F.orb.holder != null ? 'good' : 'bad', F.orb.holder != null ? 'Orb: ' + F.chars[F.orb.holder].name + ' (burn ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ')' : 'Orb down: Hardened', 'He is Hardened unless a hero holds the Orb. It burns its holder more every round.');
   if (F.linger) add('warn', 'Lingering: ' + F.linger.n, F.linger.t + ' It resolves again after this round\'s card.');
   if (F.safe) add('good', 'Green = safe', 'Everyone off the green hexes takes the lava damage when the card resolves.');
   F.soaks.forEach(function (t) { add('', (t.beam ? 'Beam ' : 'Soak ') + t.soak + ' / blast ' + t.blast, 'A hero on the token takes ' + t.soak + '. If nobody does, everyone takes ' + t.blast + '.'); });
@@ -1187,12 +1187,12 @@ var RULES = {      // the fight's Rules sheet: short and consistent (written 202
   peak_tyrant: { sum: 'A mountain king on a cliff top. He never moves.', pts: ['The outer ring is a cliff edge. Knocked past it, you fall and are defeated.', 'His blows knock you back 2. Standing behind an ally or a boulder stops it (2 damage).', 'Boulders roll 1 hex outward before each of his abilities: half your max Health and knocked back 2.', 'Ground Slam leaves him Exposed.', 'Attrition 1: everyone loses 1 Health every round.'] },
   tide_leviathan: { sum: 'A sea serpent with a rising tide.', pts: ['Blue hexes are water. Ending the round in water costs 6 Health and Staggers you.', 'The tide rises when nobody stands in front of his mouth at the end of a round.', 'Rafts drift each round and carry whoever stands on them.', 'Tentacles pull the closest hero toward them, then lash for 12.', 'Submerge: he dives and bursts up next round on the marked hex.'],
     ph: [{ t: 'Phase 2: on his back', pts: ['Only his back is dry. Falling off costs 16 Health, and you climb back on next round.', 'Crest washes one side and the spine. Deep Dive hits everyone off the spine.'] }] },
-  twins: { sum: 'Two bosses, Sol and Luna, sharing one deck.', pts: ['Each card names Sol, Luna or both. The other twin Orbits: it steps toward the closest hero and hits everyone next to it for 6.', 'Bond: while the twins are within 2 hexes of each other, every hit on them is halved. Pull them apart.', 'Eclipse Tether: stand on the line between them to share its damage, or it snaps on everyone for 18.', 'Tap a twin to aim at it.'],
+  twins: { sum: 'Two bosses, Sol and Luna, sharing one deck.', pts: ['Each card names Sol, Luna or both. The other twin Orbits: it steps toward the closest hero and hits everyone next to it for 6.', 'Bond: while the twins are within 2 hexes of each other, both are Hardened. Pull them apart.', 'Eclipse Tether: stand on the line between them to share its damage, or it snaps on everyone for 18.', 'Tap a twin to aim at it.'],
     ph: [{ t: 'When a twin falls', pts: ['The survivor keeps its Health (+24) and gains the fallen twin\'s power: Sol\'s Solar Eclipse or Luna\'s Lunar Eclipse.'] }] },
   behemoth: { sum: 'A stone giant built for a long fight.', pts: ['Plating: each plate takes 1 off every hit. A hit of 10 or more cracks one.', 'Grinding Blow is Heavy and gives Crushed: +10 to his hits on you per stack. Rotate, or Taunt.', 'Tremor: each hero\'s highest die is discarded.', 'At 2/3 and 1/3 Health his plates regrow, Attrition rises by 1, and a new card joins the deck.'] },
   mad_mage: { sum: 'The final boss: a very short wizard hungry for power. Separate him from the Orb.', pts: ['Spoilers: his next card is always shown.', 'Unsoaked meteors blast everyone and leave rocks (3 hits to break).'],
     ph: [{ t: 'Phase 1: the Charging', pts: ['Crystals grow in the corners and beam to him at the end of each round.', 'Stand in a beam to block it (2 damage), or break the crystal (3 hits). Each beam that reaches him heals him 16 and makes his hits stronger.'] },
-         { t: 'Phase 2: Get Back the Orb', pts: ['He takes half damage while the Orb is on the ground. Seize the Orb on its hex.', 'The holder can use only Items and Skills, and burns more every round. Putting it down is free.', 'Sentries walk toward the Orb. If one reaches it: 20 to everyone.', 'Annihilation Beam fires through the Orb holder. Only a Sentry or a rock stops it.'] },
+         { t: 'Phase 2: Get Back the Orb', pts: ['He is Hardened while the Orb is on the ground. Seize the Orb on its hex.', 'The holder can use only Items and Skills, and burns more every round. Putting it down is free.', 'Sentries walk toward the Orb. If one reaches it: 20 to everyone.', 'Annihilation Beam fires through the Orb holder. Only a Sentry or a rock stops it.'] },
          { t: 'Phase 3: Unbound', pts: ['He fights with a sword and turns to face his target.', 'Lava rows swap every round. Entering lava costs 2 a hex, ending the round on it 6.', 'Meteors land on your hexes at the end of the next round. Soak them or they become rocks.', 'Arcane Bastion: break his shield in time or everyone takes 25.', 'Each rock adds 2 to his hits. After 12 rounds of this phase he Rage Quits.'] }] }
 };
 if (window.SIRK && window.SIRK.v5rules) for (var _rk in window.SIRK.v5rules) RULES[_rk] = window.SIRK.v5rules[_rk];
@@ -1222,17 +1222,20 @@ var TERMS = {
   'Charge': 'Once a round you may park a die on a Charge action (no Energy). Until the end of the round, its number adds to the die you pay with.',
   'Chain': 'You can use it again this round with a die showing the same number.',
   'Countdown': 'Park dice on it (no Energy) to add up their numbers over any number of rounds. When the total reaches the cost, Resolve it.',
-  'Blight': 'Healing on you is halved. At 3 Blight you are Overcome: you take damage and lose 1 Energy next round. Blight fades by 1 in a round you gain none.',
-  'Stone': "At 3 Stone you are Petrified: Staggered, and you can't move next round (others can still move you). Stone doesn't fade.",
-  'Sunder': '2 less Armor per stack (up to 3 stacks). Below 0 Armor you take extra damage. It fades by 1 in a round you gain none.',
+  'Stack': 'A token on a hero, up to 3. Blight, Shadow, Stone, Sunder and Crushed are all Stacks. FADES: lose 1 in a round you gain none. BURSTS: at 3 it goes off, and you go back to 0.',
+  'Blight': 'A Stack that fades and bursts. While you have any, healing on you is halved. Burst: you are Overcome, so you take damage and are Staggered.',
+  'Shadow': 'A Stack that bursts, from soaking. Burst: you are Eclipsed, so you take damage and she heals.',
+  'Stone': "A Stack that bursts. Burst: you are Petrified, so you are Staggered and can't move next round (others can still move you).",
+  'Sunder': 'A Stack that fades. 2 less Armor for each. Below 0 Armor you take extra damage.',
+  'Steady': "Nothing can push, pull or knock you back until the end of the round. You can still move yourself.",
   'Scorched': '1 fewer die next round.',
-  'Hardened': 'Takes half damage from attacks.',
+  'Hardened': 'Every hit on it is halved, rounded down. A 1-damage hit does nothing. It is never halved twice.',
   'Attrition': 'Every hero loses that much Health at the end of each round, past Armor.',
   'Taunt': 'Boss abilities that target one hero target you instead this round.',
   'soak': 'Stand on a soak token when the card resolves to take its soak damage. If nobody does, it blasts everyone.',
   'split': 'Split damage is shared between the target and everyone next to them. A lone target takes double.',
   'Facing': 'The boss turns toward its target. Its front is tinted red and its rear green on the board.',
-  'Crushed': 'His hits on you deal 10 more per stack (up to 3 stacks). It fades by 1 in a round you gain none.',
+  'Crushed': 'A Stack that fades. His hits on you deal more for each.',
   'Plating': 'Each plate takes 1 off every hit on him. A single hit of 10 or more cracks a plate.',
   'Tremor': 'Each hero\'s highest die goes straight to the discard.',
   'Shuffle': 'After this card the boss deck is reshuffled, so every card can come up again.',
@@ -1271,10 +1274,10 @@ function mechList(F) {
   m('soak', card(function (c) { return c.soak || c.soakN || c.meteorReveal || c.tetherReveal; }), 'Soaks', "Soak tokens must be covered. A hero standing on one takes its soak damage.\n\nIf nobody does, it blasts everyone for more.");
   m('safe', card(function (c) { return c.safe; }), 'Lava floor', "Each card makes some hexes safe (green).\n\nWhen it acts, everyone off the safe hexes takes lava damage and is Staggered: 1 less Energy next round.");
   m('wind', b.wind, 'Wind', "The wind blows one way. Shaded hexes are downwind of the boss.\n\nHeroes downwind take much more damage and get blown away.");
-  m('hard', b.herd || b.hardened || b.shatter, 'Hardened', "While Hardened, the boss takes half damage from attacks.\n\nIts Rules say how to break it.");
-  m('blight', js.indexOf('blight') >= 0, 'Blight', "Blight halves your healing. At 3 Blight you are Overcome: you take damage and lose 1 Energy next round.\n\nBlight fades by 1 in a round without new Blight.");
-  m('stone', b.stone, 'Stone', "At 3 Stone you are Petrified: Staggered, and you can't move next round (others can still move you).\n\nStone never fades, so take turns being closest.");
-  m('sunder', js.indexOf('sunder') >= 0, 'Sunder', "Sunder takes 2 Armor per stack.\n\nRotate who gets hit, or Taunt.");
+  m('hard', b.herd || b.hardened || b.shatter, 'Hardened', "While Hardened, every hit on the boss is halved, rounded down.\n\nIts Rules say how to break it.");
+  m('blight', js.indexOf('blight') >= 0, 'Blight', "Blight is a Stack: up to 3 tokens. Any Blight halves your healing.\n\nIt fades by 1 in a round without new Blight. At 3 it bursts: damage, and you are Staggered.");
+  m('stone', b.stone, 'Stone', "Stone is a Stack: up to 3 tokens. At 3 it bursts: you are Staggered and can't move next round.\n\nStone never fades, so take turns being closest.");
+  m('sunder', js.indexOf('sunder') >= 0, 'Sunder', "Sunder is a Stack: up to 3 tokens, each taking 2 Armor. It fades by 1 in a round without new Sunder.\n\nRotate who gets hit, or Taunt.");
   m('attrition', b.attrition || (b.stages || []).length, 'Attrition', "Every hero loses Health at the end of each round, past Armor.\n\nLong fights wear you down.");
   m('drums', b.drums, 'War Drums', "War Drums appear in the corners. Each makes his hits stronger and heals him.\n\nBreak them.");
   m('bombs', b.bombs, 'Bombs', "Bombs crawl toward the closest hero. They explode at the end of the next round, or when hit.\n\nTap one to aim at it.");
@@ -1283,9 +1286,9 @@ function mechList(F) {
   m('knock', b.mountain || op('kb'), 'Knockback', "His blows knock heroes straight back. Past the cliff edge is a fall.\n\nKeep an ally or a boulder behind you.");
   m('plating', b.plating, 'Plating', "Plates take 1 off every hit. Only hits of 10 or more crack them.\n\nSave up for big attacks.");
   m('tremor', card(function (c) { return c.tremor; }), 'Tremor', "On some reveals, each hero's highest die is discarded.\n\nPlan with what is left.");
-  m('twins', b.twins, 'Twin bosses', "Two bosses share one deck. While they stand within 2 of each other, every hit on them is halved.\n\nPull them apart. Tap a twin to aim at it.");
+  m('twins', b.twins, 'Twin bosses', "Two bosses share one deck. While they stand within 2 of each other, both are Hardened: every hit is halved.\n\nPull them apart. Tap a twin to aim at it.");
   m('crystals', ph.some(function (p) { return p.beams; }), 'Crystal beams', "Crystals in the corners beam to the boss at the end of each round.\n\nStand in a beam's line to block it, or break the crystal (3 hits).");
-  m('orb', ph.some(function (p) { return p.orbPhase; }), 'The Orb', "In phase 2 he takes half damage unless a hero holds the Orb. Seize it on its hex.\n\nIt burns its holder more every round.");
+  m('orb', ph.some(function (p) { return p.orbPhase; }), 'The Orb', "In phase 2 he is Hardened unless a hero holds the Orb. Seize it on its hex.\n\nIt burns its holder more every round.");
   m('lavarows', ph.some(function (p) { return p.lava; }), 'Lava rows', "In phase 3, every other row is lava, and the rows swap every round.\n\nKeep moving.");
   m('rocks', b.meteorRocks, 'Meteor rocks', "An unsoaked meteor leaves a rock.\n\nRocks are terrain and take 3 hits to break.");
   return L;

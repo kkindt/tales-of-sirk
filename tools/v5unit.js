@@ -7,7 +7,7 @@ global.document = { getElementById: function () { return { innerHTML: '', scroll
 global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
 ['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
 var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
-vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, hitEnemy: hitEnemy, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
 var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
 function startFight(b) { T.C = C; T.startFight(b); F = T.F; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
 function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
@@ -186,4 +186,15 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
   C.party[0].inv = ['fleet_boots', 'mithril_dagger', 'mithril_shiv']; C.party[1].inv = ['fleet_boots', 'yew_staff', 'arcane_blast_2']; C.store = null; var bad = 0; for (var q = 0; q < 200; q++) { r = T.storeState(true).row; if (r.g3.length !== 3 || r.g3.some(function (x, i) { return r.g3.indexOf(x) !== i; })) bad++; }
   ok('General Store: still 3 different Tier 3 cards when every hero owns the Tier 3 set', bad === 0, bad);
   C.party = keep; C.stash = st0; C.store = null; })();
+/* Class Actives on an ally, one Hardened rule (user 2026-12-25) */
+(function () {
+  var second = function (o) { return (o[1] || o[0]).val; }, near = function () { F.chars[0].pos = [-2, 1]; F.chars[1].pos = [-2, 2]; F.phase = 'act'; };
+  function two(cls) { C = newCampaign(); fight('red_knight', [cls, 'Warrior'], []); sync(); near(); return [F.chars[0], F.chars[1]]; }
+  var p = two('Mage'), e = p[1].energy; ANSWER = second; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null); ok('Overcharge on an ally', p[1].energy === e + 1);
+  p = two('Barbarian'); var h = p[0].hp; T.special(0, 'bg', { sp: 'v5_blood' }, 0, null, null); ok('Blood Rage on an ally: he pays 2, she gets +3', p[0].hp === h - 2 && p[0].next === 0 && p[1].next === 3);
+  p = two('Rogue'); hand(p[0], ['R1', 'Y2']); T.special(0, 'bg', { sp: 'v5_shadow' }, 0, null, null); ok('Shadow Dance: ally free, Rogue rerolls', p[1].zeroE && !p[0].zeroE && F.mode && F.mode.k === 'reroll'); F.mode = null;
+  p = two('Archer'); T.special(0, 'bg', { sp: 'v5_hunt' }, 0, null, null); T.endMove(); ok("Hunter's Dash on an ally, after the move", p[1].next === 2 && p[0].next === 0);
+  p = two('Mage'); F.chars[1].pos = [4, 0]; e = p[0].energy; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null); ok('No ally within 3: Overcharge is his own', p[0].energy === e + 1); ANSWER = null;
+  C = newCampaign(); fight('twins', ['Warrior', 'Mage'], []); sync(); F.phase = 'act'; F.twinHard = F.round + 1; var b0 = F.boss.hp; T.hitEnemy(0, 8, 'test'); ok('Bond and Hardened: halved once', b0 - F.boss.hp === 4, 'lost ' + (b0 - F.boss.hp));
+})();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

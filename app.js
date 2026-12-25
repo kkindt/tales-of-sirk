@@ -690,7 +690,8 @@ function checkStage() {               // Stonehide Behemoth: at 2/3 and 1/3 Heal
   }
 }
 function hitBoss(ci, n, src) { hitEnemy(ci, n, src, tgt()); }
-function hardened() { var d = F.boss.def; return (d.herd && F.adds.length) || d.hardened || (d.shatter && F.pillars.length) || (F.twinHard && F.round <= F.twinHard); }
+function orbLoose() { return !!(F.boss.def.orbPhase && F.orb && F.orb.holder == null); }
+function hardened() { var d = F.boss.def; return !!((d.herd && F.adds.length) || d.hardened || (d.shatter && F.pillars.length) || (F.twinHard && F.round <= F.twinHard) || (V5 && (bondOn() || orbLoose()))); }      /* one rule for every halved hit (user 2026-12-25): Bond and the loose Orb make them Hardened; never halved twice */
 function explode(bomb, why) {                       // a bomb blast: characters next to it, the boss in full, and chain blasts
   var bd = F.boss.def.bombs, queue = [bomb], done = [];
   while (queue.length) {
@@ -721,10 +722,10 @@ function hitEnemy(ci, n, src, add, pierce) {
   }
   if (F.submerged) { log('', '  ' + b.def.n + ' is under the water: ' + src + ' deals no damage.'); return; }
   if (F.exposed && !c.openUsed && F.boss.def.facing && zone(c.pos, b.pos, b.face) === 'rear' && n > 0) { n += F.exposed.n; c.openUsed = true; note += ' (+' + F.exposed.n + ' from the rear: Opening)'; }
-  if (b.def.orbPhase && F.orb && F.orb.holder == null && n > 0) { n = Math.floor(n / 2); note += ' (the Orb is on the ground: halved)'; }
-  if (bondOn() && n > 0) { n = Math.floor(n / 2); note += ' (Bond: the twins are ' + (F.boss.def.twins.bond === 1 ? 'next to each other' : 'within ' + F.boss.def.twins.bond) + ', halved)'; }
+  if (!V5 && orbLoose() && n > 0) { n = Math.floor(n / 2); note += ' (the Orb is on the ground: halved)'; }
+  if (!V5 && bondOn() && n > 0) { n = Math.floor(n / 2); note += ' (Bond: the twins are ' + (F.boss.def.twins.bond === 1 ? 'next to each other' : 'within ' + F.boss.def.twins.bond) + ', halved)'; }
   if (hardened() && pierce) note += ' (ignores Hardened)';
-  else if (hardened() && V5) { n = Math.floor(n / 2); note += ' (Hardened: halved)'; }      // v5: every hit halved on its own, so 1-damage hits deal 0 (user 2026-12-19)
+  else if (hardened() && V5) { n = Math.floor(n / 2); note += ' (Hardened' + (bondOn() ? ', Bond' : orbLoose() ? ', the Orb is on the ground' : '') + ': halved)'; }      // v5: every hit halved on its own, so 1-damage hits deal 0 (user 2026-12-19)
   else if (hardened()) { c.raw += n; var ap = Math.floor(c.raw / 2) - c.app; c.app += ap; n = ap; note += ' (Hardened: halved)'; }
   var bz = V5 && b.def.facing && b.face != null ? zone(c.pos, b.pos, b.face) : null;
   if (b.status.open) { n += 1; note += ' (+1 Open Stance)'; }
@@ -1092,7 +1093,9 @@ function special(ci, aid, fx, v, col, die) {
         if (cap5(c, 'tidecaller')) ask('Tidecaller: change ' + dieTxt(gd) + '?', [{ label: 'Keep it', val: 0 }].concat(gd.v < 6 ? [{ label: 'Raise to ' + (gd.v + 1), val: 1 }] : []).concat(gd.v > 1 ? [{ label: 'Lower to ' + (gd.v - 1), val: -1 }] : []), function (dv) { if (dv) { gd.v += dv; log('', '  Tidecaller: the die becomes ' + dieTxt(gd) + '.'); } }); });
       break; }
     /* v5 class actives (free [12!] Countdowns, no color bonus) */
-    case 'v5_shadow': c.zeroE = true; log('', '  Shadow Dance: the next action this round costs 0 Energy.');
+    case 'v5_shadow':
+      if (!cap5(c, 'eclipse_dance') && S.v5aid) { aidAsk(ci, 'free', 'Who gets the free action? (Shadow Dance)', function (o) { o.zeroE = true; log('', '  Shadow Dance: ' + o.name + "'s next action this round costs 0 Energy."); if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; }); break; }
+      c.zeroE = true; log('', '  Shadow Dance: the next action this round costs 0 Energy.');
       if (cap5(c, 'eclipse_dance')) { c.next += S.v5capN.eclipse; log('', '  Eclipse Dance: next attack this round +' + S.v5capN.eclipse + '. Teleport to a hex in the boss\'s rear within 3, or tap Done to stay.'); startMove(ci, 3, { tp: true, rear: true, then: function () { if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; } }); break; }
       if (c.hand.length) F.mode = { k: 'reroll', ci: ci, left: c.hand.length }; break;
     case 'v5_challenge':
@@ -1103,18 +1106,37 @@ function special(ci, aid, fx, v, col, die) {
       break;
     case 'v5_hunt':
       if (cap5(c, 'summit_sight')) { ask('Summit Sight', [{ label: 'Move up to 3, next attack +' + S.v5capN.sightMove, val: 'move' }, { label: 'Stay: next two attacks +' + S.v5capN.sightStay + ' each', val: 'stay' }], function (ch) { if (ch === 'stay') { c.next2 = S.v5capN.sightStay; c.next2n = 2; log('', '  Summit Sight: the next two attacks this round +' + c.next2 + ' each.'); } else { c.next += S.v5capN.sightMove; log('', '  Next attack this round: +' + c.next + '.'); startMove(ci, 3, {}); } }); break; }
+      if (S.v5aid) { startMove(ci, 3, { then: function () { aidAsk(ci, 'dmg', "Whose next attack gets +2? (Hunter's Dash)", function (o) { aidNext(o, 2); }); } }); break; }
       c.next += 2; log('', '  Next attack this round: +' + c.next + '.'); startMove(ci, 3, {}); break;
-    case 'v5_over': c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.');
+    case 'v5_over':
+      if (S.v5aid && !cap5(c, 'avalanche_mind')) { aidAsk(ci, 'energy', 'Who gains 1 Energy? (Overcharge)', function (o) { o.energy += 1; log('', '  ' + o.name + ' gains 1 Energy this round.'); }); break; }
+      c.energy += 1; log('', '  ' + c.name + ' gains 1 Energy this round.');
       if (cap5(c, 'avalanche_mind')) { var hn5 = c.hand.length; draw(c, S.v5capN.avalanche); log('', '  Avalanche Mind: draws ' + (c.hand.length - hn5) + ' ' + (c.hand.length - hn5 === 1 ? 'die' : 'dice') + '.'); } break;
     case 'v5_sanct': var mw = cap5(c, 'moonwell'), hN = mw ? S.v5capN.moonwell : 4;      // Capstone Moonwell: heals more, overheal becomes Armor
       F.chars.forEach(function (o, i) { if (o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2)) { var b0 = o.hp, h4 = o.blight > 0 ? Math.ceil(hN / 2) : hN; o.hp = Math.min(o.max, o.hp + h4); var ov5 = mw || S.v5sanctOver ? h4 - (o.hp - b0) : 0; if (ov5 > 0) o.armor += ov5; log('', '  ' + o.name + ' heals ' + (o.hp - b0) + (ov5 > 0 ? ' and gains ' + ov5 + ' Armor (' + (mw ? 'Moonwell' : 'Sanctify') + ')' : '') + '.'); } }); if (mw && S.v5moonAll) { F.moonwell = true; log('', '  Moonwell: all healing past full Health becomes Armor this round.'); } break;
     case 'v5_blood': c.hp -= 2; c.hurt = true;
       if (cap5(c, 'quarry_rage')) { c.allAtk = S.v5capN.quarry; log('', '  ' + c.name + ' takes 2. Quarry Rage: every attack this round +' + c.allAtk + '.'); break; }
+      if (S.v5aid) { log('', '  ' + c.name + ' takes 2.'); if (c.hp <= 0) break; aidAsk(ci, 'dmg', 'Whose next attack gets +3? (Blood Rage)', function (o) { aidNext(o, 3); }); break; }
       c.next += 3; log('', '  ' + c.name + ' takes 2. Next attack this round: +' + c.next + '.'); break;
     case 'cdplus2': for (var kk in c.cd) c.cd[kk].val += 2; log('', '  All Countdowns +2.'); break;
     default: log('', '  Apply this effect by hand (Tools).');
   }
 }
+/* Class Actives on an ally (user 2026-12-25, S.v5aid): the Rogue, Archer, Mage and Barbarian actives go to the hero or an ally within 3 */
+function aidList(ci) { var c = F.chars[ci]; return [ci].concat(F.chars.map(function (o, i) { return i; }).filter(function (i) { return i !== ci && F.chars[i].hp > 0 && dist(F.chars[i].pos, c.pos) <= 3; })); }
+function aidNext(o, n) { o.next += n; log('', '  ' + o.name + "'s next attack this round: +" + o.next + '.'); }
+function aidAsk(ci, kind, title, fn) {
+  var l = aidList(ci); if (l.length === 1) { fn(F.chars[ci]); return; }
+  if (AUTO) { fn(F.chars[l.slice().sort(function (x, y) { return aidScore(y, kind) + (y === ci ? 0.5 : 0) - aidScore(x, kind) - (x === ci ? 0.5 : 0); })[0]]); return; }
+  ask(title, l.map(function (i) { return { label: F.chars[i].name + (i === ci ? ' (you)' : ''), val: i }; }), function (i) { fn(F.chars[i]); });
+}
+function aidScore(i, kind) {      // the bot: can this hero use the help right now?
+  var o = F.chars[i], w = Math.max.apply(null, [0].concat(o.hand.map(function (d) { return botDieWorth(i, d); }))), extra = o.hand.length - o.energy;
+  if (kind === 'dmg') return o.energy >= 1 && w > 0.5 ? 2 : 0;
+  if (kind === 'energy') return extra >= 1 && o.hand.length ? 1 + Math.min(w, 6) / 4 : 0;
+  return o.hand.length && (o.energy < 1 || extra >= 1) ? 1 + Math.min(w, 6) / 4 : 0;
+}
+function aidWant(ci, kind) { return !!(S.v5aid && aidList(ci).some(function (i) { return i !== ci && aidScore(i, kind) >= 1.5; })); }
 function setLeap(ti) { if (ti == null) return; F.rt = ti; F.tgthex = F.chars[ti].pos.slice(); log('', F.card.n + ': a crosshair marks ' + F.chars[ti].name + "'s hex. Step off it before the boss acts."); }
 function warriorShare(ci, n) {      // Warrior passive (v5): Armor he gains also covers one adjacent ally (the one with the least Health)
   var c = F.chars[ci]; if (!V5 || c.cls !== 'Warrior' || n <= 0) return;
@@ -1368,7 +1390,7 @@ function buildPlan(card, ti, extra) {
   function fall(x) { fallen[x] = true; steps.push({ k: 'fall', ci: x, to: pos[x].slice(), text: F.chars[x].name + ' is knocked off the cliff edge and falls: defeated.' }); }
   function knockAway(x, n) {             // Knockback (3.2): straight away from the boss, 1 hex further each step; blocked = stop + 2 damage; past the edge = fall
     if (fallen[x]) return false;
-    if (F.chars[x].noPush || F.chars[x].dodge) { steps.push({ k: 'note', text: F.chars[x].name + " can't be knocked back this round." }); return false; }
+    if (F.chars[x].noPush || F.chars[x].dodge) { steps.push({ k: 'note', text: F.chars[x].name + " is Steady: no knockback." }); return false; }
     var mv = false;
     for (var s = 0; s < n; s++) {
       var d0 = dist(pos[x], bp), outs = DIRS.map(function (d) { return add(pos[x], d); }).filter(function (h) { return dist(h, bp) === d0 + 1; });
@@ -1383,7 +1405,7 @@ function buildPlan(card, ti, extra) {
   }
   function pushDir(x, d, n, dry) {         // pushed n hexes in direction d (a rolling boulder, or away from a boulder)
     var h = pos[x].slice(), mv = false;
-    if (F.chars[x].noPush || F.chars[x].dodge) { if (!dry) steps.push({ k: 'note', text: F.chars[x].name + " can't be knocked back this round." }); return { mv: false }; }
+    if (F.chars[x].noPush || F.chars[x].dodge) { if (!dry) steps.push({ k: 'note', text: F.chars[x].name + " is Steady: no knockback." }); return { mv: false }; }
     for (var s = 0; s < n; s++) {
       var nh = add(h, d);
       if (!inBoard(nh)) { if (!bdef.mountain) { if (!dry) { pos[x] = h; hit(x, 2, 1, 'block'); } return { mv: mv, block: true }; } if (!dry) { pos[x] = h; fall(x); } return { mv: true, fall: true }; }
@@ -1497,7 +1519,7 @@ function buildPlan(card, ti, extra) {
     } else if (kind === 'pull') {
       al.slice().sort(function (x, y) { return dist(pos[x], bp) - dist(pos[y], bp); }).forEach(function (x) {
         var to2 = null; nbs(pos[x]).forEach(function (h) { if (!to2 && !occ(h) && !same(h, bp) && dist(h, bp) < dist(pos[x], bp)) to2 = h; });
-        if (F.chars[x].noPush) { steps.push({ k: 'note', text: F.chars[x].name + " can't be moved this round." }); return; }
+        if (F.chars[x].noPush) { steps.push({ k: 'note', text: F.chars[x].name + " is Steady and stays put." }); return; }
         if (dist(pos[x], bp) === 1 || !to2) hit(x, bdef.pullDmg || 5, 1);
         else { pos[x] = to2; steps.push({ k: 'cmove', ci: x, to: to2, text: F.chars[x].name + ' is pulled 1 closer.' }); }
       });
@@ -1558,7 +1580,7 @@ function buildPlan(card, ti, extra) {
       var fallIn = function (x, h) { swum[x] = 1; steps.push({ k: 'fallin', ci: x, to: h.slice(), amt: bdef.back.fall, text: F.chars[x].name + ' falls off his back into the water: loses ' + bdef.back.fall + ' Health (past Armor) and is ' + (V5 ? 'Staggered' : 'Mired') + '.' }); };
       var sideStep = function (x, sd, n) {
         if (swum[x] || fallen[x]) return;
-        if (F.chars[x].noPush || F.chars[x].dodge) { steps.push({ k: 'note', text: F.chars[x].name + " can't be moved this round." }); return; }
+        if (F.chars[x].noPush || F.chars[x].dodge) { steps.push({ k: 'note', text: F.chars[x].name + " is Steady and stays put." }); return; }
         for (var k = 0; k < n; k++) {
           var o = lineOff(pos[x], fb), opts = nbs(pos[x]).filter(function (h) { return lineOff(h, fb) === o + sd; });
           if (!opts.length) { fallIn(x, pos[x]); return; }
@@ -1614,7 +1636,7 @@ function buildPlan(card, ti, extra) {
     else if (kind === 'blow') {
       steps.push({ k: 'note', text: 'The wind blows ' + WINDN[F.wind] + '.' });
       al.slice().sort(function (x, y) { var a = px(pos[x]), b2 = px(pos[y]), w = px(wd); return (b2[0] * w[0] + b2[1] * w[1]) - (a[0] * w[0] + a[1] * w[1]); }).forEach(function (x) {
-        if (F.chars[x].noPush) { steps.push({ k: 'note', text: F.chars[x].name + " can't be moved this round." }); return; }
+        if (F.chars[x].noPush) { steps.push({ k: 'note', text: F.chars[x].name + " is Steady and stays put." }); return; }
         var nh = add(pos[x], wd);
         if (!inBoard(nh) || occ(nh, x) || same(nh, bp)) hit(x, 2, 1, 'bump');
         else { pos[x] = nh; steps.push({ k: 'cmove', ci: x, to: nh, text: F.chars[x].name + ' is blown 1 hex ' + WINDN[F.wind] + '.' }); }
@@ -1651,7 +1673,7 @@ function buildPlan(card, ti, extra) {
       else { hit(ti, op[1], 1, ''); al.forEach(function (x) { if (x !== ti && dist(pos[x], bp) === 1 && zone(pos[x], bp, fc) === 'front') hit(x, op[1], 1, 'cleave'); }); }
     }
     else if (kind === 'undertow') al.slice().sort(function (x, y) { return dist(pos[y], [0, 0]) - dist(pos[x], [0, 0]); }).forEach(function (x) {      // pulled 1 toward the closest water, then hit
-      if (F.chars[x].noPush || F.chars[x].dodge) steps.push({ k: 'note', text: F.chars[x].name + " can't be pulled this round." });
+      if (F.chars[x].noPush || F.chars[x].dodge) steps.push({ k: 'note', text: F.chars[x].name + " is Steady and stays put." });
       else { var dc = dist(pos[x], [0, 0]), out = nbs(pos[x]).filter(function (h) { return dist(h, [0, 0]) === dc + 1 && !occ(h, x) && !same(h, bp); }).sort(function (a, b) { return dist(b, bp) - dist(a, bp); })[0]; if (out) { pos[x] = out; steps.push({ k: 'cmove', ci: x, to: out.slice(), text: F.chars[x].name + ' is pulled 1 toward the water.' }); } }
       hit(x, op[1], 1, ''); });
     else if (kind === 'shorehit') al.forEach(function (x) { hit(x, dist(pos[x], [0, 0]) >= R - 1 ? op[1] : op[2], 1, ''); });      // in the water or next to it, else
@@ -1733,7 +1755,7 @@ function buildPlan(card, ti, extra) {
     if (!a.tentacle) return;
     var near = al.filter(function (x) { return !fallen[x] && dist(pos[x], apos[ai]) <= 2; }).sort(function (x, y) { return dist(pos[x], apos[ai]) - dist(pos[y], apos[ai]); })[0];
     if (near == null || dist(pos[near], apos[ai]) <= 1) return;      // already next to it: no pull
-    if (F.chars[near].noPush || F.chars[near].dodge) { steps.push({ k: 'note', text: F.chars[near].name + " can't be pulled this round." }); return; }
+    if (F.chars[near].noPush || F.chars[near].dodge) { steps.push({ k: 'note', text: F.chars[near].name + " is Steady and stays put." }); return; }
     var to3 = nbs(pos[near]).filter(function (h) { return dist(h, apos[ai]) < dist(pos[near], apos[ai]) && !occ(h, near) && !same(h, bp); })[0];
     if (to3) { pos[near] = to3; steps.push({ k: 'cmove', ci: near, to: to3.slice(), text: F.chars[near].name + ' is pulled 1 hex by a tentacle.' }); }
     else hit(near, 2, 1, 'block');
@@ -2107,11 +2129,11 @@ function botDieWorth(ci, die) {       // the best the bot could do with this die
 function botBestDie(ci) { var best = 6, bv = -1; for (var v = 1; v <= 6; v++) { var w = botDieWorth(ci, { id: -1, v: v, c: 'R' }); if (w > bv) { bv = w; best = v; } } return best; }
 function botWantsBg(ci) {
   var c = F.chars[ci], sp = S.backgrounds[c.bg].sp;
-  if (sp === 'v5_blood') return c.hp > 8 && c.energy >= 1;
+  if (sp === 'v5_blood') return c.hp > 8 && (c.energy >= 1 || (!cap5(c, 'quarry_rage') && aidWant(ci, 'dmg')));
   if (sp === 'v5_challenge') return true;
-  if (sp === 'v5_shadow') return c.energy >= 1 && c.hand.length >= 2;
-  if (sp === 'v5_over') return c.energy >= 1 && c.hand.length > c.energy;
-  if (sp === 'v5_hunt') return c.energy >= 1 && c.hand.length >= 1;
+  if (sp === 'v5_shadow') return (c.energy >= 1 && c.hand.length >= 2) || (!cap5(c, 'eclipse_dance') && aidWant(ci, 'free'));
+  if (sp === 'v5_over') return (c.energy >= 1 && c.hand.length > c.energy) || (!cap5(c, 'avalanche_mind') && aidWant(ci, 'energy'));
+  if (sp === 'v5_hunt') return (c.energy >= 1 && c.hand.length >= 1) || (!cap5(c, 'summit_sight') && aidWant(ci, 'dmg'));
   if (sp === 'v5_sanct' && (S.v5sanctOver || cap5(c, 'moonwell'))) return true;      // overheal becomes Armor: always worth firing when ready
   if (sp === 'v5_sanct') return F.chars.some(function (o, i) { return o.hp > 0 && (i === ci || dist(o.pos, c.pos) <= 2) && o.max - o.hp >= 3; });
   if (sp === 'bg_berserk') return c.hp > 10 && c.energy >= 1 && c.hand.length > 0;
@@ -2235,7 +2257,7 @@ function botValue(ci, aid, dice, reckless, base) {
     else if (t && t.drum) d = Math.min(d, t.hp) * 1.4 + (d >= t.hp ? 4 + 3 * (F.boss.def.drums.bonus + 2 * (F.boss.def.drums.sunder || 0) + F.boss.def.drums.grow * ((t.beats || 0) + 1)) : 0);       // a War Drum: every hit he lands grows while it stands
     else if (t && t.hits) d = d > 0 ? (t.crystal ? (F.boss.def.beams ? F.boss.def.beams.heal * 0.6 + 2 : 6) : (F.boss.def.rockRage ? 2 * F.boss.def.rockRage : 1.5)) + (t.hp === 1 ? (t.crystal ? 8 : 3) : 0) : 0;      // a crystal or rock: one hit, whatever its damage
     else if (t) d = Math.min(d, t.hp) + (d >= t.hp ? (t.tentacle ? 6 : t.sentry ? 6 + Math.max(0, 8 - dist(t.pos, orbPos())) : 3) : 0);
-    else if (hardened() && !c.pierce) d = d / 2;
+    else if (hardened() && !c.pierce && !bondOn() && !orbLoose()) d = d / 2;      // Bond and the loose Orb: valued in full, so the bot still goes for the Orb and the twins as it was tuned
     if (fx.linger) d *= 1.8;
     if (!t && F.submerged) d = 0;
     if (a.type === 'Cons') d -= 3;
@@ -2552,8 +2574,8 @@ function fightHtml() {
   s += '<div class="panel"><div class="row spread"><span class="stats">Health ' + Math.max(0, b.hp) + ' / ' + b.max + '</span><span class="stats">Round ' + F.round + ' · deck ' + F.deck.length + '</span></div>' +
        '<div class="hpbar"><i style="width:' + Math.max(0, 100 * b.hp / b.max) + '%"></i></div>' + (sts ? '<div class="row">' + sts + '</div>' : '') +
        (F.twin && F.twin.hp > 0 ? '<div class="row spread"><span class="stats">' + esc(F.twin.def.n) + ' ' + Math.max(0, F.twin.hp) + ' / ' + F.twin.max + '</span><button class="mini" data-do="seltwin">Aim at ' + esc(F.twin.def.n) + '</button></div><div class="hpbar"><i style="width:' + Math.max(0, 100 * F.twin.hp / F.twin.max) + '%;background:' + F.twin.def.color + '"></i></div>' : '');
-  if (!bd.herd && hardened()) s += '<div class="row"><span class="pill warn">Hardened: half damage from attacks' + (bd.shatter ? ' while a pillar stands' : '') + '</span></div>';
-  if (F.twin && F.twin.hp > 0) s += '<div class="row"><span class="pill warn">Aiming at ' + esc(bd.n) + '</span>' + (bondOn() ? '<span class="pill bad">Bond: ' + (bd.twins.bond === 1 ? 'next to each other' : 'within ' + bd.twins.bond) + ', every hit on a twin is halved</span>' : '<span class="pill good">Bond broken: full damage</span>') + (hardened() ? '<span class="pill warn">Hardened this round</span>' : '') + '<span class="small muted">The big token is the twin you aim at and whose front and rear are tinted; tap the other twin (or the button) to switch. The twin a card doesn\'t name Orbits: it steps 1 toward ' + (bd.twins.echoTo === 'char' ? 'the closest character' : 'its twin') + ' and hits everyone next to it for ' + bd.twins.echo + '.</span></div>';
+  if (!bd.herd && !F.twin && !bd.orbPhase && hardened()) s += '<div class="row"><span class="pill warn">Hardened: half damage from attacks' + (bd.shatter ? ' while a pillar stands' : '') + '</span></div>';
+  if (F.twin && F.twin.hp > 0) s += '<div class="row"><span class="pill warn">Aiming at ' + esc(bd.n) + '</span>' + (bondOn() ? '<span class="pill bad">Bond: ' + (bd.twins.bond === 1 ? 'next to each other' : 'within ' + bd.twins.bond) + ', both twins are Hardened</span>' : '<span class="pill good">Bond broken: full damage</span>') + (F.twinHard && F.round <= F.twinHard ? '<span class="pill warn">Hardened this round</span>' : '') + '<span class="small muted">The big token is the twin you aim at and whose front and rear are tinted; tap the other twin (or the button) to switch. The twin a card doesn\'t name Orbits: it steps 1 toward ' + (bd.twins.echoTo === 'char' ? 'the closest character' : 'its twin') + ' and hits everyone next to it for ' + bd.twins.echo + '.</span></div>';
   else if (F.p2) s += '<div class="row"><span class="pill warn">Phase 2: ' + esc(bd.twins[F.p2].griefN) + '</span></div>';
   if (bd.plating) s += '<div class="row"><span class="pill warn">Plating ' + F.plates + ' / ' + bd.plating.max + '</span><span class="pill">Stage ' + F.stage + ' of ' + (bd.stages.length + 1) + '</span><span class="small muted">Each plate takes 1 off every hit on him. A single hit of ' + bd.plating.crack + ' or more (before Plating) cracks a plate. New stages at ' + bd.stages.map(function (g) { return Math.round(g.at * b.max); }).join(' and ') + ' Health: every plate grows back and Attrition rises.</span></div>';
   if (bd.facing) s += '<div class="row"><span class="pill warn">Facing</span><span class="small muted">Red-tinted hexes are its front, green-tinted its rear; the arrow shows where it faces.</span></div>';
@@ -2593,7 +2615,7 @@ function fightHtml() {
        '<span class="stats">pool ' + c.pool.length + ' · discard ' + c.discard.length + '</span></div>';
   var flags = [];
   if (c.next) flags.push('next attack +' + c.next); if (c.mult > 1) flags.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) flags.push('Taunt'); if (c.moved) flags.push('moved'); if (c.still) flags.push(!c.moved && !(c.stillNoHit && c.hitThis) ? 'Bedrock: +' + c.still + ' Armor (still)' : 'Bedrock Armor lost this round');
-  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push("can't be pushed"); if (c.fireproof) flags.push('fireproof'); if (c.scorch) flags.push('Scorched next round'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
+  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push('Steady'); if (c.fireproof) flags.push('fireproof'); if (c.scorch) flags.push('Scorched next round'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
   if (flags.length) s += '<div class="row">' + flags.map(function (f) { return '<span class="pill">' + esc(f) + '</span>'; }).join('') + '</div>';
   s += '<div class="dice">';
   if (!c.hand.length) s += '<span class="small muted">' + (F.phase === 'reveal' ? 'Dice are rolled when the boss card is revealed.' : 'No dice in hand.') + '</span>';
@@ -2604,7 +2626,7 @@ function fightHtml() {
   if (F.phase === 'act' && c.hp > 0 && c.t6 && c.t6.setAny) s += '<div class="row"><button class="mini" data-do="setdie"' + (c.setLeft > 0 ? '' : ' disabled') + '>Weighted Die: set the selected die (take ' + c.t6.setCost + ')</button></div>';
   if (F.phase === 'act' && c.hp > 0 && c.t6 && c.t6.nudge) s += '<div class="row"><span class="small muted">Weighted Die (' + (c.nudgeLeft || 0) + ' left): select a die, then</span><button class="mini" data-do="nudge" data-a="-1"' + (c.nudgeLeft > 0 ? '' : ' disabled') + '>−1</button><button class="mini" data-do="nudge" data-a="1"' + (c.nudgeLeft > 0 ? '' : ' disabled') + '>+1</button></div>';
   if (bd.lava) s += '<div class="row"><span class="pill warn">Lava rows (orange) swap every round</span><span class="small muted">Entering lava costs ' + bd.lava.move + ' Health a hex, ending the round on it ' + bd.lava.end + ', past Armor.</span>' + (bd.rageQuit ? '<span class="pill bad">Rage Quit after round ' + bd.rageQuit + ' of this phase (now ' + (F.phRound || 0) + ')</span>' : '') + (bd.rockRage ? '<span class="pill">Rocks: +' + bd.rockRage * F.adds.filter(function (a) { return a.rock; }).length + ' to his hits</span>' : '') + (F.bastion ? '<span class="pill bad">Bastion shield ' + F.bastion.hp + ' / ' + F.bastion.max + '</span>' : '') + '</div>';
-  if (F.orb) s += '<div class="row"><span class="pill ' + (F.orb.holder != null ? 'good' : 'bad') + '">' + (F.orb.holder != null ? 'Orb held by ' + esc(F.chars[F.orb.holder].name) + ': full damage; it burns ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ' past Armor at the end of the round' : 'The Orb is on the ground (gold): he takes half damage') + '</span>' + (F.orb.holder === F.sel.ci && F.phase === 'act' ? '<button class="mini" data-do="droporb">Put the Orb down (free)</button>' : '') + '</div>';
+  if (F.orb) s += '<div class="row"><span class="pill ' + (F.orb.holder != null ? 'good' : 'bad') + '">' + (F.orb.holder != null ? 'Orb held by ' + esc(F.chars[F.orb.holder].name) + ': full damage; it burns ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ' past Armor at the end of the round' : 'The Orb is on the ground (gold): he is Hardened') + '</span>' + (F.orb.holder === F.sel.ci && F.phase === 'act' ? '<button class="mini" data-do="droporb">Put the Orb down (free)</button>' : '') + '</div>';
   if (F.phase === 'act' && c.hp > 0 && c.twinMark) s += '<div class="row"><button class="mini" data-do="twinback">Twinned Step: return to the marker (free)</button></div>';
   if (F.phase === 'act' && c.hp > 0 && c.eyeMax) s += '<div class="row"><button class="mini" data-do="eye"' + (c.eye > 0 ? '' : ' disabled') + '>Oracle\'s Eye: reroll a die (' + c.eye + ' left)</button></div>';
   if (F.phase === 'act' && c.hp > 0) s += '<div class="row"><button class="mini ghost" data-do="botturn" data-a="0">Let the bot play ' + esc(c.name) + '\'s turn</button><button class="mini ghost" data-do="botturn" data-a="1">Bot plays everyone this round</button></div>';
