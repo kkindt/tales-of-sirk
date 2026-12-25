@@ -254,6 +254,7 @@ function bar(title, sub, btns) {
 /* ---------- title ---------- */
 function campSave() { try { var t = localStorage.getItem(MODES.camp.key), c = t && JSON.parse(t); return c && c.party && c.party.length ? c : null; } catch (e) { return null; } }
 H.uicampmenu = function () { U.titleSub = 'camp'; U.sheet = null; };
+H.uicompanion = function () { location.href = 'companion/'; };
 H.uititleback = function () { U.titleSub = null; U.sheet = null; };
 H.uinewgame = function (sure) {
   var c0 = campSave(); if (c0 && (c0.started || c0.fights) && sure !== '1') { U.sheet = 'newgame'; return; }
@@ -288,7 +289,8 @@ function titleHtml() {
   return '<div class="title">' + crest + '<h1>Tales of Sirk</h1><div class="sub">A dice boss battler. Everyone plays from this phone.</div>' +
     '<button class="primary" data-do="uicampmenu">Campaign</button>' +
     '<button data-do="uimode" data-a="test">Testing</button>' +
-    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.</div></div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + (S.v5 ? ' · v5.0 rules' : '') + '</div>' : '') + '</div>';
+    '<button data-do="uicompanion">Table Companion</button>' +
+    '<div class="note">Campaign: start with the starter kits, win loot, trade at the Town Hub, and each Tier opens when you beat a boss of the Tier before it.<br>Testing: every boss is open, and you can hand out Tier kits and any action.<br>Table Companion: for games on a real board. Gear, Gold, the Town Hub, loot and how each boss works.</div>' + (window.SIRK_VERSION ? '<div class="ver">Version ' + esc(window.SIRK_VERSION) + (window.SIRK_CHANNEL === 'dev' ? ' · dev' : '') + (S.v5 ? ' · v5.0 rules' : '') + '</div>' : '') + '</div>';
 }
 
 /* ---------- overworld ---------- */

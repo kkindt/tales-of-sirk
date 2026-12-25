@@ -68,6 +68,7 @@ function fill() { if (C.heroes.length) Object.keys(ROWS).forEach(function (k) { 
 
 /* ---------- pieces ---------- */
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
+var GAME = '<button data-do="game" aria-label="Open the phone game">Phone game</button>';
 function top(t, back, right) { return '<header class="top">' + (back ? '<button class="back" data-do="go" data-a="' + back + '" aria-label="Back">←</button>' : '') + '<h1>' + t + '</h1>' + (right || '') + '</header>'; }
 function coin(n) { return '<span class="coin">' + n + ' Gold</span>'; }
 function en(n) { var s = ''; for (var i = 0; i < n; i++) s += '<i></i>'; return '<span class="en" role="img" aria-label="' + n + ' Energy">' + s + '</span>'; }
@@ -84,13 +85,13 @@ function buyBtn(d, a, b, cost, word) { return '<button class="pri buy" data-do="
 /* ---------- screens ---------- */
 var V = {};
 V.setup = function () {
-  return top('Tales of Sirk') + '<section class="pan"><h2>Who is playing?</h2><p>The companion keeps your team’s gear and Gold, runs the Town Hub and explains the bosses. The dice and the board stay on the table.</p>' +
+  return top('Tales of Sirk', '', GAME) + '<section class="pan"><h2>Who is playing?</h2><p>The companion keeps your team’s gear and Gold, runs the Town Hub and explains the bosses. The dice and the board stay on the table.</p>' +
     C.heroes.map(function (h, i) { return '<div class="it row sp"><span><b>' + esc(h.n) + '</b>' + (h.n === h.cls ? '' : ' the ' + h.cls) + '</span><button data-do="unhero" data-a="' + i + '" aria-label="Remove ' + esc(h.n) + '">Remove</button></div>'; }).join('') +
     (C.heroes.length < 4 ? '<label for="hn">Hero name</label><input type="text" id="hn" maxlength="18" placeholder="Optional" autocomplete="off"><p><b>Tap a class to add the hero:</b></p><div class="pl">' + CLS.map(function (c) { return '<button style="--c:' + G.classes[c].color + ';border-color:' + G.classes[c].color + '" data-do="addhero" data-a="' + c + '"><b style="color:var(--c)">' + c + '</b><span class="small">' + G.classes[c].blurb + '</span></button>'; }).join('') + '</div>' : '') +
     (C.heroes.length ? '<p></p><button class="pri" style="width:100%" data-do="begin">Start with ' + C.heroes.length + (C.heroes.length > 1 ? ' heroes' : ' hero') + '</button>' : '') + '<p></p><button data-do="sheet" data-a="restore" style="width:100%">Load a saved team</button></section>';
 };
 V.party = function () {
-  return top('Your team', '', '<button data-do="go" data-a="more">More</button>') + C.heroes.map(function (h, i) { var s = stat(h);
+  return top('Your team', '', GAME + '<button data-do="go" data-a="more">More</button>') + C.heroes.map(function (h, i) { var s = stat(h);
     return '<section class="pan" style="--c:' + G.classes[h.cls].color + '"><div class="band"><h2>' + esc(h.n) + '</h2><p>' + h.cls + ' · ' + s.hp + ' Health · draws ' + (S.hand + s.int) + ' dice' + (s.armor ? ' · ' + s.armor + ' Armor' : '') + '</p></div>' +
       '<div class="row sp"><span class="coin">Gold</span><div class="step"><button data-do="gold" data-a="' + i + '" data-b="-1" aria-label="1 less Gold for ' + esc(h.n) + '">−</button><b>' + h.gold + '</b><button data-do="gold" data-a="' + i + '" data-b="1" aria-label="1 more Gold for ' + esc(h.n) + '">+</button></div></div>' +
       '<p>' + h.load.map(function (x) { return esc(G.acts[x.id].n) + pip(x); }).join(', ') + (h.con ? ', ' + h.con.n + ' × ' + esc(G.acts[h.con.id].n) : '') + '</p><button style="width:100%" data-do="go" data-a="hero/' + i + '">Gear and powers</button></section>'; }).join('') + bag();
@@ -226,6 +227,7 @@ var SH = {
 /* ---------- actions ---------- */
 function toBag(id, n) { if (A[id].type === 'Cons') { C.cons[id] = (C.cons[id] || 0) + (n || 1); if (A[id].fam === 'Remedy') C.found[id] = true; } else C.bag.push({ id: id }); }
 var D = {
+  game: function () { location.href = '../'; },
   go: function (a) { U.sheet = null; go(a); }, buyer: function (a) { U.buyer = +a; render(true); }, peek: function (a) { U.peek[a] = 1; render(); }, phase: function (a, b) { history.replaceState(null, '', '#boss/' + a + '/' + b); render(); },
   how: function (a, b) { U.fr = 0; D.sheet('how', a, b); }, frame: function (d) { var q = U.sheet, n = demo(q[1].split('/')[0], q[1].split('/')[1], q[2]).f.length; U.fr = d === '1' ? (U.fr + 1) % n : Math.max(0, U.fr - 1); render(true); },
   sheet: function (a, b, c) { $('toast').hidden = true; U.sheet = [a, b, c]; render(true); }, item: function (a, b) { $('toast').hidden = true; U.sheet = ['item', a, b]; render(true); }, close: function () { U.sheet = null; render(true); },
