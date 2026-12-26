@@ -843,7 +843,7 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.mired) add('', 'Staggers', 'Heroes hit by lava are Staggered: 1 less Energy next round.');
   if (bd.starstruck) add('', 'Starstruck', 'A hero who soaks takes double from the next soak until the end of the next round.');
   if (bd.soakShadow) add('', 'Shadow', 'Soaking gives 1 Shadow. At 3 it bursts: the hero is Eclipsed.');
-  if (bd.lava) { add('warn', 'Lava ' + bd.lava.move + '/hex · ' + bd.lava.end + ' at end', 'Each lava hex you enter costs ' + bd.lava.move + ' Health, ending the round on lava ' + bd.lava.end + ', past Armor.'); if (bd.rageQuit) add('bad', 'Rage Quit ' + (F.phRound || 0) + '/' + bd.rageQuit, 'If he stands after ' + bd.rageQuit + ' rounds of this phase, he flips the table.'); var nr = F.adds.filter(function (a) { return a.rock; }).length; if (bd.rockRage && nr) add('bad', 'Rocks +' + bd.rockRage * nr, 'Every rock adds ' + bd.rockRage + ' to his hits. Break them.'); }
+  if (bd.lava) { add('warn', 'Lava ' + bd.lava.move + '/hex · ' + bd.lava.end + ' at end', 'Each lava hex you enter costs ' + bd.lava.move + ' Health, ending the round on lava ' + bd.lava.end + ', past Armor.' + (bd.lava.ring ? ' It starts as the outer ring. Every reshuffle of his deck, it closes in by one ring.' : '')); if (bd.rageQuit) add('bad', 'Rage Quit ' + (F.phRound || 0) + '/' + bd.rageQuit, 'If he stands after ' + bd.rageQuit + ' rounds of this phase, he flips the table.'); var nr = F.adds.filter(function (a) { return a.rock; }).length; if (bd.rockRage && nr) add('bad', 'Rocks +' + bd.rockRage * nr, 'Every rock adds ' + bd.rockRage + ' to his hits. Break them.'); }
   if (F.bastion) add('bad', 'Bastion ' + F.bastion.hp + '/' + F.bastion.max, 'Break the shield this round or everyone takes the Cataclysm.');
   if (F.orb) add(F.orb.holder != null ? 'good' : 'bad', F.orb.holder != null ? 'Orb: ' + F.chars[F.orb.holder].name + ' (burn ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ')' : 'Orb down: Hardened', 'He is Hardened unless a hero holds the Orb. It burns its holder more every round.');
   if (F.linger) add('warn', 'Lingering: ' + F.linger.n, F.linger.t + ' It resolves again after this round\'s card.');
@@ -1046,7 +1046,7 @@ function boardKey(F) {      // a key for the board, with only the things this bo
   if (any(function (c) { return c.safe; })) k.push('Green hexes are safe; everywhere else takes the lava damage.');
   if (any(function (c) { return c.soak || c.soakN || c.meteorReveal; })) k.push('Blue rings are soak tokens and red dashed rings are meteors: stand on one to soak it, or it blasts everyone.');
   if (b.boulders || any(function (c) { return /fire/.test(JSON.stringify(c.ops)) || c.fireReveal; })) k.push('Orange hexes are fire.');
-  if ((b.phases || []).some(function (p) { return p.lava; })) k.push('Orange rows are lava: they swap every round.');
+  if ((b.phases || []).some(function (p) { return p.lava; })) k.push('Orange hexes are lava: the outer ring first, one ring closer with every reshuffle.');
   if (b.shore) k.push('Blue hexes are water. Sand hexes are his coves.');
   if (b.tide) k.push('Blue hexes are water and brown hexes are rafts.');
   if ((b.phases || []).some(function (p) { return p.beams; }) || b.beams) k.push('Purple hexes are crystal beam lines.');
@@ -1193,7 +1193,7 @@ var RULES = {      // the fight's Rules sheet: short and consistent (written 202
   mad_mage: { sum: 'The final boss: a very short wizard hungry for power. Separate him from the Orb.', pts: ['Spoilers: his next card is always shown.', 'Unsoaked meteors blast everyone and leave rocks (3 hits to break).'],
     ph: [{ t: 'Phase 1: the Charging', pts: ['Crystals grow in the corners and beam to him at the end of each round.', 'Stand in a beam to block it (2 damage), or break the crystal (3 hits). Each beam that reaches him heals him 16 and makes his hits stronger.'] },
          { t: 'Phase 2: Get Back the Orb', pts: ['He is Hardened while the Orb is on the ground. Seize the Orb on its hex.', 'The holder can use only Items and Skills, and burns more every round. Putting it down is free.', 'Sentries walk toward the Orb. If one reaches it: 20 to everyone.', 'Annihilation Beam fires through the Orb holder. Only a Sentry or a rock stops it.'] },
-         { t: 'Phase 3: Unbound', pts: ['He fights with a sword and turns to face his target.', 'Lava rows swap every round. Entering lava costs 2 a hex, ending the round on it 6.', 'Meteors land on your hexes at the end of the next round. Soak them or they become rocks.', 'Arcane Bastion: break his shield in time or everyone takes 25.', 'Each rock adds 2 to his hits. After 12 rounds of this phase he Rage Quits.'] }] }
+         { t: 'Phase 3: Unbound', pts: ['He fights with a sword and turns to face his target.', 'The outer ring is lava, and it closes in by one ring with every reshuffle. Entering lava costs 2 a hex, ending the round on it 4.', 'Meteors land on your hexes at the end of the next round. Soak them or they become rocks.', 'Arcane Bastion: break his shield in time or everyone takes 25.', 'Each rock adds 2 to his hits.'] }] }
 };
 if (window.SIRK && window.SIRK.v5rules) for (var _rk in window.SIRK.v5rules) RULES[_rk] = window.SIRK.v5rules[_rk];
 
@@ -1292,7 +1292,7 @@ function mechList(F) {
   m('twins', b.twins, 'Twin bosses', "Two bosses share one deck. While they stand within 2 of each other, both are Hardened: every hit is halved.\n\nPull them apart. Tap a twin to aim at it.");
   m('crystals', ph.some(function (p) { return p.beams; }), 'Crystal beams', "Crystals in the corners beam to the boss at the end of each round.\n\nStand in a beam's line to block it, or break the crystal (3 hits).");
   m('orb', ph.some(function (p) { return p.orbPhase; }), 'The Orb', "In phase 2 he is Hardened unless a hero holds the Orb. Seize it on its hex.\n\nIt burns its holder more every round.");
-  m('lavarows', ph.some(function (p) { return p.lava; }), 'Lava rows', "In phase 3, every other row is lava, and the rows swap every round.\n\nKeep moving.");
+  m('lavarows', ph.some(function (p) { return p.lava; }), 'Closing lava', "In phase 3, the outer ring is lava. Every time he reshuffles his deck, it closes in by one ring.\n\nFinish him while there is floor left.");
   m('rocks', b.meteorRocks, 'Meteor rocks', "An unsoaked meteor leaves a rock.\n\nRocks are terrain and take 3 hits to break.");
   return L;
 }

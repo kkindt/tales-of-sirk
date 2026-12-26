@@ -233,7 +233,11 @@ function applyPhase(i) {               // Final boss: the phase's fields overlay
     log('', b.def.n + ' is knocked into a corner, and the Orb lands in the opposite corner.');
   }
   if (ph.orbGone) F.orb = null;
-  if (ph.lava) { F.lavaPar = 0; F.meteors = []; log('', b.def.n + ' shatters the floor: every other row of hexes is lava, and the rows swap at the start of every round.'); }
+  if (ph.lava && ph.lava.ring) {      // closing lava (user 2026-12-26): the outer ring first, one ring further in with every reshuffle
+    F.lavaRing = ph.lava.ring; F.meteors = [];
+    log('', b.def.n + ' shatters the floor: the outer ring is lava. Every reshuffle of his deck, it closes in by one ring.');
+    if (ph.lava.center) { b.pos = [0, 0]; F.adds.forEach(function (a) { if (same(a.pos, b.pos)) a.pos = shoveTo(b.pos, function (x) { return occupied(x, -1); }); }); shove(b.pos); log('', b.def.n + ' leaps to the center.'); }
+  } else if (ph.lava) { F.lavaPar = 0; F.meteors = []; log('', b.def.n + ' shatters the floor: every other row of hexes is lava, and the rows swap at the start of every round.'); }
   if (ph.coves) { var cv = rnd(6); b.pos = covePos(cv); b.face = (cv + 3) % 6; F.stranded = false; shove(b.pos); log('', 'The die shows ' + (cv + 1) + ': ' + b.def.n + ' lurks in that cove. The outer ring is water all fight: end a round in it and you lose ' + ph.shore + ' Health, past Armor, and are Staggered.'); }
   if (ph.beached) { b.pos = [0, 0]; b.face = null; F.stranded = false; F.tgthex = null; F.marks = null; shove(b.pos); log('', b.def.n + ' throws himself ashore into the center. He never moves again. Knocked into the water: ' + ph.swept + ' Health past Armor and Staggered, then you climb out next round.'); }
   F.phRound = 0;
@@ -250,7 +254,7 @@ function swimTo(ti) {      // on reveal: one cove around, toward the target (he 
   if (dist(covePos(to), F.chars[ti].pos) >= d0) { log('', b.def.n + ' stays in his cove.'); return; }
   b.pos = covePos(to); shove(b.pos); log('', b.def.n + ' swims to the next cove, toward ' + F.chars[ti].name + '.');
 }
-function isLava(h) { return !!(F && F.boss.def.lava) && (h[1] + R + (F.lavaPar || 0)) % 2 === 0; }      // phase 3: alternating rows, top to bottom
+function isLava(h) { if (!F || !F.boss.def.lava) return false; return F.boss.def.lava.ring ? dist(h, [0, 0]) >= (F.lavaRing == null ? R : F.lavaRing) : (h[1] + R + (F.lavaPar || 0)) % 2 === 0; }      // Wee Wizard phase 3: closing rings (v4.7: alternating rows)
 function lavaPen(c, la) { return la <= 0 ? 0 : la >= c.hp ? 999 : la * 1.3 + (la * 2 >= c.hp ? 6 : 0); }      // the bot never walks into lethal lava
 function lavaBFS(ci) {                  // fewest lava hexes entered on a shortest path to each hex (what a move costs)
   var c = F.chars[ci], best = {}, fr = [c.pos]; best[key(c.pos)] = 0; var seen = {}; seen[key(c.pos)] = 0;
@@ -418,7 +422,7 @@ function reveal() {
     draw(c, n);
   });
   F.phRound = (F.phRound || 0) + 1;
-  if (F.boss.def.lava) { F.lavaPar = 1 - (F.lavaPar || 0); log('', 'The lava shifts: the rows swap. Move off the orange hexes before the round ends.'); }
+  if (F.boss.def.lava && !F.boss.def.lava.ring) { F.lavaPar = 1 - (F.lavaPar || 0); log('', 'The lava shifts: the rows swap. Move off the orange hexes before the round ends.'); }
   if (F.card.meteorReveal) F.chars.forEach(function (c) { if (c.hp > 0) { F.meteors.push({ hex: c.pos.slice(), due: F.round + 1 }); } });
   if (F.card.meteorReveal) log('', 'Meteors are falling: one marked on every character\'s hex. They land at the end of the next round: soak one (a character or ' + F.boss.def.n + ' on it), or it blasts everyone and leaves a rock.');
   if (F.card.bastion) { F.bastion = { hp: Math.round(F.card.bastion * F.chars.length / 2) }; F.bastion.max = F.bastion.hp; log('', F.boss.def.n + ' raises the Arcane Bastion: a ' + F.bastion.hp + '-point shield. Break it this round or take the Cataclysm.'); }
@@ -537,7 +541,8 @@ function endRound() {
   F.sel.dice = []; F.mode = null; F.plan = null; F.target = null; F.marks = null; F.rt = null; F.tgthex = null; F.safe = null; F.soaks = []; F.trail = null; F.delayed = []; F.force = null; F.noTurn = false; F.bastion = null; F.moonwell = false;
   if (F.exposed && F.round >= F.exposed.round) F.exposed = null;
   if (!alive().length) { F.phase = 'lost'; log('hd', 'The party is defeated.'); return; }
-  if (F.card.shuffle) { F.deck = []; log('', 'The boss deck is reshuffled.'); }
+  if (F.card.shuffle) { F.deck = []; log('', 'The boss deck is reshuffled.');
+    if (F.boss.def.lava && F.boss.def.lava.ring && F.lavaRing > 0) { F.lavaRing--; log('', F.lavaRing > 0 ? 'The lava closes in: every hex ' + F.lavaRing + ' or more from the center is lava now.' : 'Rage Quit: the whole floor is lava now.'); } }
   F.phase = 'reveal';
 }
 
@@ -1296,7 +1301,7 @@ function tapHex(h) {
   var d = reach(m.ci, m)[key(h)]; if (d == null) return;
   c = F.chars[m.ci];
   if (F.trail === m.ci && F.safe) (m.tp ? [h] : pathTo(m.ci, h)).forEach(function (x) { F.safe.hex[key(x)] = 1; });
-  if (F.boss.def.lava) { var lc = m.tp ? (isLava(h) ? 1 : 0) : (lavaBFS(m.ci)[key(h)] || 0), la = lc * F.boss.def.lava.move; if (la) { c.hp -= la; c.hurt = true; log('', '  ' + c.name + ' crosses ' + lc + ' lava hex' + (lc === 1 ? '' : 'es') + ': loses ' + la + ' Health (past Armor). Health ' + Math.max(0, c.hp) + '.'); if (c.hp <= 0) log('', '  ' + c.name + ' is defeated.'); } }
+  if (F.boss.def.lava && !c.fireTonic) { var lc = m.tp ? (isLava(h) ? 1 : 0) : (lavaBFS(m.ci)[key(h)] || 0), la = lc * F.boss.def.lava.move; if (la) { c.hp -= la; c.hurt = true; log('', '  ' + c.name + ' crosses ' + lc + ' lava hex' + (lc === 1 ? '' : 'es') + ': loses ' + la + ' Health (past Armor). Health ' + Math.max(0, c.hp) + '.'); if (c.hp <= 0) log('', '  ' + c.name + ' is defeated.'); } }
   if (TRACE && !m.nocount) { var tf = c.pos.slice(), tb = F.boss.pos; TRACE.push({ k: 'move', round: F.round, ci: m.ci, cls: c.cls, aid: m.aid || (F.cur && F.cur.aid) || null, d: d, tp: !!m.tp, adjB: dist(tf, tb) <= 1, adjA: dist(h, tb) <= 1, thB: threatAt(m.ci, tf), thA: threatAt(m.ci, h), rearA: !!(F.boss.def.facing && F.boss.face != null && zone(h, tb, F.boss.face) === 'rear'), rearB: !!(F.boss.def.facing && F.boss.face != null && zone(tf, tb, F.boss.face) === 'rear') }); }
   c.pos = h; if (!m.nocount) { c.moved = true; trigger(m.ci, 'move'); }
   if (V5 && S.v5rogueAr && c.cls === 'Rogue' && !m.nocount && !m.tp && d > 0) {      // Rogue passive option (proposed 2026-12-14): +Armor this round per hex he moves himself
@@ -1825,7 +1830,7 @@ function buildPlan(card, ti, extra) {
     else if (same(bp, mt.hex)) steps.push({ k: 'bhit', amt: bdef.meteor.boss, text: 'A meteor lands on ' + bdef.n + ': he soaks it and takes ' + bdef.meteor.boss + '.' });
     else { steps.push({ k: 'note', text: 'Nobody soaks a meteor: it blasts everyone and leaves a rock.' }); al.forEach(function (x) { hit(x, bdef.meteor.blast, 1, 'blast'); }); steps.push({ k: 'rock', hex: mt.hex.slice(), text: 'A rock lands (3 hits to break).' }); }
   });
-  if (bdef.lava) al.forEach(function (x) { if (!fallen[x] && !F.chars[x].dodge && isLava(pos[x])) steps.push({ k: 'lavaend', ci: x, amt: bdef.lava.end, text: F.chars[x].name + ' ends the round on lava: loses ' + bdef.lava.end + ' Health (past Armor).' }); });
+  if (bdef.lava) al.forEach(function (x) { if (!fallen[x] && !F.chars[x].dodge && !F.chars[x].fireTonic && isLava(pos[x])) steps.push({ k: 'lavaend', ci: x, amt: bdef.lava.end, text: F.chars[x].name + ' ends the round on lava: loses ' + bdef.lava.end + ' Health (past Armor).' }); });
   if (bdef.rageQuit && F.phRound >= bdef.rageQuit) { steps.push({ k: 'note', text: 'Rage Quit: ' + bdef.n + ' flips the table.' }); al.forEach(function (x) { hit(x, 999, 1, 'ragequit'); steps[steps.length - 1].pa = true; }); }
   if (bdef.orbPhase && F.orb) {      // sentries walk toward the Orb (or its holder); one that reaches it unleashes an Orb Surge
     var held = F.orb.holder != null && !fallen[F.orb.holder], goneS = [];
@@ -2655,7 +2660,7 @@ function fightHtml() {
   s += '</div>';
   if (F.phase === 'act' && c.hp > 0 && c.t6 && c.t6.setAny) s += '<div class="row"><button class="mini" data-do="setdie"' + (c.setLeft > 0 ? '' : ' disabled') + '>Weighted Die: set the selected die (take ' + c.t6.setCost + ')</button></div>';
   if (F.phase === 'act' && c.hp > 0 && c.t6 && c.t6.nudge) s += '<div class="row"><span class="small muted">Weighted Die (' + (c.nudgeLeft || 0) + ' left): select a die, then</span><button class="mini" data-do="nudge" data-a="-1"' + (c.nudgeLeft > 0 ? '' : ' disabled') + '>−1</button><button class="mini" data-do="nudge" data-a="1"' + (c.nudgeLeft > 0 ? '' : ' disabled') + '>+1</button></div>';
-  if (bd.lava) s += '<div class="row"><span class="pill warn">Lava rows (orange) swap every round</span><span class="small muted">Entering lava costs ' + bd.lava.move + ' Health a hex, ending the round on it ' + bd.lava.end + ', past Armor.</span>' + (bd.rageQuit ? '<span class="pill bad">Rage Quit after round ' + bd.rageQuit + ' of this phase (now ' + (F.phRound || 0) + ')</span>' : '') + (bd.rockRage ? '<span class="pill">Rocks: +' + bd.rockRage * F.adds.filter(function (a) { return a.rock; }).length + ' to his hits</span>' : '') + (F.bastion ? '<span class="pill bad">Bastion shield ' + F.bastion.hp + ' / ' + F.bastion.max + '</span>' : '') + '</div>';
+  if (bd.lava) s += '<div class="row"><span class="pill warn">' + (bd.lava.ring ? 'Lava (orange) closes in with every reshuffle' : 'Lava rows (orange) swap every round') + '</span><span class="small muted">Entering lava costs ' + bd.lava.move + ' Health a hex, ending the round on it ' + bd.lava.end + ', past Armor.</span>' + (bd.rageQuit ? '<span class="pill bad">Rage Quit after round ' + bd.rageQuit + ' of this phase (now ' + (F.phRound || 0) + ')</span>' : '') + (bd.rockRage ? '<span class="pill">Rocks: +' + bd.rockRage * F.adds.filter(function (a) { return a.rock; }).length + ' to his hits</span>' : '') + (F.bastion ? '<span class="pill bad">Bastion shield ' + F.bastion.hp + ' / ' + F.bastion.max + '</span>' : '') + '</div>';
   if (F.orb) s += '<div class="row"><span class="pill ' + (F.orb.holder != null ? 'good' : 'bad') + '">' + (F.orb.holder != null ? 'Orb held by ' + esc(F.chars[F.orb.holder].name) + ': full damage; it burns ' + (bd.orbBurn.base + bd.orbBurn.step * F.orb.streak) + ' past Armor at the end of the round' : 'The Orb is on the ground (gold): he is Hardened') + '</span>' + (F.orb.holder === F.sel.ci && F.phase === 'act' ? '<button class="mini" data-do="droporb">Put the Orb down (free)</button>' : '') + '</div>';
   if (F.phase === 'act' && c.hp > 0 && c.twinMark) s += '<div class="row"><button class="mini" data-do="twinback">Twinned Step: return to the marker (free)</button></div>';
   if (F.phase === 'act' && c.hp > 0 && c.eyeMax) s += '<div class="row"><button class="mini" data-do="eye"' + (c.eye > 0 ? '' : ' disabled') + '>Oracle\'s Eye: reroll a die (' + c.eye + ' left)</button></div>';

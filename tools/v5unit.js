@@ -7,7 +7,7 @@ global.document = { getElementById: function () { return { innerHTML: '', scroll
 global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
 ['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
 var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
-vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, hitEnemy: hitEnemy, tapHex: tapHex, bossAct: bossAct, applyPlan: applyPlan, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, hitEnemy: hitEnemy, tapHex: tapHex, isLava: isLava, bossAct: bossAct, applyPlan: applyPlan, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
 var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
 function startFight(b) { T.C = C; T.startFight(b); F = T.F; if (!KEEP_ROCKS) F.place = []; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
 function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
@@ -234,5 +234,15 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
   two('helping_hand_s3', ['healing_light']); hand(F.chars[1], ['R4']); F.chars[1].hp = 5; ANSWER = function (o) { return o.filter(function (x) { return /Warrior/.test(x.label); })[0].val; }; use(1, 'healing_light', [0]); ok('Helping Hand on a heal: +3', F.chars[1].hp === 5 + SIRK.actions.healing_light.fx.hl + 3, F.chars[1].hp);
   two('helping_hand_s3', ['iron_shield']); F.chars[1].help = 0; F.chars[0].once = {}; place(1, [4, 0]); hand(F.chars[0], ['Y4']); use(0, 'helping_hand_s3', [0]); ok('Helping Hand: no one within 3', !F.chars[1].help);
   ANSWER = null;
+})();
+/* Wee Wizard phase 3: closing lava (user 2026-12-26) */
+(function () {
+  fight('mad_mage', ['Archer', 'Warrior'], [[], []]); sync();
+  for (var g = 0; g < 2; g++) { F.phase = 'act'; F.orb = F.orb && { pos: F.orb.pos, holder: 0, streak: 0 }; F.card = F.boss.def.cards.filter(function (c) { return !c.shuffle; })[0]; if (g === 1) { F.chars[0].pos = [0, 0]; F.chars[1].pos = [4, 0]; F.adds = [{ n: 'Rock', rock: true, hits: true, hp: 3, max: 3, pos: [1, 0] }]; } F.boss.hp = 1; F.phase = 'act'; T.hitEnemy(0, 50, 'test'); sync(); }
+  ok('Phase 3: he leaps to the center, the hero there steps aside', F.ph === 2 && F.boss.pos + '' === '0,0' && F.chars[0].pos + '' !== '0,0', F.ph + ' ' + F.boss.pos + ' ' + F.chars[0].pos);
+  ok('Outer ring is lava, ring 3 is not, no Rage Quit', T.isLava([4, 0]) && T.isLava([0, -4]) && !T.isLava([3, 0]) && !F.boss.def.rageQuit);
+  F.card = F.boss.def.cards.filter(function (c) { return !c.shuffle; })[0]; T.endRound(); sync(); ok('No reshuffle: it stays', F.lavaRing === 4);
+  for (var i = 0; i < 6; i++) { F.card = F.boss.def.cards.filter(function (c) { return c.shuffle; })[0]; T.endRound(); sync(); if (i === 0) ok('A reshuffle closes it by one ring', T.isLava([3, 0]) && !T.isLava([2, 0])); }
+  ok('In the end the whole floor is lava', F.lavaRing === 0 && T.isLava([0, 0]));
 })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
