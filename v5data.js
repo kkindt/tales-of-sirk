@@ -715,6 +715,7 @@
     shop('grave_dig' + s, t, { n: 'Grave Dig', c: 'any', e: 0, t: 'Put the top ' + (f ? 3 : 2) + ' dice of your pool into your discard.', fx: { sp: 'gravedig', amt: f ? 3 : 2 } });
     shop('ash_shield' + s, t, { n: 'Ash Shield', c: 'odd', t: 'Gain 1 Armor this round for each die in your discard (up to ' + (f ? 4 : 3) + ').', fx: { arPerDiscard: [1, f ? 4 : 3] } });      // x0.93 / x1.04
     shop('recycle' + s, t, { n: 'Recycle', c: 'any', e: 0, t: 'Take ' + (f ? 'up to 2 dice' : 'a die') + ' from your discard, roll ' + (f ? 'them' : 'it') + ' and add ' + (f ? 'them' : 'it') + ' to your hand.', fx: { sp: 'recycle', amt: f ? 2 : 1 } });
+    shop('helping_hand' + s, t, { n: 'Helping Hand', type: 'Skill', c: 'even', e: 0, t: 'Pick an ally within 3. Their next action this round that deals damage, gives Armor or heals does ' + (f ? 6 : 3) + ' more, once.', fx: { sp: 'help', hN: f ? 6 : 3 } });      // user 2026-12-26, in Recycle's place: 0.48 / 1.24 (as a free hit of N)
     shop('blessing' + s, t, { n: 'Blessing', c: 'even', t: 'Give ' + (f ? 'up to 2 of your other dice' : 'another of your dice') + ' to an ally within 3. ' + (f ? 'They become' : 'It becomes') + ' Wild until spent.', fx: { sp: 'bless', amt: f ? 2 : 1 } });
     /* class combo pieces: Tier 3 / 5 versions of the starting Tier 1 piece */
     shop('twin_fangs' + s, t, { n: 'Twin Fangs', type: 'Skill', cls: 'Rogue', c: 'doubles', t: 'Move up to ' + (f ? 3 : 2) + ', then deal ' + (f ? '4(+2R)' : '3(+R)') + ' damage to an enemy next to you.', fx: { mv: f ? 3 : 2, mvFirst: true, d: f ? 4 : 3, r: f ? 2 : 1, drg: [1, 1] } });      // 1.01 / 0.95
@@ -724,9 +725,9 @@
     shop('twin_prayer' + s, t, { n: 'Twin Prayer', type: 'Skill', cls: 'Cleric', c: 'evenpair', t: 'Heal yourself for ' + (f ? '5(+2B)' : '4(+B)') + ' and an ally within 1-3 for ' + (f ? '4(+2B)' : '3(+B)') + '.', fx: { sp: 'twinprayer', hlSelf: f ? 5 : 4, hlAlly: f ? 4 : 3, b: f ? 2 : 1 } });      // pattern
     shop('wild_swing' + s, t, { n: 'Haymaker', type: 'Skill', cls: 'Barbarian', c: 'diff3', rg: [1, 1], t: 'Deal ' + (f ? 1 : 4) + ' damage, +' + (f ? 2 : 1) + ' per point of Dice Difference (+' + (f ? '2R' : 'R') + ').', fx: { d: f ? 1 : 4, perDiff: f ? 2 : 1, r: f ? 2 : 1 } });      // 1.05 / 0.91 (T5 +2 per point, user 12-14)
   });
-  ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'grave_dig', 'recycle', 'adrenaline_rush'].forEach(function (id) { [3, 5].forEach(function (t) { A[id + '_s' + t].t += ' Costs 0 Energy (once per round).'; }); });      // user 2026-12-14: utility is free
+  ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'grave_dig', 'recycle', 'adrenaline_rush', 'helping_hand'].forEach(function (id) { [3, 5].forEach(function (t) { A[id + '_s' + t].t += ' Costs 0 Energy (once per round).'; }); });      // user 2026-12-14: utility is free
   S.v5shop = { opens: 3, opens5: 5, refresh: 2, ideaCopies: 2, comboCopies: 4,
-    ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'blessing'],      // Recycle is out of the game (user 2026-12-26; too close to Salvage). Its cards stay defined for old saves
+    ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'helping_hand', 'blessing'],      // Recycle is out of the game (user 2026-12-26; too close to Salvage). Its cards stay defined for old saves
    
     combos: ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'holy_burst', 'wild_swing'] };
   S.v5shop.ideas.push('twin_prayer');      // Twin Prayer moves to the ideas row, any class (user 2026-12-15); Holy Burst is the Cleric combo piece
@@ -817,10 +818,10 @@
     [['twin_prayer_s3', 3, 2, 2], ['twin_prayer_s5', 4, 3, 2]]      // Tier 3 +2B too (user 12-16)
    .forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
       var bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)'; a.t = 'Heal yourself for ' + r[1] + bb + ' and an ally within 1-3 for ' + r[2] + bb + '.'; });
-    // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+4(+B) (was +2 until it Staggered its target, user 2026-12-26)
+    // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+2(+B)
     var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 2 }; bw.t = 'Gain [?](+2B) Armor this round.';      // +2B since 2026-12-16
     var ls = A.lockstep; ls.fx = { ar: 3, b: 1, allyAr: 2 }; ls.t = 'Gain 3(+B) Armor this round, and every ally next to you gains 2.';
-    set('cauterizing_sigil', { hl: 4 }, 'Heal yourself or an ally within 1-3 for [?]+4(+B). The target is Staggered (1 less Energy next round).');
+    set('cauterizing_sigil', { hl: 2 }, 'Heal yourself or an ally within 1-3 for [?]+2(+B). The target is Staggered (1 less Energy next round).');
     // Stoneform: 5 Armor per Energy, +B once
     var sf = A.stoneform; sf.fx.ars = 5; sf.fx.b = 1; sf.fx.bOnce = true; sf.t = "Spend all your Energy, this action's included. Gain 5 Armor this round for each Energy spent, +B. For the rest of the round you are Steady, and you can't move.";
     // Provoke: Challenge's Armor 3 -> 6 while you hold it

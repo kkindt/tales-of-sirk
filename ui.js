@@ -889,7 +889,7 @@ function promptHtml(F) {
 function diceHtml(F) {
   var c = F.chars[F.sel.ci], s = '';
   var fl = [];
-  if (c.next) fl.push('next attack +' + c.next); if (c.mult > 1) fl.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) fl.push('Taunt'); if (c.moved) fl.push('moved');
+  if (c.next) fl.push('next attack +' + c.next); if (c.help) fl.push('Helping Hand +' + c.help); if (c.mult > 1) fl.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) fl.push('Taunt'); if (c.moved) fl.push('moved');
   if (c.still) fl.push(!c.moved ? 'Bedrock +' + c.still : 'Bedrock lost'); if (c.lost) fl.push('1 less Energy next round'); if (c.noYellow) fl.push('no yellow dice'); if (F.ldd === F.sel.ci) fl.push('last dealt damage'); if (c.dodge) fl.push('dodging');
   s += '<div class="flags">' + (fl.length ? fl.map(function (f) { return pill('', f); }).join('') : '<span class="small muted">' + (c.hand.length ? c.hand.length + (c.hand.length === 1 ? ' die' : ' dice') : '') + '</span>') + '</div>';      // a fixed one-line strip, so the dice never shift
   var seen = (U.seen = U.seen || {}), sk = F.sel.ci, sv = seen[sk];      // dice this hero hasn't shown yet this round tumble in

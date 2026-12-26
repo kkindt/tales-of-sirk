@@ -221,8 +221,18 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
 })();
 /* Recycle out of the shop, Cauterizing Sigil +4 (user 2026-12-26) */
 (function () {
-  ok('Recycle is not sold', SIRK.v5shop.ideas.indexOf('recycle') < 0 && SIRK.v5shop.ideas.length === 19);
+  ok('Recycle is not sold', SIRK.v5shop.ideas.indexOf('recycle') < 0 && SIRK.v5shop.ideas.length === 20);
   fight('red_knight', ['Cleric', 'Warrior'], [['cauterizing_sigil']]); F.phase = 'act'; place(0, [-2, 1]); place(1, [-2, 2]); hand(F.chars[0], ['R4']); F.chars[1].hp = 5; ANSWER = function (o) { return o.filter(function (x) { return /Warrior/.test(x.label); })[0].val; };
-  var w = use(0, 'cauterizing_sigil', [0]); ANSWER = null; ok('Cauterizing Sigil: 4 + 4, target Staggered', w === '' && F.chars[1].hp === 13 && F.chars[1].lost > 0, w + ' ' + F.chars[1].hp + ' ' + F.chars[1].lost);
+  var w = use(0, 'cauterizing_sigil', [0]); ANSWER = null; ok('Cauterizing Sigil: 4 + 2, target Staggered', w === '' && F.chars[1].hp === 11 && F.chars[1].lost > 0, w + ' ' + F.chars[1].hp + ' ' + F.chars[1].lost);
+})();
+/* Helping Hand (user 2026-12-26) */
+(function () {
+  function two(id, kit) { fight('red_knight', ['Archer', 'Warrior'], [[id], kit]); F.phase = 'act'; place(0, [-2, 1]); place(1, [-1, 0]); hand(F.chars[0], ['Y4', 'Y2']); ANSWER = function (o) { return o[0].val; }; var e = F.chars[0].energy, w = use(0, id, [0]); return w === '' && F.chars[0].energy === e; }
+  ok('Helping Hand: free', two('helping_hand_s3', ['iron_shield'])); ok('Helping Hand: ally holds +3, once a round', F.chars[1].help === 3 && use(0, 'helping_hand_s3', [0]) !== '');
+  hand(F.chars[1], ['R4', 'R1']); var h0 = F.boss.hp; use(1, 'strike', [0]); ok('Helping Hand: Strike hits for 1 + 3', h0 - F.boss.hp === 4 && F.chars[1].help === 0, h0 - F.boss.hp); h0 = F.boss.hp; use(1, 'strike', [0]); ok('Only the next action', h0 - F.boss.hp === 1);
+  two('helping_hand_s5', ['iron_shield']); hand(F.chars[1], ['R4']); var a0 = F.chars[1].armor, base = SIRK.actions.iron_shield.fx.ar; use(1, 'iron_shield', [0]); ok('Helping Hand on Armor: +6', F.chars[1].armor - a0 === base + 6, F.chars[1].armor - a0);
+  two('helping_hand_s3', ['healing_light']); hand(F.chars[1], ['R4']); F.chars[1].hp = 5; ANSWER = function (o) { return o.filter(function (x) { return /Warrior/.test(x.label); })[0].val; }; use(1, 'healing_light', [0]); ok('Helping Hand on a heal: +3', F.chars[1].hp === 5 + SIRK.actions.healing_light.fx.hl + 3, F.chars[1].hp);
+  two('helping_hand_s3', ['iron_shield']); F.chars[1].help = 0; F.chars[0].once = {}; place(1, [4, 0]); hand(F.chars[0], ['Y4']); use(0, 'helping_hand_s3', [0]); ok('Helping Hand: no one within 3', !F.chars[1].help);
+  ANSWER = null;
 })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);

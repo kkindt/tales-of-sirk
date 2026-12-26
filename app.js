@@ -528,7 +528,7 @@ function endRound() {
     c.hand.forEach(function (d) { if (keep.indexOf(d) < 0) c.discard.push(d.c0 || d.c); }); c.hand = keep;
     c.apUsed = false; c.apN = 0; c.allAtk = 0; c.next2 = 0; c.next2n = 0; c.sunUsed = false; c.nextR = 0; c.zeroE = false;
     for (var k in c.stored) (c.stored[k].list || [c.stored[k]]).forEach(function (d) { c.discard.push(d.c0 || d.c); });
-    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.armor = 0; c.rogueAr = 0; c.flipped = false; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
+    c.stored = {}; c.storeUsed = false; c.mstored = false; c.momUsed = false; c.hgUsed = false; c.dodge = false; c.peg = 0; c.help = 0; c.armor = 0; c.rogueAr = 0; c.flipped = false; c.moved = false; c.next = 0; c.mult = 1; c.chain = {}; c.ramp = {}; c.once = {};
     c.cols = {}; c.called = null; c.markHex = false; c.guard = null; c.dumpE = 0; c.lowBlow = 0; c.cycleUsed = false; c.halfDmg = false;
     c.taunt = false; c.vuln = 0; c.rooted = false; c.hitThis = false; c.mirrorUsed = false; c.passiveUsed = false; c.noPush = false; c.noStagger = false; c.fireproof = false; c.smoke = false; c.noBlight = false; c.openUsed = false; c.halfSoak = false; c.anchorE = false; c.twinMark = null; c.fireTonic = false; c.free = false; c.raw = 0; c.app = 0; c.star = Math.max(0, c.star - 1); c.noStar = false; c.pierce = false; c.bcols = {};
     if (c.hp < 0) c.hp = 0;
@@ -764,7 +764,8 @@ function runFx(ci, aid, v, col, die) {
   var pc0 = C && C.party ? C.party[c.pi] : null, pipC = A[aid].type !== 'Cons' ? pipOf(pc0, aid) : null, pipTo = null;      // Smith pip: +1 when paid with that color (11)
   var cdc = CD_COLS; CD_COLS = null;
   if (pipC && ((col && (col === pipC || wild || (cdice && cdice.some(function (d) { return d.c === pipC || d.c === 'W'; })))) || (cdc && (cdc.indexOf(pipC) >= 0 || cdc.indexOf('W') >= 0)))) {
-    var hasD = fx.d != null || fx.dv, hasAr = fx.ar || fx.arPer, hasHl = fx.hl || fx.hlSelf, hasMv = fx.mv || fx.mvv;      // the part with a color bonus, else the damage, else the first number (user 2026-12-19)
+    var hasD = fx.d != null || fx.dv, hasAr = fx.ar || fx.arPer, hasHl = fx.hl || fx.hlSelf, hasMv = fx.mv || fx.mvv;
+    if (fx.sp === 'help') { pipTo = 'help'; fx.hN += 1; } else      // the part with a color bonus, else the damage, else the first number (user 2026-12-19)
     pipTo = (fx.nx && fx.nx[1]) ? 'nx' : (fx.r && hasD) ? 'd' : (fx.b && hasAr) ? 'ar' : (fx.b && hasHl) ? 'hl' : (fx.y && hasMv) ? 'mv' : hasD ? 'd' : fx.nx ? 'nx' : hasAr ? 'ar' : hasHl ? 'hl' : hasMv ? 'mv' : null;
     if (pipTo) log('', '  Smith pip (' + pipC + '): +1.');
   }
@@ -780,6 +781,9 @@ function runFx(ci, aid, v, col, die) {
   var hasEffect = fx.d != null || fx.dv || fx.ar || fx.hl || fx.mv || fx.mvv, mult = 1;
   if (hasEffect && c.mult > 1) { mult = c.mult; c.mult = 1; }
   var peg = 0; if (hasEffect && c.peg && !fx.peg) { peg = c.peg; c.peg = 0; log('', '  Pegasian Shoes: +' + peg + ' to each number of this action.'); }      // added once, after doubling or tripling
+  /* Helping Hand (user 2026-12-26): +N once, to the damage of the first hit, else the Armor, else the healing */
+  var helpTo = !c.help ? null : (fx.d != null || fx.dv || fx.sp === 'shimmer') ? 'd' : (fx.ar || fx.sp === 'roar' || fx.sp === 'seqward' || fx.sp === 'stoneform') ? 'ar' : (fx.hl || fx.sp === 'twinprayer' || fx.sp === 'holyburst') ? 'hl' : null;
+  function helped(k) { if (helpTo !== k || !c.help) return 0; var hN = c.help; c.help = 0; log('', '  Helping Hand: +' + hN + (k === 'd' ? ' damage.' : k === 'ar' ? ' Armor.' : ' healing.')); return hN; }
   function doDamage() {
     if (fx.d == null && !fx.dv) return;
     if (fx.sp === 'acid') return;
@@ -834,7 +838,7 @@ function runFx(ci, aid, v, col, die) {
     targets.forEach(function (t, ti) {
       for (var i = 0; i < (fx.times || 1); i++) {
         var h = per; if (ti === 0 && i === 0 && c.next) { h += c.next; c.next = 0; }
-        if (F.phase !== 'won') hitEnemy(ci, h * mult + (ti === 0 && i === 0 ? peg : 0), a.n, t, pr);
+        if (F.phase !== 'won') hitEnemy(ci, h * mult + (ti === 0 && i === 0 ? peg + helped('d') : 0), a.n, t, pr);
       }
     });
   }
@@ -848,13 +852,14 @@ function runFx(ci, aid, v, col, die) {
     if (fx.arDiscard && c.discard.length >= fx.arDiscard[0]) ar += fx.arDiscard[1];
     if (fx.arAdjEnemy) ar += fx.arAdjEnemy * enemiesNear(c, 1);
     if (fx.arPerDiscard) ar += Math.min(fx.arPerDiscard[1], Math.floor(fx.arPerDiscard[0] * c.discard.length));
+    var hx = helped('ar'); c.armor += hx;
     c.armor += ar * mult + peg; log('', '  ' + c.name + ' gains ' + (ar * mult + peg) + ' Armor this round.');
     if (fx.allyArSame) F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1) { o.armor += ar * mult + peg; log('', '  ' + o.name + ' gains ' + (ar * mult + peg) + ' Armor.'); } });
-    warriorShare(ci, ar * mult + peg);
+    warriorShare(ci, ar * mult + peg + hx);
     if (fx.allyAr) F.chars.forEach(function (o, i) { if (i !== ci && o.hp > 0 && dist(o.pos, c.pos) >= 1 && dist(o.pos, c.pos) <= (fx.allyRg || 1)) { o.armor += fx.allyAr; log('', '  ' + o.name + ' gains ' + fx.allyAr + ' Armor.'); } });
   }
   if (fx.hl) {
-    var amt = (fx.hl + (fx.hlv ? v : 0) + (isB ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, c.discard.length) : 0)) * mult + peg + (A[aid].type === 'Cons' ? 0 : (c.rosary || 0) + ((c.t6 && c.t6.mend) || 0));      /* Mender's Charm: heals +N (not Consumables) */      /* the Rosary boosts healing actions, not potions */
+    var amt = (fx.hl + (fx.hlv ? v : 0) + (isB ? (fx.b || 0) : 0) + (fx.hlDisc ? fx.hlDisc * Math.min(fx.hlDiscN || 99, c.discard.length) : 0)) * mult + peg + (A[aid].type === 'Cons' ? 0 : (c.rosary || 0) + ((c.t6 && c.t6.mend) || 0)) + helped('hl');      /* Mender's Charm: heals +N (not Consumables) */      /* the Rosary boosts healing actions, not potions */
     var opts = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.o.hp > 0 && (x.i === ci || dist(x.o.pos, c.pos) <= (fx.hrg != null ? fx.hrg : 3)); });
     ask('Heal ' + amt + ': who?', opts.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) {
       var o = F.chars[i], before = o.hp; if (c.rosary && A[aid].type !== 'Cons' && o.blight > 0) { o.blight--; log('', '  The Rosary removes 1 Blight from ' + o.name + '.'); }
@@ -872,21 +877,21 @@ function runFx(ci, aid, v, col, die) {
   if (fx.sp === 'roar') {      // Bracing Roar: 2 Armor per character within 2, the boss included (up to 4), +1 blue
     var near = 1 + (dist(c.pos, F.boss.pos) <= 2 ? 1 : 0) + F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) <= 2; }).length;      // the Warrior, the boss and each ally within 2
     near = Math.min(fx.nCap || 99, near);      // counts up to 4 characters, so up to 8(+B)
-    var ra = fx.arPer * near + (isB ? (fx.b || 0) * (fx.bPer ? near : 1) : 0) + (pipTo === 'ar' ? 1 : 0);
+    var ra = fx.arPer * near + (isB ? (fx.b || 0) * (fx.bPer ? near : 1) : 0) + (pipTo === 'ar' ? 1 : 0) + helped('ar');
     c.armor += ra; log('', '  Bracing Roar: ' + near + ' within 2, ' + c.name + ' gains ' + ra + ' Armor this round.'); warriorShare(ci, ra);
     if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'seqward') {      // Specialty Shop: Armor per die in the straight
-    var nsq = cdice ? cdice.length : 3, sa2 = fx.ars * nsq + (isB ? (fx.b || 0) : 0);      // the colour bonus counts once
+    var nsq = cdice ? cdice.length : 3, sa2 = fx.ars * nsq + (isB ? (fx.b || 0) : 0) + helped('ar');      // the colour bonus counts once
     c.armor += sa2; log('', '  Sequence Ward: ' + nsq + ' dice, ' + c.name + ' gains ' + sa2 + ' Armor this round.'); warriorShare(ci, sa2); if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'shimmer') {      // Specialty Shop (2026-12-16): deal N; every attack on that enemy this round heals the attacker
-    var shT = tgt(); hitEnemy(ci, fx.shN + (pipTo === 'd' ? 1 : 0), 'Shimmer', shT && shT !== F.boss ? shT : undefined);
+    var shT = tgt(); hitEnemy(ci, fx.shN + (pipTo === 'd' ? 1 : 0) + helped('d'), 'Shimmer', shT && shT !== F.boss ? shT : undefined);
     F.shimmer = { h: fx.shN + (isB ? fx.shB : 0), add: shT && shT !== F.boss ? shT : null };
     log('', '  Shimmer: every attack on ' + (F.shimmer.add ? 'the ' + F.shimmer.add.n : F.boss.def.n) + ' this round heals the attacker ' + F.shimmer.h + '.'); if (isB) c.bcols.B = 1;
   }
   if (fx.sp === 'holyburst') {
-    var hN = fx.hbN, hBig = 2 * hN + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0);
+    var hN = fx.hbN, hBig = 2 * hN + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0) + helped('hl');
     var hbGo = function (v) {
       if (v === 'boss') {
         log('', '  Holy Burst strikes ' + F.boss.def.n + '.'); hitEnemy(ci, hBig, 'Holy Burst');
@@ -902,7 +907,7 @@ function runFx(ci, aid, v, col, die) {
     else if (hOpts.length) ask('Holy Burst (' + hBig + ' / ' + hN + '): target?', hOpts.map(function (v) { return v === 'boss' ? { label: F.boss.def.n + ': ' + hBig + ' damage, heal heroes next to him ' + hN, val: 'boss' } : { label: F.chars[v].name + ' (' + F.chars[v].hp + '/' + F.chars[v].max + '): heal ' + hBig + ', ' + hN + ' to enemies next to them', val: v }; }), hbGo);
   }
   if (fx.sp === 'twinprayer') {
-    var hs = fx.hlSelf + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0), ha2 = fx.hlAlly + (isB ? fx.b : 0);
+    var hs = fx.hlSelf + (isB ? fx.b : 0) + (pipTo === 'hl' ? 1 : 0) + helped('hl'), ha2 = fx.hlAlly + (isB ? fx.b : 0);
     var hb0 = c.hp, hsa = c.blight > 0 ? Math.floor(hs / 2) : hs; c.hp = Math.min(c.max, c.hp + hsa); if (F.moonwell) moonAr(c, hb0 + hsa - c.max); log('', '  ' + c.name + ' heals ' + (c.hp - hb0) + '.');
     var allies = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
     if (allies.length) ask('Twin Prayer: heal which ally for ' + ha2 + '?', allies.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) { var o = F.chars[i], b0 = o.hp, ha3 = o.blight > 0 ? Math.floor(ha2 / 2) : ha2; o.hp = Math.min(o.max, o.hp + ha3); if (F.moonwell) moonAr(o, b0 + ha3 - o.max); log('', '  ' + o.name + ' heals ' + (o.hp - b0) + '.'); });
@@ -924,6 +929,7 @@ function runFx(ci, aid, v, col, die) {
   if (isB && fx.b && (fx.ar || fx.hl || fx.aar)) c.bcols.B = 1;
   if (isR && fx.nx && fx.nx[1]) c.bcols.R = 1;
   if (Object.keys(c.bcols).length >= 2) trigger(ci, 'two');
+  if (fx.sp === 'stoneform') c.armor += helped('ar');
   if (fx.sp) special(ci, aid, fx, v, col, die);
 }
 function special(ci, aid, fx, v, col, die) {
@@ -1010,6 +1016,13 @@ function special(ci, aid, fx, v, col, die) {
       ask('Intervene: guard which ally?', ia.map(function (x) { return { label: x.o.name, val: x.i }; }), function (i) { c.guard = i; log('', '  ' + c.name + ' guards ' + F.chars[i].name + ': single-target boss abilities on them hit ' + c.name + ' instead this round.'); });
       break; }
     case 'called': c.called = { v: v, n: fx.callN }; log('', '  Called Shot: attacks paid with a ' + v + ' deal +' + fx.callN + ' this round.'); break;
+    case 'help': {
+      var hhA = aidList(ci).slice(1), hhN = fx.hN;
+      if (!hhA.length) { log('', '  Helping Hand: no ally within 3.'); break; }
+      var hhGo = function (i) { F.chars[i].help = (F.chars[i].help || 0) + hhN; log('', '  ' + F.chars[i].name + "'s next action this round: +" + F.chars[i].help + ' damage, Armor or healing.'); };
+      if (AUTO) hhGo(hhA.sort(function (x, y) { return aidScore(y, 'dmg') - aidScore(x, 'dmg'); })[0]);
+      else ask('Helping Hand: who gets +' + hhN + '?', hhA.map(function (i) { return { label: F.chars[i].name, val: i }; }), hhGo);
+      break; }
     case 'rallycry': {
       var ra2 = F.chars.map(function (o, i) { return { o: o, i: i }; }).filter(function (x) { return x.i !== ci && x.o.hp > 0 && dist(x.o.pos, c.pos) <= 3; });
       if (!ra2.length) { log('', '  Rally Cry: no ally within 3.'); break; }
@@ -1139,6 +1152,7 @@ function aidScore(i, kind) {      // the bot: can this hero use the help right n
   if (kind === 'energy') return extra >= 1 && o.hand.length ? 1 + Math.min(w, 6) / 4 : 0;
   return o.hand.length && (o.energy < 1 || extra >= 1) ? 1 + Math.min(w, 6) / 4 : 0;
 }
+var HELPING = false;
 function aidWant(ci, kind) { return !!(S.v5aid && aidList(ci).some(function (i) { return i !== ci && aidScore(i, kind) >= 1.5; })); }
 function setLeap(ti) { if (ti == null) return; F.rt = ti; F.tgthex = F.chars[ti].pos.slice(); log('', F.card.n + ': a crosshair marks ' + F.chars[ti].name + "'s hex. Step off it before the boss acts."); }
 function warriorShare(ci, n) {      // Warrior passive (v5): Armor he gains also covers one adjacent ally (the one with the least Health)
@@ -2201,6 +2215,7 @@ function botValue(ci, aid, dice, reckless, base) {
   if (fx.sp === 'laststand') return c.energy - e >= 0 ? 6 : 0;      // a big hit halved
   if (fx.sp === 'banner') return F.chars.filter(function (o, oi) { return oi !== ci && o.hp > 0 && dist(o.pos, c.pos) === 1; }).length * (fx.bn + (col === 'R' || col === 'W' ? fx.bnR || 0 : 0)) * 0.8;
   if (fx.sp === 'draw2') return c.energy - e >= 1 && c.hp > 8 ? 4 : 0;
+  if (fx.sp === 'help') { if (HELPING) return 0; HELPING = true; var hhOk = aidList(ci).slice(1).some(function (i) { return aidScore(i, 'dmg') > 0; }); HELPING = false; return hhOk ? fx.hN * 0.85 : 0; }      // HELPING: two heroes with a Helping Hand must not ask each other forever
   if (fx.sp === 'shared' || fx.sp === 'rallycry') {      // a boost for an ally: about what one ally action is worth
     var ally5 = F.chars.some(function (o, oi) { return oi !== ci && o.hp > 0 && (fx.sp === 'shared' || dist(o.pos, c.pos) <= 3); });
     return ally5 ? (fx.sp === 'shared' ? (fx.sh + (col === 'R' || col === 'W' ? fx.shR || 0 : 0)) * 0.8 : 3) : 0;
@@ -2282,6 +2297,7 @@ function botValue(ci, aid, dice, reckless, base) {
   if (fx.nx && c.energy - e >= 1 && c.hand.length > dice.length) val += fx.nx[0] * 0.7;
   if (fx.nxRng && c.energy - e >= 1 && c.hand.length > dice.length && c.acts.some(function (id) { return A[id].rg && A[id].rg[0] >= 2; })) val += fx.nxRng * 0.7;
   if (fx.peg && c.energy - e >= 1 && c.hand.length > dice.length) val += (fx.peg[0] + (isY ? fx.peg[1] : 0)) * 0.8;
+  if (c.help && (fx.d != null || fx.dv || fx.ar || fx.hl)) val += c.help * 0.9;
   if (c.peg && !fx.peg && (fx.d != null || fx.dv || fx.ar || fx.hl)) val += c.peg * 0.9;
   if (!reckless) {
     if (fx.ar) { var ar = fx.ar + (isB ? (fx.b || 0) : 0); val += Math.min(ar * 1.5, base.per[ci]) * 1.3; }
@@ -2628,7 +2644,7 @@ function fightHtml() {
   s += '</div><div class="panel"><div class="row spread"><h2>' + esc(c.name) + ' <span class="small muted">' + esc(c.cls) + (V5 ? '' : ' · ' + esc(c.bg)) + '</span></h2>' +
        '<span class="stats">pool ' + c.pool.length + ' · discard ' + c.discard.length + '</span></div>';
   var flags = [];
-  if (c.next) flags.push('next attack +' + c.next); if (c.mult > 1) flags.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) flags.push('Taunt'); if (c.moved) flags.push('moved'); if (c.still) flags.push(!c.moved && !(c.stillNoHit && c.hitThis) ? 'Bedrock: +' + c.still + ' Armor (still)' : 'Bedrock Armor lost this round');
+  if (c.next) flags.push('next attack +' + c.next); if (c.help) flags.push('Helping Hand +' + c.help); if (c.mult > 1) flags.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) flags.push('Taunt'); if (c.moved) flags.push('moved'); if (c.still) flags.push(!c.moved && !(c.stillNoHit && c.hitThis) ? 'Bedrock: +' + c.still + ' Armor (still)' : 'Bedrock Armor lost this round');
   if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push('Steady'); if (c.fireproof) flags.push('fireproof'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
   if (flags.length) s += '<div class="row">' + flags.map(function (f) { return '<span class="pill">' + esc(f) + '</span>'; }).join('') + '</div>';
   s += '<div class="dice">';
