@@ -225,7 +225,7 @@ H.uinaggo = function () { U.nag = false; U.nagOk = true; H.boss(); };
 H.uinagoff = function () { try { localStorage.setItem('sirk-app-nonag', '1'); } catch (e) { /* no storage */ } H.uinaggo(); };
 // tap a hex once to preview a move, again (or Move here) to make it; a tap on another hex moves the preview
 var HEX0 = H.hex;
-function hexPicking(F) { var m = F && F.mode; return !!(F && (F.place.length || (m && (m.k === 'move' || m.k === 'free' || m.k === 'shatter')))); }
+function hexPicking(F) { var m = F && F.mode; return !!(F && (F.place.length || (m && (m.k === 'move' || m.k === 'free')))); }
 H.hex = function (a) {
   var F = st().F, m = F && F.mode;
   if (m && (m.k === 'move' || m.k === 'free') && okHexes(F)[a] && !(U.pick === a && U.pickM === m)) { U.pick = a; U.pickM = m; return; }
@@ -639,7 +639,6 @@ function hexPts(c, dy) { var out = []; for (var i = 0; i < 6; i++) { var a = Mat
 function okHexes(F) {
   var m = F.mode, ok = {};
   if (F.place.length) X.HEXES.forEach(function (h) { if (X.placeOk(F.place[0], h)) ok[X.key(h)] = 1; });
-  else if (m && m.k === 'shatter') F.pillars.forEach(function (p) { if (X.dist(p, F.chars[m.ci].pos) === 1) ok[X.key(p)] = 1; });
   else if (m && (m.k === 'move' || m.k === 'free')) { var r = X.reach(m.ci, m); for (var k in r) ok[k] = 1; }
   else if (F.phase === 'reveal' && F.round === 0) X.HEXES.forEach(function (h) { var d = X.dist(h, [0, 0]); if ((F.boss.def.startNear ? d >= 1 && d <= F.boss.def.startNear : d === X.R) && !X.occupied(h, F.sel.ci)) ok[X.key(h)] = 1; });
   return ok;
@@ -735,7 +734,7 @@ function marksSvg(F) {
   F.soaks.forEach(function (t) { var p = proj(t.hex); s += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="15" ry="9" fill="rgba(60,110,220,.35)" stroke="#2f5bd0" stroke-width="2.5" pointer-events="none"/><text x="' + p[0] + '" y="' + (p[1] - 10) + '" text-anchor="middle" font-size="8" font-weight="700" fill="#1d3f9a" pointer-events="none">' + (t.beam ? 'BEAM' : 'SOAK') + '</text>'; });
   (F.meteors || []).forEach(function (mt) { var p = proj(mt.hex); s += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="15" ry="9" fill="rgba(200,40,30,.25)" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="' + (mt.due === F.round ? '2 2' : '5 3') + '" pointer-events="none"/><text x="' + p[0] + '" y="' + (p[1] + 15) + '" text-anchor="middle" font-size="7.5" font-weight="700" fill="#ffd7cf" pointer-events="none">' + (mt.due === F.round ? 'LANDS NOW' : 'NEXT ROUND') + '</text>'; });
   if (F.breach) { var bp = proj(F.breach.hex); s += '<ellipse cx="' + bp[0] + '" cy="' + bp[1] + '" rx="17" ry="10" fill="none" stroke="#1f4f8f" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>'; }
-  F.pillars.forEach(function (p) { var c = proj(p); s += '<path d="M' + c[0] + ' ' + (c[1] - 30) + ' L' + (c[0] + 8) + ' ' + (c[1] - 4) + ' L' + c[0] + ' ' + (c[1] + 3) + ' L' + (c[0] - 8) + ' ' + (c[1] - 4) + ' Z" fill="#b7a2f0" stroke="#3e2d70" stroke-width="1.5" pointer-events="none"/>'; });
+  (F.rocks || []).forEach(function (p) { var c = proj(p), x = c[0], y = c[1]; s += '<g pointer-events="none"><ellipse cx="' + x + '" cy="' + (y + 2) + '" rx="15" ry="6" fill="rgba(0,0,0,.4)"/><path d="M' + (x - 15) + ' ' + (y + 2) + ' L' + (x - 13) + ' ' + (y - 13) + ' L' + (x - 4) + ' ' + (y - 23) + ' L' + (x + 8) + ' ' + (y - 19) + ' L' + (x + 15) + ' ' + (y - 5) + ' L' + (x + 11) + ' ' + (y + 4) + ' Z" fill="#8d8272" stroke="#2f271d" stroke-width="1.6"/><path d="M' + (x - 4) + ' ' + (y - 23) + ' L' + (x - 1) + ' ' + (y - 9) + ' L' + (x + 15) + ' ' + (y - 5) + '" fill="none" stroke="#5a5040" stroke-width="1.3"/></g>'; });
   (F.boulders || []).forEach(function (b) { var c = proj(b.pos); s += '<ellipse cx="' + c[0] + '" cy="' + (c[1] - 6) + '" rx="12" ry="10" fill="#8a7a63" stroke="#3a3024" stroke-width="2" pointer-events="none"/>'; });
   return s;
 }
@@ -838,7 +837,9 @@ function fightPills(F) {      // chips under the boss bar; tap one for what it m
   if (bd.ringHeal) add('bad', 'Heals from rings', 'It heals ' + bd.ringHeal + ' for each hero its rings hit.');
   if (bd.markHeal) add('bad', 'Heals from runes', 'It heals ' + bd.markHeal + ' for each hero its marked hexes hit.');
   if (bd.loneHeal) add('bad', 'Feeds on loners', 'When a split hits a hero standing alone, it heals ' + bd.loneHeal + '.');
-  if (bd.scorch) add('', 'Scorch', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.');
+  if (bd.scorch) add('', 'Staggers', 'Heroes hit by marked hexes are Staggered: 1 less Energy next round.');
+  if (bd.rocks) add('', 'Rocks ' + (F.rocks || []).length, 'A rock stops a marked line, then breaks. If he rushes into one he takes ' + bd.rocks.crash + '. A reshuffle brings one back.');
+  if (F.card && F.card.interrupt) { if (X.interrupted()) add('good', 'Interrupted!', F.card.interrupt.txt); else if (F.phase === 'act') add('warn', 'Interrupt ' + F.card.interrupt.n, 'One hit of ' + F.card.interrupt.n + ' or more before it acts: ' + F.card.interrupt.txt); }
   if (bd.mired) add('', 'Staggers', 'Heroes hit by lava are Staggered: 1 less Energy next round.');
   if (bd.starstruck) add('', 'Starstruck', 'A hero who soaks takes double from the next soak until the end of the next round.');
   if (bd.soakShadow) add('', 'Shadow', 'Soaking gives 1 Shadow. At 3 it bursts: the hero is Eclipsed.');
@@ -879,7 +880,6 @@ function promptHtml(F) {
   if (U.pick && m && (m.k === 'move' || m.k === 'free')) return '<div class="card prompt row spread"><span><b>' + esc(m.boss ? F.boss.def.n : F.chars[m.ci].name) + '</b>: move to the white hex? Tap it again to confirm.</span><span class="row" style="margin:0"><button class="mini" data-do="uimovego">Move here</button><button class="mini ghost" data-do="uimovex">Back</button></span></div>';
   if (m && m.k === 'move') return '<div class="card prompt row spread"><span><b>' + esc(F.chars[m.ci].name) + '</b>: ' + (m.tp ? 'tap a glowing hex to teleport' : 'move up to ' + m.left + ' more: tap a glowing hex') + '</span><button class="mini" data-do="endmove">Done</button></div>';
   if (m && m.k === 'reroll') return '<div class="card prompt row spread"><span>Tap a die to reroll it (' + m.left + ' left).</span><button class="mini" data-do="endmove">Done</button></div>';
-  if (m && m.k === 'shatter') return '<div class="card prompt">Tap the pillar to shatter.</div>';
   if (m && m.k === 'free') return '<div class="card prompt row spread"><span>Tap any empty hex.</span><button class="mini" data-do="endmove">Cancel</button></div>';
   if (F.phase === 'reveal' && F.round === 0) return '<div class="card prompt">Tap a hero, then a glowing hex, to set where they start. Then reveal the first card.</div>';
   return nextHtml(F);
@@ -983,7 +983,7 @@ function extraHtml(F) {
 }
 function actionsHtml(F) {
   var c = F.chars[F.sel.ci], bd = F.boss.def;
-  var own = (bd.shatter ? ['shatter'] : []).concat(F.orb ? ['seize_orb'] : []).concat(c.acts.filter(function (aid) { return !X.isCons(aid); }));
+  var own = [].concat(F.orb ? ['seize_orb'] : []).concat(c.acts.filter(function (aid) { return !X.isCons(aid); }));
   return own.map(function (aid) { return actFrame(F, F.sel.ci, aid); }).join('');
 }
 function baseHtml(F) {
@@ -1050,7 +1050,7 @@ function boardKey(F) {      // a key for the board, with only the things this bo
   if (b.shore) k.push('Blue hexes are water. Sand hexes are his coves.');
   if (b.tide) k.push('Blue hexes are water and brown hexes are rafts.');
   if ((b.phases || []).some(function (p) { return p.beams; }) || b.beams) k.push('Purple hexes are crystal beam lines.');
-  if (b.pillars || b.shatter) k.push('Purple spires are crystal pillars.');
+  if (b.pillars || b.shatter) k.push('Purple spires are crystal pillars. Tap one to aim at it.');
   if (b.wind) k.push('Greener hexes are downwind of the boss.');
   return '<ul class="rpts small">' + k.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>';
 }
@@ -1096,7 +1096,7 @@ function feedback(F) {      // compare with the last screen: float numbers over 
     if (d < 0) { floatAt(c.pos, String(d), 'dmg', 50); flash('c' + i, 'hit'); } else if (d > 0) { floatAt(c.pos, '+' + d, 'heal', 50); flash('c' + i, 'heal'); }
     if (da > 0) floatAt(c.pos, '+' + da + ' Armor', 'arm', d ? 64 : 50); });
   F.adds.forEach(function (a) { var w = o.ad[uid(a)]; if (w && a.hp < w.hp) { floatAt(a.pos, a.hits ? 'hit' : String(a.hp - w.hp), 'dmg', 36); flash('a' + uid(a), 'hit'); } });
-  Object.keys(o.ad).forEach(function (k) { if (!F.adds.some(function (a) { return String(uid(a)) === k; })) floatAt(o.ad[k].pos, o.ad[k].n === 'Crystal' || o.ad[k].n === 'Rock' ? 'broken!' : 'defeated!', 'big', 34); });
+  Object.keys(o.ad).forEach(function (k) { if (!F.adds.some(function (a) { return String(uid(a)) === k; })) floatAt(o.ad[k].pos, /Crystal|Rock|Drum/.test(o.ad[k].n) ? 'broken!' : 'defeated!', 'big', 34); });
   // the ticker: what the log says just happened (not the boss's turn: the round recap shows that)
   var fresh = F.log.slice(U.logN || 0); U.logN = F.log.length;
   if (n.card !== o.card && F.card && F.phase === 'act') U.flip = true;
@@ -1171,14 +1171,14 @@ var RULES = {      // the fight's Rules sheet: short and consistent (written 202
   blue_golem: { sum: 'A slow stone golem with a shield.', pts: ['Stone Fist hits the closest hero hard.', 'Bulwark: until his next ability, each hit on him deals 2 less.', 'Grind sends 2 of the target\'s dice from their pool to the discard.', 'Avalanche hits everyone: hard next to him, lightly further away.'] },
   storm_herald: { sum: 'A storm caller who never moves. Its attacks strike in rings around it.', pts: ['Each card hits a ring: next to it, 2 to 3 hexes away, or 3 and further.', 'Most cards Linger: last round\'s ring strikes again. Find a ring that is safe from both.', 'It heals 3 for every hero its rings hit.'] },
   gale_roc: { sum: 'A giant bird in a windy arena.', pts: ['The wind blows one way. Shaded hexes are downwind of the Roc.', 'Every attack hits much harder on heroes downwind.', 'Downwind heroes are Blown away: pushed 2 with the wind and 1 less Energy next round.', 'Gust and Tempest change the wind.'] },
-  cinder_wyrm: { sum: 'A fire wyrm who never moves.', pts: ['When a card is revealed, it marks hexes with fire. Step out before it acts.', 'Heroes hit by marked hexes are Scorched: 1 fewer die next round.'] },
+  cinder_wyrm: { sum: 'A fire wyrm who never moves.', pts: ['When a card is revealed, it marks hexes with fire. Step out before it acts.', 'Heroes hit by marked hexes are Staggered: 1 less Energy next round.'] },
   siege_ogre: { sum: 'A huge ogre whose blows are shared. It never moves.', pts: ['Smash and Earthshaker are split damage: the target and everyone next to them share it.', 'A target standing alone takes double.', 'Ground Pound hits the furthest hero and everyone next to them.', 'Earthshaker goes after the hero with the lowest Health.'] },
   tusk_matriarch: { sum: 'A boar queen who calls her herd.', pts: ['She starts with 2 boars. Call the Herd brings 3 more.', 'While any boar lives, she takes half damage.', 'Boars have 5 Health. After her ability each moves 1 and hits the closest hero for 3.', 'Tap a boar on the board to aim at it.'] },
   rune_warden: { sum: 'A rune keeper who never moves. Every card marks hexes and Lingers.', pts: ['Marked runes explode when the card acts, then again at the end of the next round.', 'Find a hex that is clear of both this round\'s and last round\'s runes.', 'It heals 3 for every hero its runes hit.'] },
   magma_colossus: { sum: 'A lava giant. The floor is lava.', pts: ['When a card is revealed, it places safe hexes (green).', 'When it acts, every hero not on a safe hex takes lava damage and is Staggered: 1 less Energy next round.', 'Fault Line: the furthest hero leaves a trail of safe hexes as they move.'] },
   comet_caller: { sum: 'A star caller who never moves. Her meteors must be soaked.', pts: ['Each card places soak tokens. You choose the hexes.', 'A hero standing on a token takes its soak damage. A token nobody stands on blasts everyone.', 'A soaker is Starstruck until the end of the next round: a second soak hits them double.'] },
   earth_juggernaut: { sum: 'An armored giant that takes half damage from attacks.', pts: ['Its attacks leave fire tokens. They stay until Detonate.', 'Whenever a card acts, anything on a fire token takes 6. That includes the Juggernaut, in full.', 'Lead it onto its own cracks.'] },
-  crystal_sovereign: { sum: 'A crystal queen who never moves.', pts: ['Crystal pillars block movement and stop Crystal Lance.', 'While any pillar stands, she takes half damage.', 'Each pillar hits everyone next to it for 2 when a card acts.', 'Everyone can Shatter ([4+]) a pillar next to them.'] },
+  crystal_sovereign: { sum: 'A crystal queen who never moves.', pts: ['Crystal pillars block movement and stop Crystal Lance.', 'While any pillar stands, she takes half damage.', 'Each pillar hits everyone next to it for 2 when a card acts.', 'A pillar breaks after 3 hits, whatever the damage.'] },
   plague_abbot: { sum: 'A plague priest who spreads Blight.', pts: ['Facing: he walks toward his target and turns to face them.', 'Plague Smash and Pestilence are split damage. Alone, the target takes double and he heals 6.', 'Contagion hits everyone in his front within 2.', 'Blight halves your healing. At 3 Blight you are Overcome: 6 damage and 1 less Energy next round.', 'Attrition 1: everyone loses 1 Health at the end of every round.'] },
   eclipse_oracle: { sum: 'A moon seer who never moves. Her soaks give Shadow.', pts: ['On reveal she faces whoever has the most Shadow.', 'Her cards place soak tokens. Soaking gives 1 Shadow. An unsoaked token blasts everyone.', 'At 3 Shadow you are Eclipsed: 12 damage, and she heals 6.', 'Shadow Lance leaves her Exposed: hit her from behind for 6 more.'] },
   powder_baron: { sum: 'A bomber with a heavy maul.', pts: ['Facing: he walks toward his target and turns to face them.', 'Lit Keg and Powder Storm light bombs. Bombs crawl 1 hex toward the closest hero after each of his abilities.', 'A bomb explodes at the end of the next round, or as soon as it is hit: 12 to everyone next to it, 16 to him.', 'Maul Slam is Heavy. Tap a bomb to aim at it.'] },
@@ -1228,7 +1228,8 @@ var TERMS = {
   'Stone': "A Stack that bursts. Burst: you are Petrified, so you are Staggered and can't move next round (others can still move you).",
   'Sunder': 'A Stack that fades. 2 less Armor for each. Below 0 Armor you take extra damage.',
   'Steady': "Nothing can push, pull or knock you back until the end of the round. You can still move yourself.",
-  'Scorched': '1 fewer die next round.',
+  'Interrupt': 'Before the boss acts, land one single hit of that number or more on it. The attack still happens, but weaker: the card says what it loses. Hardened, Plating and the like don\'t lower the hit for this.',
+  'Rock': 'Terrain. Nobody walks through it. A marked line stops at it, then the rock breaks. A boss that charges into it takes damage.',
   'Hardened': 'Every hit on it is halved, rounded down. A 1-damage hit does nothing. It is never halved twice.',
   'Attrition': 'Every hero loses that much Health at the end of each round, past Armor.',
   'Taunt': 'Boss abilities that target one hero target you instead this round.',
@@ -1269,6 +1270,8 @@ function mechList(F) {
   m('heavy', op('heavy'), 'Heavy hits', "If more than half of a Heavy hit gets through your Armor, you are Staggered: 1 less Energy next round.\n\nRaise your Armor when one is coming.");
   m('opening', card(function (c) { return c.opening; }) || op('submerge') || op('bastion'), 'Openings', "After some attacks the boss is Exposed until the end of the next round.\n\nEach hero's first attack from behind it deals extra damage.");
   m('marks', card(function (c) { return c.mark; }), 'Marked hexes', "Some cards turn hexes red when they are revealed.\n\nAnyone on a red hex when the boss acts takes damage. Step off first.");
+  m('rocks', b.rocks, 'Rocks', "A rock stops a marked line, so you can hide behind one. Then it breaks.\n\nIf the boss charges into a rock, he takes damage. Tempt him.");
+  m('interrupt', card(function (c) { return c.interrupt; }), 'Interrupt', "Some attacks show Interrupt and a number. Land one single hit that big before the boss acts, and the attack is weaker.\n\nStack your bonuses on one hero.");
   m('linger', card(function (c) { return c.linger; }), 'Linger', "A Lingering card acts again after the next card.\n\nWatch out for this round's danger and last round's.");
   m('split', op('split'), 'Split damage', "Split damage is shared by the target and every hero next to them.\n\nA hero standing alone takes double. Stand together for these.");
   m('soak', card(function (c) { return c.soak || c.soakN || c.meteorReveal || c.tetherReveal; }), 'Soaks', "Soak tokens must be covered. A hero standing on one takes its soak damage.\n\nIf nobody does, it blasts everyone for more.");
@@ -1279,7 +1282,7 @@ function mechList(F) {
   m('stone', b.stone, 'Stone', "Stone is a Stack: up to 3 tokens. At 3 it bursts: you are Staggered and can't move next round.\n\nStone never fades, so take turns being closest.");
   m('sunder', js.indexOf('sunder') >= 0, 'Sunder', "Sunder is a Stack: up to 3 tokens, each taking 2 Armor. It fades by 1 in a round without new Sunder.\n\nRotate who gets hit, or Taunt.");
   m('attrition', b.attrition || (b.stages || []).length, 'Attrition', "Every hero loses Health at the end of each round, past Armor.\n\nLong fights wear you down.");
-  m('drums', b.drums, 'War Drums', "War Drums appear in the corners. Each makes his hits stronger and heals him.\n\nBreak them.");
+  m('drums', b.drums, 'War Drums', "War Drums appear in the corners. Each makes his hits stronger and heals him.\n\n3 hits break one, whatever the damage. Tap one to aim at it.");
   m('bombs', b.bombs, 'Bombs', "Bombs crawl toward the closest hero. They explode at the end of the next round, or when hit.\n\nTap one to aim at it.");
   m('shore', b.shore, 'Water and coves', "The outer ring is water. End a round in it and you lose Health and are Staggered.\n\nHe hunts from six coves. After Breach he is stranded on land for a round: get behind him.");
   m('tide', b.tide, 'Tide and rafts', "Ending the round in water costs Health and Staggers you.\n\nRafts drift and carry you. Tentacles pull heroes in.");

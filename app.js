@@ -186,13 +186,13 @@ function startFight(bid) {
   F = { boss: { def: b, hp: max, max: max, pos: [0, 0], status: {}, stink: false, face: null }, deck: [], card: null, round: 0, phase: 'reveal',
         chars: [], ldd: null, sel: { ci: 0, dice: [], en: null }, mode: null, log: [], plan: null, dieId: 1, target: null,
         adds: [], marks: null, rt: null, linger: null, wind: null,
-        force: null, lmarks: null, safe: null, soaks: [], fire: {}, pillars: (b.pillars || []).map(function (p) { return p.slice(); }), boulders: [], place: [], trail: null, delayed: [] };
+        force: null, lmarks: null, safe: null, soaks: [], fire: {}, rocks: [], boulders: [], place: [], trail: null, delayed: [] };
   C.party.forEach(function (pc, i) {
     var st = stats(pc), bh = benchHp(b.tier);
     st.hp += bh;
     F.chars.push({ pi: i, name: pc.name, cls: pc.cls, bg: V5 ? pc.cls : pc.bg, hp: st.hp, max: st.hp, blight: 0, bgain: false, stone: 0, sgain: false, sunder: 0, sungain: false, rooted: false, mirror: pc.load.some(function (id) { return A[id].fx.mirror; }), staggerProof: pc.load.some(function (id) { return A[id].fx.noStaggerEq; }), still: pc.load.reduce(function (t, id) { return Math.max(t, A[id].fx.stillAr || 0); }, 0), stillNoHit: pc.load.some(function (id) { return A[id].fx.stillNoHit; }), bedrock: pc.load.reduce(function (t, id) { return Math.max(t, A[id].fx.bedrock || 0); }, 0), mirrorUsed: false, shadow: 0, openUsed: false, pos: STARTS[i].slice(),
       power: st.power, baseArmor: st.armor, speed: st.speed, int: st.int, armor: 0, energy: 0, lost: 0,
-      pool: pc.pool.slice(), discard: [], lingers: [], noPush: false, fireproof: false, scorch: false, raw: 0, app: 0, star: 0, noStar: false, pierce: false, hurt: false, bcols: {}, hand: [], acts: pc.load.filter(function (id) { return A[id].type !== 'Trinket'; }),
+      pool: pc.pool.slice(), discard: [], lingers: [], noPush: false, fireproof: false, raw: 0, app: 0, star: 0, noStar: false, pierce: false, hurt: false, bcols: {}, hand: [], acts: pc.load.filter(function (id) { return A[id].type !== 'Trinket'; }),
       moved: false, next: 0, mult: 1, chain: {}, ramp: {}, once: {}, stored: {}, storeUsed: false, cd: {}, taunt: false, vuln: 0,
       wild: false, passiveUsed: false, noYellow: false, noYellowNext: false,
       cons: (function () { var o = {}; pc.load.filter(isCons).forEach(function (id) { o[id] = stackOf(pc, id); }); return o; })(), drank: {},
@@ -212,6 +212,8 @@ function startFight(bid) {
   V = 'fight';
   log('hd', 'Fight: ' + b.n + ' (Health ' + max + ' for ' + n + ')');
   if (b.herd) [[0, -1], [0, 1], [1, -1]].slice(0, b.herd).forEach(function (p) { F.adds.push({ n: 'Boar', hp: 5, max: 5, pos: p }); });
+  (b.pillars || []).forEach(function (p) { F.adds.push(newPillar(p.slice())); });
+  if (b.rocks) { for (var rk = 0; rk < b.rocks.n; rk++) F.place.push({ kind: 'rock', ring: b.rocks.ring }); }      // Rocks and Crash (user 2026-12-26)
   if (b.drums && b.drums.start) placeDrums(b.drums.start);
   if (b.wind) { F.wind = rnd(6); log('', 'The wind blows ' + WINDN[F.wind] + '.'); }
   if (b.tide) { F.tide = b.tide.start; F.rafts = (b.rafts || []).map(function (r) { return { hexes: r.map(function (h) { return h.slice(); }) }; }); F.current = rnd(6); F.breach = null; F.submerged = false;
@@ -277,11 +279,12 @@ function placeCrystals(n) {            // Wee Wizard: crystals grow on empty hex
   }
 }
 function placeDrums(n) {             // War Drums: roll a die for a corner, like the wind; a taken corner rolls again
+  if (F.boss.def.drums.max) n = Math.min(n, F.boss.def.drums.max - F.adds.filter(function (x) { return x.drum; }).length);
   for (var dk = 0; dk < n; dk++) {
     for (var tries = 0; tries < 12; tries++) {
       var cr = rnd(6), ch = add([0, 0], DIRS[cr], R);
       if (occupied(ch, -1)) continue;
-      F.adds.push({ n: 'War Drum', hp: F.boss.def.drums.hp, max: F.boss.def.drums.hp, pos: ch, drum: true, beats: 0 });
+      F.adds.push({ n: 'War Drum', hp: F.boss.def.drums.hp, max: F.boss.def.drums.hp, pos: ch, drum: true, beats: 0, hits: !!F.boss.def.drums.hits });
       log('', 'The die shows ' + (cr + 1) + ': a War Drum appears in the ' + ['E', 'NE', 'NW', 'W', 'SW', 'SE'][cr] + ' corner.'); break;
     }
   }
@@ -295,7 +298,11 @@ function freshDeck() {
 }
 function log(cls, text) { F.log.push({ c: cls, t: text }); }
 function alive() { return F.chars.filter(function (c) { return c.hp > 0; }); }
-function isPillar(h) { return F.pillars.some(function (p) { return same(p, h); }) || (F.boulders || []).some(function (p) { return same(p.pos, h); }); }      // boulders are terrain too
+/* Break 3 (user 2026-12-26): crystal pillars, crystals, War Drums and meteor rocks break after 3 hits, whatever the damage */
+function newPillar(h) { return { n: 'Crystal Pillar', hp: 3, max: 3, pos: h, crystal: true, pillar: true, hits: true }; }
+function pils() { return F.adds.filter(function (a) { return a.pillar; }).map(function (a) { return a.pos; }); }
+function isRock(h) { return (F.rocks || []).some(function (p) { return same(p, h); }); }
+function isPillar(h) { return isRock(h) || F.adds.some(function (a) { return a.pillar && same(a.pos, h); }) || (F.boulders || []).some(function (p) { return same(p.pos, h); }); }      // boulders are terrain too
 function isRaft(h) { return ((F && F.rafts) || []).some(function (r) { return r.hexes.some(function (x) { return same(x, h); }); }); }
 function waterRing(h, lvl) { return dist(h, [0, 0]) >= R + 1 - lvl; }      // Tide Leviathan: the tide covers rings from the edge in (level 3 at most: the center and ring 1 stay dry)
 function lineOff(h, f) {             // Tide Leviathan phase 2: signed distance from his spine (the line through the center along DIRS[f])
@@ -408,7 +415,6 @@ function reveal() {
     c.noYellow = c.noYellowNext; c.noYellowNext = false;
     c.eye = c.eyeMax || 0; c.nudgeLeft = c.t6 ? c.t6.nudge : 0; c.setLeft = c.t6 && c.t6.setAny ? 1 : 0;
     var n = handBase(F.card.e) + c.int;
-    if (c.scorch) { n = Math.max(1, n - 1); c.scorch = false; log('', c.name + ' is Scorched: 1 fewer die.'); }
     draw(c, n);
   });
   F.phRound = (F.phRound || 0) + 1;
@@ -472,8 +478,8 @@ function reveal() {
     });
   }
   if (F.card.mark && F.phase === 'act') pickTarget(F.card, function (ti) {
-    F.rt = ti; F.marks = { hex: markHexes(F.card, ti), dmg: F.card.md, tpos: ti != null ? F.chars[ti].pos.slice() : null };
-    log('', F.card.n + ' marks ' + Object.keys(F.marks.hex).length + ' hexes' + (ti != null ? ' (target: ' + F.chars[ti].name + ')' : '') + '.');
+    F.rt = ti; F.marks = { hex: markHexes(F.card, ti), dmg: F.card.md, tpos: ti != null ? F.chars[ti].pos.slice() : null, rock: F.card.mark === 'line' && ti != null ? lineRock(F.chars[ti].pos) : null };
+    log('', F.card.n + ' marks ' + Object.keys(F.marks.hex).length + ' hexes' + (ti != null ? ' (target: ' + F.chars[ti].name + ')' : '') + '.' + (F.marks.rock ? ' A rock stops the line.' : ''));
   });
   var card = F.card, bp = F.boss.pos;
   if (card.safe && F.phase === 'act') {
@@ -556,7 +562,6 @@ function canUse(ci, aid) {
   if (c.hp <= 0) return c.name + ' is defeated.';
   if (aid === 'seize_orb' && !(F.orb && F.orb.holder == null && same(c.pos, F.orb.pos))) return 'Stand on the Orb to seize it.';
   if (F.orb && F.orb.holder === ci && (a.type === 'Wep' || a.type === 'Cons' || aid === 'strike')) return 'Holding the Orb: only Items and Skills.';
-  if (aid === 'shatter' && !F.pillars.some(function (p) { return dist(p, c.pos) === 1; })) return 'No crystal pillar next to you.';
   if (COMBO_N[a.c] ? (a.c === 'straight3' ? dice.length < 3 : a.c === 'sum15' ? (dice.length < 3 || dice.length > 4) : dice.length !== COMBO_N[a.c]) : dice.length !== 1) return COMBO_N[a.c] ? 'Select ' + (a.c === 'straight3' ? '3 or more' : a.c === 'sum15' ? '3 or 4' : COMBO_N[a.c]) + ' dice for ' + costTxt(a) + '.' : 'Select one die to pay the cost.';
   if (c.noYellow && dice.some(function (d) { return d.c === 'Y'; })) return 'No yellow dice this round (Rock Throw).';
   if (!costOk(a, dice, c, aid)) return 'That die does not meet ' + costTxt(a) + '.';
@@ -691,7 +696,7 @@ function checkStage() {               // Stonehide Behemoth: at 2/3 and 1/3 Heal
 }
 function hitBoss(ci, n, src) { hitEnemy(ci, n, src, tgt()); }
 function orbLoose() { return !!(F.boss.def.orbPhase && F.orb && F.orb.holder == null); }
-function hardened() { var d = F.boss.def; return !!((d.herd && F.adds.length) || d.hardened || (d.shatter && F.pillars.length) || (F.twinHard && F.round <= F.twinHard) || (V5 && (bondOn() || orbLoose()))); }      /* one rule for every halved hit (user 2026-12-25): Bond and the loose Orb make them Hardened; never halved twice */
+function hardened() { var d = F.boss.def; return !!((d.herd && F.adds.length) || d.hardened || (d.shatter && pils().length) || (F.twinHard && F.round <= F.twinHard) || (V5 && (bondOn() || orbLoose()))); }      /* one rule for every halved hit (user 2026-12-25): Bond and the loose Orb make them Hardened; never halved twice */
 function explode(bomb, why) {                       // a bomb blast: characters next to it, the boss in full, and chain blasts
   var bd = F.boss.def.bombs, queue = [bomb], done = [];
   while (queue.length) {
@@ -704,6 +709,7 @@ function explode(bomb, why) {                       // a bomb blast: characters 
   F.adds = F.adds.filter(function (o) { return done.indexOf(o) < 0; }); F.sel.en = null;
   if (F.boss.hp <= 0 && F.phase !== 'won') bossDown();
 }
+function lingersNow() { return !!(F.card.linger && !(F.card.interrupt && F.card.interrupt.drop === 'linger' && F.intr === F.round)); }
 function hitEnemy(ci, n, src, add, pierce) {
   var b = F.boss, c = F.chars[ci], note = '';
   if (n > 0) c.hitThis = true;      // Bedrock Charm (no-damage version): dealing damage gives up its Armor this round
@@ -722,6 +728,7 @@ function hitEnemy(ci, n, src, add, pierce) {
   }
   if (F.submerged) { log('', '  ' + b.def.n + ' is under the water: ' + src + ' deals no damage.'); return; }
   if (F.exposed && !c.openUsed && F.boss.def.facing && zone(c.pos, b.pos, b.face) === 'rear' && n > 0) { n += F.exposed.n; c.openUsed = true; note += ' (+' + F.exposed.n + ' from the rear: Opening)'; }
+  if (F.card && F.card.interrupt && F.phase === 'act' && F.intr !== F.round && n >= F.card.interrupt.n) { F.intr = F.round; log('', '  INTERRUPTED! ' + src + ' hits for ' + n + ': ' + F.card.interrupt.txt); }      // Interrupt N (user 2026-12-26): counted before Hardened and the like
   if (!V5 && orbLoose() && n > 0) { n = Math.floor(n / 2); note += ' (the Orb is on the ground: halved)'; }
   if (!V5 && bondOn() && n > 0) { n = Math.floor(n / 2); note += ' (Bond: the twins are ' + (F.boss.def.twins.bond === 1 ? 'next to each other' : 'within ' + F.boss.def.twins.bond) + ', halved)'; }
   if (hardened() && pierce) note += ' (ignores Hardened)';
@@ -854,7 +861,7 @@ function runFx(ci, aid, v, col, die) {
       var ha = o.blight > 0 ? Math.floor(amt / 2) : amt; /* Blight halves healing (3.2) */ o.hp = Math.min(o.max, o.hp + ha);
       if (F.moonwell && before + ha > o.max) moonAr(o, before + ha - o.max); else if (fx.overAr) { var ovh = Math.floor(Math.max(0, before + ha - o.max) * fx.overAr); if (ovh > 0) { o.armor += ovh; log('', '  Overheal: ' + o.name + ' gains ' + ovh + ' Armor this round.'); } }      // Capstone: healing past full becomes Armor log('', '  ' + o.name + ' heals ' + (o.hp - before) + (ha < amt ? ' (Blight halves it)' : '') + '.'); if (c.t6 && c.t6.mend && i !== ci && A[aid].type !== 'Cons') log('', "  Mender's Charm: " + o.name + ' may move 1 (use Tools to place them).');
       if (fx.revive && o.discard && o.discard.length) { var rvc = o.discard.splice(rnd(o.discard.length), 1)[0], rvd = { id: F.dieId++, v: roll(rvc), c: rvc }; o.hand.push(rvd); log('', '  ' + o.name + ' rerolls a die from the discard: ' + dieTxt(rvd) + '.'); }
-      if (fx.scorchT) { o.scorch = true; log('', '  ' + o.name + ' is Scorched: 1 fewer die next round.'); }
+      if (fx.scorchT) stagger(o, 'Cauterizing Sigil');
     });
   }
   if (fx.arB && isB) { c.armor += fx.arB * mult; c.bcols.B = 1; log('', '  ' + c.name + ' gains ' + fx.arB * mult + ' Armor this round (blue die).'); }
@@ -956,11 +963,6 @@ function special(ci, aid, fx, v, col, die) {
     case 'addany':
       ask('Add a die showing', [1, 2, 3, 4, 5, 6].map(function (x) { return { label: String(x), val: x }; }), function (x) { addDie(c, x); }); break;
     case 'seize': F.orb.holder = ci; F.orb.streak = 0; log('', '  ' + c.name + ' seizes the Orb of Omnipotence: ' + F.boss.def.n + ' takes full damage while it is held.'); break;
-    case 'shatter':
-      var near = F.pillars.filter(function (p) { return dist(p, c.pos) === 1; });
-      if (near.length === 1) { F.pillars.splice(F.pillars.indexOf(near[0]), 1); log('', '  A crystal pillar shatters.'); }
-      else F.mode = { k: 'shatter', ci: ci };
-      break;
     case 'eruption':
       var ed = dist(c.pos, (tgt() ? tgt().pos : F.boss.pos)), ev = (V5 ? { 1: 11, 2: 8, 3: 5 } : { 1: 10, 2: 7, 3: 4 })[ed] || 0;      // v5: on the curve (2026-12-08)
       hitEnemy(ci, ev + c.next, A[aid].n, tgt(), c.pierce); c.next = 0; c.pierce = false; break;
@@ -1234,12 +1236,14 @@ function placeOk(p, h) {
   if (same(h, F.boss.pos)) return false;
   if (p.kind === 'soak') return dist(h, F.boss.pos) === p.ring && !isPillar(h) && !F.soaks.some(function (t) { return same(t.hex, h); });
   if (p.kind === 'safe') return F.chars[p.near].hp > 0 && dist(h, F.chars[p.near].pos) === 1 && !occupied(h, -1);
+  if (p.kind === 'rock' && F.rocks.some(function (x) { return dist(x, h) <= 1; })) return false;      // rocks never touch
   return dist(h, F.boss.pos) === p.ring && !occupied(h, -1);          // pillar
 }
 function trimPlace() { while (F.place.length && !HEXES.some(function (h) { return placeOk(F.place[0], h); })) F.place.shift(); }
 function placeTxt(p) {
   if (p.kind === 'soak') return 'Place a soak token ' + (p.ring === 1 ? 'next to the boss' : p.ring + ' hexes from the boss') + ' (soak ' + p.soak + ', blast ' + p.blast + (p.beam ? ', beam' : '') + ').';
   if (p.kind === 'safe') return 'Place a safe token on an empty hex next to ' + F.chars[p.near].name + '.';
+  if (p.kind === 'rock') return 'Place a rock on an empty hex ' + p.ring + ' from the boss, not next to another rock.';
   return 'Place a crystal pillar ' + (p.ring === 1 ? 'next to the boss' : p.ring + ' hexes from the boss') + '.';
 }
 function pathTo(ci, h) {
@@ -1258,12 +1262,9 @@ function tapHex(h) {
     var p = F.place[0]; if (!placeOk(p, h)) return;
     if (p.kind === 'soak') F.soaks.push({ hex: h, soak: p.soak, blast: p.blast, beam: p.beam });
     else if (p.kind === 'safe') F.safe.hex[key(h)] = 1;
-    else { F.pillars.push(h); log('', 'A crystal pillar rises.'); }
+    else if (p.kind === 'rock') { F.rocks.push(h); log('', 'A rock is placed.'); }
+    else { F.adds.push(newPillar(h)); log('', 'A crystal pillar rises.'); }
     F.place.shift(); return;
-  }
-  if (m && m.k === 'shatter') {
-    if (isPillar(h) && dist(h, F.chars[m.ci].pos) === 1) { F.pillars = F.pillars.filter(function (x) { return !same(x, h); }); log('', '  A crystal pillar shatters.'); F.mode = null; }
-    return;
   }
   if (!m && F.phase === 'reveal' && F.round === 0) {          // choosing start hexes on the outer rim
     c = F.chars[F.sel.ci];
@@ -1309,6 +1310,11 @@ function bossAct() {
   if (single && F.force != null && F.chars[F.force].hp > 0) return go(F.force);
   if ((card.mark || card.leapReveal) && F.rt != null && F.chars[F.rt].hp > 0) return go(F.rt);
   pickTarget(card, go);
+}
+function lineRock(tp) {      // the rock that stops a line from the boss through tp, if a rock is the first terrain on it
+  var bp = F.boss.pos, ln = hexLine(bp, [bp[0] + (tp[0] - bp[0]) * 12, bp[1] + (tp[1] - bp[1]) * 12]).filter(inBoard);
+  for (var i = 0; i < ln.length; i++) if (!same(ln[i], bp) && isPillar(ln[i])) return isRock(ln[i]) ? ln[i].slice() : null;
+  return null;
 }
 function markHexes(card, ti) {
   var out = {}, bp = F.boss.pos, tp = ti != null ? F.chars[ti].pos : null;
@@ -1386,7 +1392,7 @@ function buildPlan(card, ti, extra) {
   function bossFire(n, why) { steps.push({ k: 'bhit', amt: n, text: F.boss.def.n + ' ' + why + ' and takes ' + n + ' (not halved).' }); }
   var al = F.chars.map(function (c, i) { return i; }).filter(function (i) { return F.chars[i].hp > 0; });
   var tp2 = F.twin && F.twin.hp > 0 ? F.twin.pos.slice() : null;      // Twin bosses: the other twin
-  function occ(h, ex) { return (tp2 && same(tp2, h)) || al.some(function (i) { return i !== ex && !fallen[i] && same(pos[i], h); }) || apos.some(function (p) { return same(p, h); }) || F.pillars.some(function (p) { return same(p, h); }) || bsim.some(function (b) { return same(b.pos, h); }); }
+  function occ(h, ex) { return (tp2 && same(tp2, h)) || al.some(function (i) { return i !== ex && !fallen[i] && same(pos[i], h); }) || apos.some(function (p) { return same(p, h); }) || isRock(h) || bsim.some(function (b) { return same(b.pos, h); }); }
   function fall(x) { fallen[x] = true; steps.push({ k: 'fall', ci: x, to: pos[x].slice(), text: F.chars[x].name + ' is knocked off the cliff edge and falls: defeated.' }); }
   function knockAway(x, n) {             // Knockback (3.2): straight away from the boss, 1 hex further each step; blocked = stop + 2 damage; past the edge = fall
     if (fallen[x]) return false;
@@ -1485,6 +1491,7 @@ function buildPlan(card, ti, extra) {
       var tpc = F.marks.tpos, lnh = Object.keys(F.marks.hex).map(unkey).filter(function (h) { return dist(h, bp) < dist(tpc, bp) || (dist(h, tpc) === 1 && dist(h, bp) <= dist(tpc, bp)); }).sort(function (a, b) { return dist(b, bp) - dist(a, bp); });
       var endC = null; lnh.forEach(function (h) { if (!endC && !occ(h) && !same(h, bp) && !isPillar(h)) endC = h; });
       if (endC) { var dC = dist(endC, bp); bp = endC; moved += dC; steps.push({ k: 'bmove', to: bp.slice(), text: F.boss.def.n + ' charges ' + dC + ' along the line.' }); }
+      if (F.marks.rock && dist(F.marks.rock, F.boss.pos) < dist(tpc, F.boss.pos)) bossFire(F.boss.def.rocks.crash, 'crashes into the rock');
     } else if (kind === 'tpadj' && ti != null) {
 
       var bestT = null;
@@ -1692,8 +1699,8 @@ function buildPlan(card, ti, extra) {
       if (nearFire(bp)) bossFire(op[2] != null ? op[2] : op[1], 'is caught in the blast');
       fsim = {}; steps.push({ k: 'fireclear' });
     }
-    else if (kind === 'pulse') F.pillars.forEach(function (p) { al.forEach(function (x) { if (dist(pos[x], p) === 1) hit(x, op[1], 1, 'pillar'); }); });
-    else if (kind === 'pillarheal' && F.pillars.length) steps.push({ k: 'bheal', amt: op[1] * F.pillars.length, text: F.boss.def.n + ' heals ' + op[1] * F.pillars.length + ' from ' + F.pillars.length + ' pillars.' });
+    else if (kind === 'pulse') pils().forEach(function (p) { al.forEach(function (x) { if (dist(pos[x], p) === 1) hit(x, op[1], 1, 'pillar'); }); });
+    else if (kind === 'pillarheal' && pils().length) steps.push({ k: 'bheal', amt: op[1] * pils().length, text: F.boss.def.n + ' heals ' + op[1] * pils().length + ' from ' + pils().length + ' pillars.' });
     else if (kind === 'pillar') steps.push({ k: 'queue', place: { kind: 'pillar', ring: op[1] } });
     else if (kind === 'summon') {
       var placed = 0;
@@ -1716,6 +1723,7 @@ function buildPlan(card, ti, extra) {
     var fr0 = al.slice().sort(function (x, y) { return (dist(pos[x], bp) - dist(pos[y], bp)) * (card.faceRes === 'closest' ? 1 : -1); })[0], nf0 = bestFace(bp, pos[fr0], fr0, pos);
     if (nf0 != null && nf0 !== fc) { fc = nf0; steps.push({ k: 'bface', f: fc, text: bdef.n + ' turns to face ' + F.chars[fr0].name + '.' }); }
   }
+  var rockStep = F.marks && F.marks.rock ? { k: 'rockgone', hex: F.marks.rock.slice(), text: 'The rock takes the hit and breaks.' } : null;
   if (bdef.boulders && bsim.length) {      // before the ability: every boulder rolls 1 hex away from him, outermost first, and can't be stopped
     bsim.map(function (b, i) { return i; }).sort(function (a, b) { return dist(bsim[b].pos, bp) - dist(bsim[a].pos, bp); }).forEach(function (bi) {
       var b = bsim[bi], nh = add(b.pos, b.dir), stop = false;
@@ -1835,6 +1843,7 @@ function buildPlan(card, ti, extra) {
     steps.push({ k: 'twmove', to: tp2.slice(), face: ef, text: F.twin.def.n + ' (Orbit) ' + (moved2 ? 'steps 1 toward ' : 'turns to face ') + egN + (moved2 ? ' and turns to face them.' : '.') });
     al.forEach(function (x) { if (!fallen[x] && dist(pos[x], tp2) === 1) hit(x, bdef.twins.echo, 1, 'echo'); });
   }
+  if (rockStep) steps.push(rockStep);
   return { steps: steps };
 }
 function applyPlan() {
@@ -1895,7 +1904,7 @@ function applyPlan() {
     else if (s.k === 'mswap') { b.pos = s.b; b.face = s.bf; if (F.twin) { F.twin.pos = s.t; F.twin.face = s.tf; } log('', '  ' + s.text); }
     else if (s.k === 'fire') { s.hexes.forEach(function (h) { F.fire[key(h)] = 1; }); log('', '  ' + s.text); }
     else if (s.k === 'fireclear') F.fire = {};
-    else if (s.k === 'queue') queue.push(s.place);
+    else if (s.k === 'queue') { if (s.place.kind !== 'pillar' || !b.def.pillarMax || pils().length + queue.length < b.def.pillarMax) queue.push(s.place); }      // never more than pillarMax pillars
     else if (s.k === 'cmove') { c.pos = s.to; log('', '  ' + s.text); }
     else if (s.k === 'hit') {
       if (!s.on) return;
@@ -1906,7 +1915,7 @@ function applyPlan() {
       if (cap5(c, 'sunplate_guard') && !c.sunUsed && !s.pa && armorOf(c) > 0 && dist(c.pos, b.pos) === 1 && b.hp > 0) { var sg = Math.min(armorOf(c), Number(s.amt) || 0, S.v5capN.sunplate); if (sg > 0) { c.sunUsed = true; b.hp -= sg; log('', '  Sunplate Guard: ' + b.def.n + ' takes ' + sg + ' back.'); } }      /* Capstone: once per round, the Armor a boss hit uses up comes back as damage */
       c.vuln = 0; c.hp -= tot; if (tot > 0) c.hurt = true;
       if (s.tag === 'ring') ringHits++;
-      if (s.tag === 'mark') { markHits++; if (b.def.scorch) c.scorch = true; }
+      if (s.tag === 'mark') { markHits++; if (b.def.scorch) stagger(c, 'Burned'); }
       if (s.tag === 'lava' && b.def.mired) stagger(c, 'Lava');
       if (s.star) c.star = 2;
       if (s.lose) stagger(c);
@@ -1925,6 +1934,7 @@ function applyPlan() {
     else if (s.k === 'bombfuse') { if (F.adds[s.ai]) F.adds[s.ai].fuse--; }
     else if (s.k === 'bombgone') { var keep = F.adds.filter(function (a, ai) { return s.ids.indexOf(ai) < 0; }); F.adds = keep; F.sel.en = null; }
     else if (s.k === 'note') log('', '  ' + s.text);
+    else if (s.k === 'rockgone') { F.rocks = F.rocks.filter(function (r) { return !same(r, s.hex); }); log('', '  ' + s.text); }
     else if (s.k === 'broll') { if (F.boulders[s.i]) F.boulders[s.i].pos = s.to; }
     else if (s.k === 'bgone') { if (F.boulders[s.i]) F.boulders[s.i].gone = true; log('', '  ' + s.text); }
     else if (s.k === 'bsum') { F.boulders.push({ pos: s.to, dir: s.dir }); log('', '  ' + s.text); }
@@ -1951,9 +1961,9 @@ function applyPlan() {
       if (dist(sc.pos, F.boss.pos) <= 1) { var sa = Math.max(0, armorOf(sc)) * d.mult; hitEnemy(d.ci, sa, d.n + ' (' + Math.max(0, armorOf(sc)) + ' Armor)', null); } else log('', '  ' + d.n + ': ' + sc.name + ' is not next to ' + F.boss.def.n + '.');
       if (sw && F.twin) swapTwin(); }
   });
-  F.lmarks = F.card.linger && F.marks ? F.marks : null;
+  F.lmarks = lingersNow() && F.marks ? F.marks : null;
   if (b.hp <= 0) { bossDown(); return; }
-  F.linger = F.card.linger ? F.card : null;
+  F.linger = lingersNow() ? F.card : null;
   if (F.linger) log('', '  ' + F.card.n + ' lingers: it resolves again after the next card.');
   if (b.def.coves && F.card.leapReveal) { F.stranded = true; log('', '  ' + b.def.n + ' is stranded until he has acted next round. Get behind him!'); }
   if (F.card.opening) { F.exposed = { n: F.card.opening, round: F.round + 1 }; log('', '  Opening ' + F.card.opening + ': ' + b.def.n + ' is Exposed until the end of the next round. Each character\'s first attack from its rear deals ' + F.card.opening + ' more.'); }
@@ -1974,6 +1984,7 @@ function applyPlan() {
   F.chars.forEach(function (c) { if (!c.crgain && c.crushed > 0) c.crushed--; c.crgain = false; });      // Crushed fades by 1 in a round without a new one
   F.chars.forEach(function (c) { if (!c.bgain && c.blight > 0) c.blight--; c.bgain = false; c.sgain = false; if (!c.sungain && c.sunder > 0) c.sunder--; c.sungain = false; });     // Blight and Sunder fade by 1 in a round without a new one; Stone doesn't fade     // Blight fades by 1 in a round without new Blight
   endRound();
+  if (b.def.rocks && F.card.shuffle && F.rocks.length < b.def.rocks.n) queue.push({ kind: 'rock', ring: b.def.rocks.ring });      // a reshuffle brings one rock back
   if (F.phase === 'reveal') { F.place = queue; trimPlace(); }
 }
 
@@ -2103,9 +2114,9 @@ function attackReach(ci, h) {         // worth about a round of attacks if the c
   var c = F.chars[ci], d = dist(h, F.boss.pos), ok = d === 1, lo = 1;
   c.acts.forEach(function (id) { var a = A[id]; if (a.rg && (a.fx.d != null || a.fx.dv)) { if (d >= a.rg[0] && d <= a.rg[1]) ok = true; lo = Math.max(lo, a.rg[0]); } });
   if (F.back && onBack(h)) { ok = true; lo = d; }
-  var pull = F.boss.def.shatter && F.pillars.some(function (p) { return dist(p, h) === 1; }) ? 4 : 0;      // go and break pillars
+  var pull = 0;
 
-  if (F.boss.def.drums || F.boss.def.tentacles || F.boss.def.beams || F.boss.def.meteorRocks) F.adds.forEach(function (x) { if (!x.drum && !x.tentacle && !x.crystal && !x.sentry && !(x.rock && F.boss.def.rockRage)) return; var dd = dist(h, x.pos); c.acts.forEach(function (id) { var a = A[id]; if (a.rg && (a.fx.d != null || a.fx.dv) && dd >= a.rg[0] && dd <= a.rg[1]) pull = Math.max(pull, 4); }); if (dd === 1) pull = Math.max(pull, 4); });      // go and break the drums
+  if (F.boss.def.drums || F.boss.def.tentacles || F.boss.def.beams || F.boss.def.meteorRocks || F.boss.def.shatter) F.adds.forEach(function (x) { if (!x.drum && !x.tentacle && !x.crystal && !x.sentry && !(x.rock && F.boss.def.rockRage)) return; var dd = dist(h, x.pos); c.acts.forEach(function (id) { var a = A[id]; if (a.rg && (a.fx.d != null || a.fx.dv) && dd >= a.rg[0] && dd <= a.rg[1]) pull = Math.max(pull, 4); }); if (dd === 1) pull = Math.max(pull, 4); });      // go and break the drums
   if (ok && !F.twin && c.acts.some(function (id) { return A[id].fx.behind; }) && dist(h, F.boss.pos) === 1 && onRearLine(h)) pull = Math.max(pull, 5);      // Move before: directly behind
   if (ok && F.twin && c.acts.some(function (id) { return A[id].fx.behind; }) && dist(h, F.boss.pos) === 1 && onRearLine(h)) pull = Math.max(pull, 5);
   var op = F.exposed && !c.openUsed && ok && zone(h, F.boss.pos, F.boss.face) === 'rear' ? F.exposed.n * 0.9 : 0;
@@ -2155,7 +2166,6 @@ function botSettle(ci, reckless) {    // finish whatever the last action opened:
   for (var g = 0; g < 6 && F.mode && F.phase === 'act'; g++) {
     var m = F.mode;
     if (m.k === 'move') { var b = botHex(m.ci, m, reckless); if (b.h) tapHex(b.h); if (F.mode && F.mode.k === 'move') endMove(); }
-    else if (m.k === 'shatter') { var p = F.pillars.filter(function (x) { return dist(x, F.chars[m.ci].pos) === 1; })[0]; if (p) tapHex(p); else F.mode = null; }
     else if (m.k === 'reroll') {
       var rc = F.chars[m.ci];
       rc.hand.forEach(function (d) { if (m.left > 0 && botDieWorth(m.ci, d) < 1.5) { d.v = roll(d.c); m.left--; } });
@@ -2169,6 +2179,7 @@ function botPlace() {
     trimPlace(); if (!F.place.length) return;
     var p = F.place[0], al = alive(), opts = HEXES.filter(function (h) { return placeOk(p, h); });
     function near(h) { return Math.min.apply(null, al.map(function (c) { return dist(c.pos, h); })); }
+    if (p.kind === 'rock') { var fh = al.slice().sort(function (a, b) { return dist(b.pos, F.boss.pos) - dist(a.pos, F.boss.pos); })[F.rocks.length % al.length].pos; opts.sort(function (x, y) { return dist(x, fh) - dist(y, fh); }); tapHex(opts[0]); continue; }      // between the boss and the furthest hero
     opts.sort(function (x, y) { return p.kind === 'pillar' ? near(y) - near(x) : near(x) - near(y); });
     tapHex(opts[0]);
   }
@@ -2229,8 +2240,8 @@ function botValue(ci, aid, dice, reckless, base) {
     }
   }
   if (fx.omniB != null) { if (!isR) delete fx.d; if (isB) { fx.hl = fx.omniB; fx.b = 0; } if (isY) { fx.mv = fx.omniY; fx.y = 0; } }
-  if (fx.sp === 'shatter') return 7;
   if (fx.sp === 'seize') { if (reckless || !F.orb || F.orb.holder != null) return 0; var dmgActs = c.acts.filter(function (id) { var x = A[id]; return (x.fx.d != null || x.fx.dv) && x.type !== 'Wep'; }).length; return 9 + 2 * alive().length - 1.2 * F.boss.def.orbBurn.base - (dmgActs ? 0 : 5); }      // full damage for the team, less the burn and the lost Weapons
+  var hitsN = 1;
   if (fx.d != null || fx.dv) {
     var per = (fx.d || 0) + (fx.dv ? v : 0) + (isR && !fx.flat ? (fx.r || 0) : 0) + (fx.flat ? 0 : c.power) + v5d;
     if (fx.still && !c.moved) per += fx.still; if (fx.moved && c.moved) per += fx.moved[0];
@@ -2244,9 +2255,11 @@ function botValue(ci, aid, dice, reckless, base) {
     if (fx.arB && isB) val += fx.arB * 0.5;
     if ((fx.rear || fx.flank) && !t && F.boss.def.facing) { var zb = zone(c.pos, F.boss.pos, F.boss.face); if (zb === 'rear') per += fx.rear || 0; if (zb === 'flank') per += fx.flank || 0; }
     if (fx.dumpR && !DUMPG) { DUMPG = true; try { var dr = c.hand.filter(function (x) { return x.c === 'R' && dice.indexOf(x) < 0 && botDieWorth(ci, x) < (fx.r || 0) * 0.9; }).length; per += (fx.r || 0) * dr; } finally { DUMPG = false; } }      // Dumping red: the spare red dice it would add
+    if (t && t.hits && per > 0) hitsN = fx.times || 1;
     var d = per * (fx.times || 1) + c.next + (fx.stay || 0) * 0.5 + (fx.ifMoves || 0) * 0.5;
     if (!t && F.boss.def.plating && !fx.aoe) { var hn = fx.times || 1; d = Math.max(0, d - Math.min(per, F.plates || 0) * hn); if (F.plates > 0 && per + c.next >= F.boss.def.plating.crack) d += 6; if (F.card && F.card.breakable && F.reinfBroken !== F.round && per + c.next >= F.boss.def.plating.crack && dist(c.pos, F.boss.pos) === 1) d += 12; }      // Plating: small hits lose most; cracking a plate is worth a lot
     if (!t && F.exposed && !c.openUsed && zone(c.pos, F.boss.pos, F.boss.face) === 'rear') d += F.exposed.n;
+    if (!t && F.card && F.card.interrupt && F.intr !== F.round && !reckless && per + c.next + (F.exposed && !c.openUsed && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? F.exposed.n : 0) >= F.card.interrupt.n) d += F.card.interrupt.bot || 6;
     if (!t && F.bastion && F.bastion.hp > 0) { var bm = S.v5basRear && F.boss.def.facing && zone(c.pos, F.boss.pos, F.boss.face) === 'rear' ? 2 : 1; d += Math.min(d * bm, F.bastion.hp) * 0.8 + (d * bm >= F.bastion.hp ? 12 : 0); }      // break the Bastion
     if (fx.aoe) d = d * enemiesNear(c, fx.aoe);
     else if (t && t.bomb) {
@@ -2254,10 +2267,12 @@ function botValue(ci, aid, dice, reckless, base) {
       F.chars.forEach(function (o) { if (o.hp > 0 && dist(o.pos, t.pos) <= 1) d -= Math.max(0, bb.dmg - o.armor - o.baseArmor) * 1.5; });
       if (fx.aoe) d = Math.max(d, 0);
     }
+    else if (t && t.drum && t.hits) d = d > 0 ? 7 + (t.hp === 1 ? 6 : 0) : 0;      // a War Drum: 3 hits, whatever the damage
     else if (t && t.drum) d = Math.min(d, t.hp) * 1.4 + (d >= t.hp ? 4 + 3 * (F.boss.def.drums.bonus + 2 * (F.boss.def.drums.sunder || 0) + F.boss.def.drums.grow * ((t.beats || 0) + 1)) : 0);       // a War Drum: every hit he lands grows while it stands
     else if (t && t.hits) d = d > 0 ? (t.crystal ? (F.boss.def.beams ? F.boss.def.beams.heal * 0.6 + 2 : 6) : (F.boss.def.rockRage ? 2 * F.boss.def.rockRage : 1.5)) + (t.hp === 1 ? (t.crystal ? 8 : 3) : 0) : 0;      // a crystal or rock: one hit, whatever its damage
     else if (t) d = Math.min(d, t.hp) + (d >= t.hp ? (t.tentacle ? 6 : t.sentry ? 6 + Math.max(0, 8 - dist(t.pos, orbPos())) : 3) : 0);
     else if (hardened() && !c.pierce && !bondOn() && !orbLoose()) d = d / 2;      // Bond and the loose Orb: valued in full, so the bot still goes for the Orb and the twins as it was tuned
+    if (t && t.hits && hitsN > 1) d *= Math.min(hitsN, t.hp);      // several hits break it faster
     if (fx.linger) d *= 1.8;
     if (!t && F.submerged) d = 0;
     if (a.type === 'Cons') d -= 3;
@@ -2314,7 +2329,7 @@ function botHint(ci) {      // what the careful bot would do next with this hero
   try {
     if (F.mode && (F.mode.k === 'move' || F.mode.k === 'free') && F.mode.ci === ci) { var h = botHex(ci, F.mode, false); if (h) out = { kind: 'hex', hex: h }; }
     else if (!F.mode && !F.place.length) {
-      var ids = ['strike', 'swift_step'].concat(F.boss.def.shatter ? ['shatter'] : []).concat(F.orb ? ['seize_orb'] : []).concat(c.acts), full = null, best = null;
+      var ids = ['strike', 'swift_step'].concat(F.orb ? ['seize_orb'] : []).concat(c.acts), full = null, best = null;
       ids.forEach(function (aid) { if (isCd(A[aid]) && c.cd[aid] && c.cd[aid].val >= cdNeed(aid, c) && c.energy >= 1) full = aid; });
       if (c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) out = { kind: 'resolve', aid: 'bg' };
       if (!out && c.energy > 0 && c.hand.length) {
@@ -2375,7 +2390,7 @@ function botChar(ci, reckless) {
     }
   }
   for (var g = 0; g < 14 && F.phase === 'act' && c.hp > 0 && !F.place.length; g++) {
-    var base = reckless ? { per: [] } : forecast(), best = null, ids = ['strike', 'swift_step'].concat(F.boss.def.shatter ? ['shatter'] : []).concat(F.orb ? ['seize_orb'] : []).concat(c.acts), full = null;
+    var base = reckless ? { per: [] } : forecast(), best = null, ids = ['strike', 'swift_step'].concat(F.orb ? ['seize_orb'] : []).concat(c.acts), full = null;
     ids.forEach(function (aid) { if (isCd(A[aid]) && c.cd[aid] && c.cd[aid].val >= cdNeed(aid, c) && c.energy >= 1) full = aid; });
     if (!reckless && c.cd.bg && c.cd.bg.val >= cdNeed('bg', c) && botWantsBg(ci)) { F.sel.en = null; resolveCd(ci, 'bg'); botSettle(ci, reckless); }      // free: use it when it helps
     var pairs = c.hand.map(function (d) { return [d]; });
@@ -2510,7 +2525,6 @@ function boardSvg() {
   var m = F.mode, ok = {};
   trimPlace();
   if (F.place.length) HEXES.forEach(function (h) { if (placeOk(F.place[0], h)) ok[key(h)] = 0; });
-  else if (m && m.k === 'shatter') F.pillars.forEach(function (p) { if (dist(p, F.chars[m.ci].pos) === 1) ok[key(p)] = 0; });
   else if (m && (m.k === 'move' || m.k === 'free')) ok = reach(m.ci, m);
   else if (F.phase === 'reveal' && F.round === 0) HEXES.forEach(function (h) { if ((F.boss.def.startNear ? dist(h, [0, 0]) >= 1 && dist(h, [0, 0]) <= F.boss.def.startNear : dist(h, [0, 0]) === R) && !occupied(h, F.sel.ci)) ok[key(h)] = 0; });
   var w = SZ * SQ3 * (2 * R + 1) + 6, hgt = SZ * (3 * R + 2) + 6, s = '', bd0 = F.boss.def, beamHex = {};
@@ -2530,7 +2544,7 @@ function boardSvg() {
   if (F.breach) { var brp = px(F.breach.hex); s += '<circle cx="' + brp[0] + '" cy="' + brp[1] + '" r="16" fill="none" stroke="#1f4f8f" stroke-width="3" stroke-dasharray="4 3"></circle>'; }
   (F.boulders || []).forEach(function (b) { var bpp = px(b.pos); s += '<circle cx="' + bpp[0] + '" cy="' + bpp[1] + '" r="13" fill="#8a7a63" stroke="#4a3f30" stroke-width="2"></circle><text x="' + bpp[0] + '" y="' + (bpp[1] + 4) + '" text-anchor="middle" font-size="9" fill="#fff">rock</text>'; });
   if (F.orb) { var op0 = px(orbPos()); s += '<circle cx="' + op0[0] + '" cy="' + (op0[1] + (F.orb.holder != null ? -12 : 0)) + '" r="7" fill="#f2c94c" stroke="#8a6d10" stroke-width="2"></circle>'; }
-  F.pillars.forEach(function (p) { var pp = px(p); s += '<path class="pillart" d="M' + pp[0] + ' ' + (pp[1] - 13) + ' L' + (pp[0] + 9) + ' ' + pp[1] + ' L' + pp[0] + ' ' + (pp[1] + 13) + ' L' + (pp[0] - 9) + ' ' + pp[1] + ' Z"></path>'; });
+  (F.rocks || []).forEach(function (p) { var pp = px(p); s += '<circle cx="' + pp[0] + '" cy="' + pp[1] + '" r="13" fill="#8a7a63" stroke="#4a3f30" stroke-width="2"></circle><text x="' + pp[0] + '" y="' + (pp[1] + 4) + '" text-anchor="middle" font-size="9" fill="#fff">rock</text>'; });
   F.adds.forEach(function (a, i) {
     var ap = px(a.pos);
     s += '<g class="tok add' + (F.sel.en === i ? ' sel' : '') + '" data-do="selen" data-a="' + i + '"><circle cx="' + ap[0] + '" cy="' + ap[1] + '" r="11" fill="' + (a.bomb ? '#2b2b2b' : a.tentacle ? '#2f8a8a' : a.crystal ? '#a77bdc' : a.rock ? '#6e6253' : bd0.color) + '"' + (a.bomb ? ' class="bombt"' : '') + '></circle><text x="' + ap[0] + '" y="' + ap[1] + '">' + (a.bomb ? a.fuse : a.hp) + '</text></g>';
@@ -2599,7 +2613,6 @@ function fightHtml() {
   s += '</div>';
   s += '<div class="panel">' + boardSvg();
   if (F.place.length) s += '<p><b>' + esc(placeTxt(F.place[0])) + '</b> Tap a highlighted hex.</p>';
-  else if (m && m.k === 'shatter') s += '<p><b>Tap the pillar to shatter.</b></p>';
   else if (m && m.k === 'move') s += '<div class="row spread"><span>' + esc(F.chars[m.ci].name) + ': ' + (m.tp ? 'pick a hex to teleport to' : 'move up to ' + m.left + ' more') + '</span><button class="mini" data-do="endmove">Done moving</button></div>';
   else if (m && m.k === 'free') s += '<div class="row spread"><span>Tap any empty hex to place ' + (m.boss ? esc(bd.n) : esc(F.chars[m.ci].name)) + '.</span><button class="mini" data-do="endmove">Cancel</button></div>';
   else if (m && m.k === 'reroll') s += '<div class="row spread"><span>Tap a die to reroll it (' + m.left + ' left).</span><button class="mini" data-do="endmove">Done</button></div>';
@@ -2615,7 +2628,7 @@ function fightHtml() {
        '<span class="stats">pool ' + c.pool.length + ' · discard ' + c.discard.length + '</span></div>';
   var flags = [];
   if (c.next) flags.push('next attack +' + c.next); if (c.mult > 1) flags.push(c.mult === 3 ? 'next action tripled' : 'next action doubled'); if (c.taunt) flags.push('Taunt'); if (c.moved) flags.push('moved'); if (c.still) flags.push(!c.moved && !(c.stillNoHit && c.hitThis) ? 'Bedrock: +' + c.still + ' Armor (still)' : 'Bedrock Armor lost this round');
-  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push('Steady'); if (c.fireproof) flags.push('fireproof'); if (c.scorch) flags.push('Scorched next round'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
+  if (c.wild) flags.push('next die Wild'); if (c.noPush) flags.push('Steady'); if (c.fireproof) flags.push('fireproof'); if (c.star > 0) flags.push('Starstruck'); if (F.force === F.sel.ci) flags.push('chosen as the boss target'); if (c.pierce) flags.push('next attack ignores Hardened'); if (F.trail === F.sel.ci) flags.push('laying the safe trail'); if (c.lost) flags.push('1 less Energy next round'); if (c.lingers.length) flags.push('echo: ' + c.lingers.map(function (l) { return A[l.aid].n; }).join(', ')); if (c.noYellow) flags.push('no yellow dice'); if (c.vuln) flags.push('+' + c.vuln + ' from the boss'); if (F.ldd === F.sel.ci) flags.push('last dealt damage');
   if (flags.length) s += '<div class="row">' + flags.map(function (f) { return '<span class="pill">' + esc(f) + '</span>'; }).join('') + '</div>';
   s += '<div class="dice">';
   if (!c.hand.length) s += '<span class="small muted">' + (F.phase === 'reveal' ? 'Dice are rolled when the boss card is revealed.' : 'No dice in hand.') + '</span>';
@@ -2631,7 +2644,7 @@ function fightHtml() {
   if (F.phase === 'act' && c.hp > 0 && c.eyeMax) s += '<div class="row"><button class="mini" data-do="eye"' + (c.eye > 0 ? '' : ' disabled') + '>Oracle\'s Eye: reroll a die (' + c.eye + ' left)</button></div>';
   if (F.phase === 'act' && c.hp > 0) s += '<div class="row"><button class="mini ghost" data-do="botturn" data-a="0">Let the bot play ' + esc(c.name) + '\'s turn</button><button class="mini ghost" data-do="botturn" data-a="1">Bot plays everyone this round</button></div>';
   s += '<div class="acts">';
-  baseActs(c).concat(bd.shatter ? ['shatter'] : []).concat(F.orb ? ['seize_orb'] : []).concat(c.acts).forEach(function (aid) { s += actRow(F.sel.ci, aid); });
+  baseActs(c).concat(F.orb ? ['seize_orb'] : []).concat(c.acts).forEach(function (aid) { s += actRow(F.sel.ci, aid); });
   var bg = S.backgrounds[c.bg], bst = c.cd.bg || { val: 0 };
   s += '<div class="act' + (bst.val >= cdNeed('bg', c) ? ' can' : '') + '"><div class="row"><b>' + esc(bgName(c)) + '</b><span class="tag cost">[' + cdNeed('bg', c) + '!]</span><span class="tag">' + (V5 ? 'Class active' : 'Background') + '</span></div>' +
        '<div class="t">Passive: ' + esc(bg.passive) + ' Active: ' + esc(bg.active) + '</div><div class="row"><span class="pill">' + bst.val + ' / ' + cdNeed('bg', c) + '</span>' +
@@ -3141,7 +3154,7 @@ window.SIRKAPP = { state: function () { return { C: C, F: F, V: V, SIM: SIM, SIM
   /* for the phone game (ui.js): engine pieces it draws from, and a separate save slot */
   X: { S: S, A: A, key: key, unkey: unkey, px: px, HEXES: HEXES, DIRS: DIRS, WIND: WIND, WINDN: WINDN, R: R, dist: dist, same: same, add: add, reach: reach, zone: zone,
     isLava: isLava, isWater: isWater, isRaft: isRaft, isPillar: isPillar, onBack: onBack, occupied: occupied, forecast: forecast, autoTarget: autoTarget, botHint: botHint, canUse: canUse, costTxt: costTxt, cdNeed: cdNeed, isCd: isCd, armorOf: armorOf,
-    hardened: hardened, bondOn: bondOn, tgt: tgt, tgTxt: tgTxt, planHtml: planHtml, drumTotal: drumTotal, orbPos: orbPos, stats: stats, slots: slots, regular: regular,
+    interrupted: function () { return !!(F && F.card && F.card.interrupt && F.intr === F.round); }, pils: pils, hardened: hardened, bondOn: bondOn, tgt: tgt, tgTxt: tgTxt, planHtml: planHtml, drumTotal: drumTotal, orbPos: orbPos, stats: stats, slots: slots, regular: regular,
     isCons: isCons, stackOf: stackOf, poolTxt: poolTxt, invHtml: invHtml, townHtml: townHtml, locOf: locOf, denLocked: denLocked, shopLocked: shopLocked, storeLocked: storeLocked, storeState: storeState, storeDeck: storeDeck, setSlot: setSlot, stash: stash, testToolsHtml: testToolsHtml, simHtml: simHtml, bossHp: bossHp, esc: esc,
     rangeTxt: rangeTxt, tierTxt: tierTxt, goldOf: goldOf, trimPlace: trimPlace, placeOk: placeOk, placeTxt: placeTxt, tool: tool, hexLine: hexLine, faceOpts: faceOpts,
     save: save, newCampaign: newCampaign, lootPool: lootPool, drawCons: drawCons, V5: V5, bgName: bgName, baseActs: baseActs, pipOf: pipOf,

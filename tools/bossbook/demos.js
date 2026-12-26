@@ -25,9 +25,9 @@ function snap(F) {      // what is on the board right now, small enough to ship
   if (F.twin && F.twin.hp > 0) f.t = F.twin.pos.slice().concat([F.twin.face, F.twin.tkey === 'sol' ? 'S' : 'L']); if (F.twin || F.p2) f.n = F.boss.tkey === 'sol' ? 'S' : 'L';
   if (has(F.marks)) f.m = Object.keys(F.marks.hex); if (F.tgthex) f.x = F.tgthex.slice(); if (F.safe) f.s = Object.keys(F.safe.hex);
   if (F.soaks && F.soaks.length) f.k = F.soaks.map(function (t) { return t.hex.slice(); }); if (F.meteors && F.meteors.length) f.k = F.meteors.map(function (t) { return t.hex.slice(); });
-  if (F.pillars.length) f.p = F.pillars.map(function (p) { return p.slice(); }); if (F.boulders && F.boulders.length) f.o = F.boulders.map(function (o) { return o.pos.slice(); });
+  if (X.pils().length) f.p = X.pils().map(function (p) { return p.slice(); }); if (F.boulders && F.boulders.length) f.o = F.boulders.map(function (o) { return o.pos.slice(); });
   if (Object.keys(F.fire).length) f.r = Object.keys(F.fire); if (F.orb) f.q = X.orbPos().slice();
-  if (F.adds.length) f.a = F.adds.map(function (a) { return a.pos.concat([a.bomb ? 'bomb' : a.drum ? 'drum' : a.crystal ? 'crystal' : a.sentry ? 'sentry' : a.rock ? 'rock' : 'boar']); });
+  if (F.adds.some(function (a) { return !a.pillar; })) f.a = F.adds.filter(function (a) { return !a.pillar; }).map(function (a) { return a.pos.concat([a.bomb ? 'bomb' : a.drum ? 'drum' : a.crystal ? 'crystal' : a.sentry ? 'sentry' : a.rock ? 'rock' : 'boar']); });
   var d = F.boss.def; if (d.shore) f.w = 1; if (d.mountain) f.c = 1; if (d.lava) f.l = X.HEXES.filter(X.isLava).map(key); if (F.wind != null) f.wd = X.WIND[F.wind].slice();
   return JSON.parse(JSON.stringify(f));
 }
@@ -53,7 +53,7 @@ function setup(b, deck) {
 function play(b, deck, card, seed) {
   Math.random = rng(seed); var r = rng(seed * 7 + 1), F = setup(b, deck); if (!F) throw new Error('no fight ' + b.id);
   if (deck === 'sol' || deck === 'luna') { if (F.p2 !== deck) return null; F.boss.pos = [0, 0]; }
-  if (!card.crystalReveal && !b.drums) F.adds = F.adds.filter(function (a) { return a.sentry && /Beam/.test(card.n); });
+  if (!card.crystalReveal && !b.drums) F.adds = F.adds.filter(function (a) { return a.pillar || a.sentry && /Beam/.test(card.n); });
   F.place = []; F.boss.face = null; F.exposed = null; F.tgthex = null; F.chars.forEach(function (c) { c.pos = [99, 99]; });
   if (b.id === 'twins' && F.twin && card.tetherReveal) F.twin.pos = [[0, 3], [-3, 3], [2, 1]][seed % 3].slice();
   var free = X.HEXES.filter(function (h) { return !X.occupied(h, -1) && dist(h, [0, 0]) <= (b.shore || b.mountain ? 3 : 4) && !(F.orb && X.same(h, F.orb.pos)); });

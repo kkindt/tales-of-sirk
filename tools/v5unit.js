@@ -7,11 +7,11 @@ global.document = { getElementById: function () { return { innerHTML: '', scroll
 global.localStorage = { getItem: function () { return null; }, setItem: function () {} };
 ['data.js', 'bench.js', 'v5data.js'].forEach(function (f) { vm.runInThisContext(fs.readFileSync(path.join(R, f), 'utf8'), { filename: f }); });
 var APP = fs.readFileSync(path.join(R, 'app.js'), 'utf8'), cut = APP.lastIndexOf('render();\n})();');      // open the engine's closure to the test
-vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, hitEnemy: hitEnemy, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
+vm.runInThisContext(APP.slice(0, cut) + 'global.T = { get F() { return F; }, set F(x) { F = x; }, get C() { return C; }, set C(x) { C = x; }, setAsk: function (f) { ask = f; }, newCampaign: newCampaign, startFight: startFight, special: special, endMove: endMove, canUse: canUse, useAction: useAction, hitEnemy: hitEnemy, tapHex: tapHex, bossAct: bossAct, applyPlan: applyPlan, endRound: endRound, reveal: reveal, reach: reach, unkey: unkey, zone: zone, guardOf: guardOf, park: park, draw: draw, buildPlan: buildPlan, storeDeck: storeDeck, storeState: storeState };\n})();', { filename: 'app.js' });
 var F, C; function sync() { F = T.F; } var newCampaign = T.newCampaign, canUse = T.canUse, reach = T.reach, unkey = T.unkey, zone = T.zone, guardOf = T.guardOf;
-function startFight(b) { T.C = C; T.startFight(b); F = T.F; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
+function startFight(b) { T.C = C; T.startFight(b); F = T.F; if (!KEEP_ROCKS) F.place = []; } function useAction(ci, aid) { T.useAction(ci, aid); } function endRound() { T.endRound(); } function reveal() { T.reveal(); }
 function park(ci, aid) { T.park(ci, aid); } function draw(c, n) { T.draw(c, n); }
-var A = SIRK.actions, fails = 0, ANSWER = null;
+var A = SIRK.actions, fails = 0, ANSWER = null, KEEP_ROCKS = false;
 T.setAsk(function (t, o, cb) { cb(ANSWER != null ? ANSWER(o) : o[0].val); });      // tests pick the answer
 function ok(name, cond, extra) { if (!cond) fails++; console.log((cond ? 'ok   ' : 'FAIL ') + name + (extra ? '  (' + extra + ')' : '')); }
 function fight(boss, classes, extra) {
@@ -88,7 +88,7 @@ F.mode = null; place(1, [0, -3]); hand(F.chars[1], ['Y2', 'R3', 'B4', 'Y5']); h0
 // Bloodied Hatchet
 fight('earth_juggernaut', ['Barbarian', 'Cleric'], [['bloodied_cleave']]); place(0, [0, -1]); F.chars[0].hp = 5; hand(F.chars[0], ['Y3']); h0 = bossHpNow(); use(0, 'bloodied_cleave', [0]); ok('Bloodied Hatchet at low Health 3+3 (halved by Hardened)', h0 - bossHpNow() === 3, h0 - bossHpNow());
 // Prism Edge + Called Shot
-fight('crystal_sovereign', ['Mage', 'Archer'], [['prism_edge', 'called_shot']]); F.pillars = []; place(0, [0, -1]); hand(F.chars[0], ['Y4', 'B4', 'R2']); use(0, 'called_shot', [0]); h0 = bossHpNow(); use(0, 'prism_edge', [0]);
+fight('crystal_sovereign', ['Mage', 'Archer'], [['prism_edge', 'called_shot']]); F.adds = []; place(0, [0, -1]); hand(F.chars[0], ['Y4', 'B4', 'R2']); use(0, 'called_shot', [0]); h0 = bossHpNow(); use(0, 'prism_edge', [0]);
 ok('Called Shot +9 and Prism Edge 1 + 2x2 colours', h0 - bossHpNow() === 14, h0 - bossHpNow());
 // Rally Cry
 fight('red_knight', ['Warrior', 'Cleric'], [['rally_cry']]); place(0, [2, -3]); place(1, [2, -1]); hand(F.chars[0], ['Y3', 'B4']); var ce = F.chars[1].energy; use(0, 'rally_cry', [0, 1]); ok('Rally Cry: ally +1 Energy', F.chars[1].energy === ce + 1);
@@ -196,5 +196,27 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
   p = two('Archer'); T.special(0, 'bg', { sp: 'v5_hunt' }, 0, null, null); T.endMove(); ok("Hunter's Dash on an ally, after the move", p[1].next === 2 && p[0].next === 0);
   p = two('Mage'); F.chars[1].pos = [4, 0]; e = p[0].energy; T.special(0, 'bg', { sp: 'v5_over' }, 0, null, null); ok('No ally within 3: Overcharge is his own', p[0].energy === e + 1); ANSWER = null;
   C = newCampaign(); fight('twins', ['Warrior', 'Mage'], []); sync(); F.phase = 'act'; F.twinHard = F.round + 1; var b0 = F.boss.hp; T.hitEnemy(0, 8, 'test'); ok('Bond and Hardened: halved once', b0 - F.boss.hp === 4, 'lost ' + (b0 - F.boss.hp));
+})();
+/* Rocks and Crash, Interrupt N, Break 3, Burned (user 2026-12-26) */
+(function () {
+  function start(b, cls, kit) { KEEP_ROCKS = true; fight(b, cls, kit || []); KEEP_ROCKS = false; sync(); }
+  function draw(name) { var d = SIRK.bosses.filter(function (x) { return x.id === F.boss.def.id || x.n === F.boss.def.n; })[0].cards.filter(function (c) { return c.n === name; })[0]; F.phase = 'reveal'; F.deck = [d]; reveal(); sync(); return d; }
+  function sync2() { T.bossAct(); sync(); for (var g = 0; g < 4 && F.phase === 'resolve'; g++) { T.applyPlan(); sync(); } }
+  C = newCampaign(); start('red_knight', ['Archer', 'Warrior']);
+  ok('Red Knight: 2 rocks to place', F.place.length === 2 && F.place[0].kind === 'rock');
+  T.tapHex([2, 0]); T.tapHex([2, -1]); ok('Rocks never touch', F.rocks.length === 1 && F.place.length === 1);
+  T.tapHex([-2, 0]); ok('Second rock placed', F.rocks.length === 2 && !F.place.length);
+  F.chars[0].pos = [4, 0]; F.chars[1].pos = [-1, 0]; var h0 = F.boss.hp, a0 = F.chars[0].hp; draw('Rush');
+  ok('Rush: the rock stops the line', !!F.marks.rock && !F.marks.hex['3,0'] && !!F.marks.hex['1,0']);
+  sync2(); ok('Crash: he takes 6, the hero behind the rock is safe', h0 - F.boss.hp === 6 && F.chars[0].hp === a0, (h0 - F.boss.hp) + ' ' + (a0 - F.chars[0].hp));
+  ok('He stops in front of it, it breaks, one comes back', F.boss.pos[0] === 1 && F.rocks.length === 1 && F.place.length === 1, F.boss.pos + ' ' + F.rocks.length + ' ' + F.place.length);
+  F.place = []; F.boss.pos = [0, 0]; F.rocks = [[2, 0]]; F.exposed = null; F.boss.face = null; F.chars[0].pos = [1, 0]; F.chars[1].pos = [-4, 0]; a0 = F.chars[0].hp; draw('Thrust'); h0 = F.boss.hp;
+  if (F.marks.rock) { sync2(); ok('Thrust: hits before the rock, breaks it, no crash', F.chars[0].hp < a0 && F.rocks.length === 0 && F.boss.hp === h0); } else ok('Thrust reaches the rock', false);
+  start('storm_herald', ['Archer', 'Warrior']); F.chars[0].pos = [2, 0]; F.chars[1].pos = [-2, 0]; draw('Thunderstorm')
+  T.hitEnemy(0, 6, 'test'); ok('Interrupt 7: a 6 does nothing', F.intr !== F.round); T.hitEnemy(0, 7, 'test'); ok('Interrupt 7: a 7 does it', F.intr === F.round); sync2(); ok('Interrupted Thunderstorm does not Linger', F.linger === null);
+  start('storm_herald', ['Archer', 'Warrior']); draw('Thunderstorm'); sync2(); ok('Not interrupted: it Lingers', !!F.linger);
+  start('crystal_sovereign', ['Archer', 'Warrior']); F.phase = 'act'; var p = F.adds[0]; h0 = F.boss.hp; T.hitEnemy(0, 10, 't', null); ok('Pillars: Hardened', h0 - F.boss.hp === 5);
+  T.hitEnemy(0, 10, 't', p); T.hitEnemy(0, 1, 't', p); ok('A pillar survives 2 hits', F.adds.length === 2); T.hitEnemy(0, 1, 't', p); ok('The third hit breaks it', F.adds.length === 1);
+  start('cinder_wyrm', ['Archer', 'Warrior']); ok('Iron Warlord drums take 3 hits', SIRK.bosses.filter(function (b) { return b.id === 'iron_warlord'; })[0].drums.hits === true);
 })();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
