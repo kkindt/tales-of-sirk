@@ -859,7 +859,8 @@ function runFx(ci, aid, v, col, die) {
     ask('Heal ' + amt + ': who?', opts.map(function (x) { return { label: x.o.name + ' (' + x.o.hp + '/' + x.o.max + ')', val: x.i }; }), function (i) {
       var o = F.chars[i], before = o.hp; if (c.rosary && A[aid].type !== 'Cons' && o.blight > 0) { o.blight--; log('', '  The Rosary removes 1 Blight from ' + o.name + '.'); }
       var ha = o.blight > 0 ? Math.floor(amt / 2) : amt; /* Blight halves healing (3.2) */ o.hp = Math.min(o.max, o.hp + ha);
-      if (F.moonwell && before + ha > o.max) moonAr(o, before + ha - o.max); else if (fx.overAr) { var ovh = Math.floor(Math.max(0, before + ha - o.max) * fx.overAr); if (ovh > 0) { o.armor += ovh; log('', '  Overheal: ' + o.name + ' gains ' + ovh + ' Armor this round.'); } }      // Capstone: healing past full becomes Armor log('', '  ' + o.name + ' heals ' + (o.hp - before) + (ha < amt ? ' (Blight halves it)' : '') + '.'); if (c.t6 && c.t6.mend && i !== ci && A[aid].type !== 'Cons') log('', "  Mender's Charm: " + o.name + ' may move 1 (use Tools to place them).');
+      if (F.moonwell && before + ha > o.max) moonAr(o, before + ha - o.max); else if (fx.overAr) { var ovh = Math.floor(Math.max(0, before + ha - o.max) * fx.overAr); if (ovh > 0) { o.armor += ovh; log('', '  Overheal: ' + o.name + ' gains ' + ovh + ' Armor this round.'); } }      // Capstone: healing past full becomes Armor
+      log('', '  ' + o.name + ' heals ' + (o.hp - before) + (ha < amt ? ' (Blight halves it)' : '') + '.'); if (c.t6 && c.t6.mend && i !== ci && A[aid].type !== 'Cons') log('', "  Mender's Charm: " + o.name + ' may move 1 (use Tools to place them).');
       if (fx.revive && o.discard && o.discard.length) { var rvc = o.discard.splice(rnd(o.discard.length), 1)[0], rvd = { id: F.dieId++, v: roll(rvc), c: rvc }; o.hand.push(rvd); log('', '  ' + o.name + ' rerolls a die from the discard: ' + dieTxt(rvd) + '.'); }
       if (fx.scorchT) stagger(o, 'Cauterizing Sigil');
     });
@@ -2702,7 +2703,7 @@ function testToolsHtml(pc, i) {
        '<select id="gt-tier-' + i + '" data-gt="tier" data-i="' + i + '" aria-label="Tier"><option value="all">Any Tier</option>' + tiers.map(function (t) { return '<option value="' + t + '"' + (String(g.tier) === String(t) ? ' selected' : '') + '>Tier ' + t + '</option>'; }).join('') + '</select>' +
        '<select id="gt-who-' + i + '" data-gt="who" data-i="' + i + '" aria-label="Whose actions"><option value="mine"' + (g.who === 'mine' ? ' selected' : '') + '>' + esc(pc.cls) + ' and shared</option><option value="any"' + (g.who === 'any' ? ' selected' : '') + '>Every class</option></select></div>';
   var q = g.q.toLowerCase(), list = Object.keys(A).filter(function (id) {
-    var a = A[id]; if (a.cls === 'base' || a.cls === 'fight') return false;
+    var a = A[id]; if (a.cls === 'base' || a.cls === 'fight' || /^recycle_/.test(id)) return false;
     if (g.who === 'mine' && !(a.cls === pc.cls || a.cls === 'all' || a.cls === 'boss')) return false;
     if (g.type !== 'all' && groupOf(a) !== g.type) return false;
     if (g.tier !== 'all' && String(a.tier) !== String(g.tier)) return false;
@@ -2802,6 +2803,7 @@ function shopState() {
       sh.deck[r[0]] = d; sh.row[r[0]] = [];
     });
   }
+  SHOP_ROWS.forEach(function (r) { var live = function (id) { return !/^recycle_/.test(id); }, k = r[0]; if (sh.deck[k]) sh.deck[k] = sh.deck[k].filter(live); if (sh.row[k]) sh.row[k] = sh.row[k].filter(live); });      // Recycle left the game (2026-12-26): off the shelves of old saves
   SHOP_ROWS.forEach(function (r) { shopFill(sh, r[0]); });
   return sh;
 }

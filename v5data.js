@@ -726,7 +726,8 @@
   });
   ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'grave_dig', 'recycle', 'adrenaline_rush'].forEach(function (id) { [3, 5].forEach(function (t) { A[id + '_s' + t].t += ' Costs 0 Energy (once per round).'; }); });      // user 2026-12-14: utility is free
   S.v5shop = { opens: 3, opens5: 5, refresh: 2, ideaCopies: 2, comboCopies: 4,
-    ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'recycle', 'blessing'],
+    ideas: ['whetstone', 'grit_teeth', 'dyers_thumb', 'second_glance', 'recall', 'focus_well', 'capacitor', 'sequence_ward', 'echo_brand', 'adrenaline_rush', 'lunge', 'momentum_boots', 'flicker_knife', 'triple_threat', 'grave_dig', 'ash_shield', 'blessing'],      // Recycle is out of the game (user 2026-12-26; too close to Salvage). Its cards stay defined for old saves
+   
     combos: ['twin_fangs', 'bracing_roar', 'disengage', 'prism_shard', 'holy_burst', 'wild_swing'] };
   S.v5shop.ideas.push('twin_prayer');      // Twin Prayer moves to the ideas row, any class (user 2026-12-15); Holy Burst is the Cleric combo piece
   S.v5mistakes = { 1: 'Two dodgeable hits drop a hero', 2: 'One dodgeable hit almost drops a hero', 3: 'One dodgeable hit drops a hero unless Health was boosted', 4: 'One dodgeable hit drops any hero without a lot of Armor and support' };
@@ -816,10 +817,10 @@
     [['twin_prayer_s3', 3, 2, 2], ['twin_prayer_s5', 4, 3, 2]]      // Tier 3 +2B too (user 12-16)
    .forEach(function (r) { var a = A[r[0]]; if (!a) return; a.cls = 'all'; a.type = 'Item'; a.fx.hlSelf = r[1]; a.fx.hlAlly = r[2]; a.fx.b = r[3];
       var bb = r[3] > 1 ? '(+' + r[3] + 'B)' : '(+B)'; a.t = 'Heal yourself for ' + r[1] + bb + ' and an ally within 1-3 for ' + r[2] + bb + '.'; });
-    // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+2(+B)
+    // Bulwark Stance [3-] [?](+B); Lockstep: you 3(+B), each ally next to you 2; Cauterizing Sigil [?]+4(+B) (was +2 until it Staggered its target, user 2026-12-26)
     var bw = A.bulwark_stance; bw.c = ['lte', 3]; bw.fx = { arV: true, ar: 1, b: 2 }; bw.t = 'Gain [?](+2B) Armor this round.';      // +2B since 2026-12-16
     var ls = A.lockstep; ls.fx = { ar: 3, b: 1, allyAr: 2 }; ls.t = 'Gain 3(+B) Armor this round, and every ally next to you gains 2.';
-    set('cauterizing_sigil', { hl: 2 }, 'Heal yourself or an ally within 1-3 for [?]+2(+B). The target is Staggered (1 less Energy next round).');
+    set('cauterizing_sigil', { hl: 4 }, 'Heal yourself or an ally within 1-3 for [?]+4(+B). The target is Staggered (1 less Energy next round).');
     // Stoneform: 5 Armor per Energy, +B once
     var sf = A.stoneform; sf.fx.ars = 5; sf.fx.b = 1; sf.fx.bOnce = true; sf.t = "Spend all your Energy, this action's included. Gain 5 Armor this round for each Energy spent, +B. For the rest of the round you are Steady, and you can't move.";
     // Provoke: Challenge's Armor 3 -> 6 while you hold it

@@ -219,4 +219,10 @@ fight('red_knight', ['Warrior', 'Rogue'], [['mithril_charm'], ['archmages_lens']
   T.hitEnemy(0, 10, 't', p); T.hitEnemy(0, 1, 't', p); ok('A pillar survives 2 hits', F.adds.length === 2); T.hitEnemy(0, 1, 't', p); ok('The third hit breaks it', F.adds.length === 1);
   start('cinder_wyrm', ['Archer', 'Warrior']); ok('Iron Warlord drums take 3 hits', SIRK.bosses.filter(function (b) { return b.id === 'iron_warlord'; })[0].drums.hits === true);
 })();
+/* Recycle out of the shop, Cauterizing Sigil +4 (user 2026-12-26) */
+(function () {
+  ok('Recycle is not sold', SIRK.v5shop.ideas.indexOf('recycle') < 0 && SIRK.v5shop.ideas.length === 19);
+  fight('red_knight', ['Cleric', 'Warrior'], [['cauterizing_sigil']]); F.phase = 'act'; place(0, [-2, 1]); place(1, [-2, 2]); hand(F.chars[0], ['R4']); F.chars[1].hp = 5; ANSWER = function (o) { return o.filter(function (x) { return /Warrior/.test(x.label); })[0].val; };
+  var w = use(0, 'cauterizing_sigil', [0]); ANSWER = null; ok('Cauterizing Sigil: 4 + 4, target Staggered', w === '' && F.chars[1].hp === 13 && F.chars[1].lost > 0, w + ' ' + F.chars[1].hp + ' ' + F.chars[1].lost);
+})();
 console.log(fails ? fails + ' FAILED' : 'All good.'); process.exit(fails ? 1 : 0);
